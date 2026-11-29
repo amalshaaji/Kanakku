@@ -43,7 +43,9 @@ CI validates configuration and regressions; it does not prove actual provider de
 
 An unauthenticated request to `/accounts/2fa/` returned a 302 redirect to the
 account login page with `Cache-Control: private, no-store`. The first `/admin/`
-request timed out, so it does not establish admin authorization or MFA behavior.
+request timed out; a later retry returned 302 to `/admin/login/` with private,
+no-store headers. These anonymous redirects do not establish authenticated admin
+authorization or MFA behavior.
 The Neon connector required authentication before a live enrollment-count query
 could run; no live authenticator data, recovery codes or keys were read.
 
