@@ -1,7 +1,7 @@
 {
   "observed_on": "2026-11-29",
   "timezone": "Asia/Kolkata",
-  "method": "Gmail searches and message metadata headers only",
+  "method": "Gmail metadata review, private inspection of one approved reset email, synthetic regression tests and operator-confirmed new-password sign-in",
   "message_bodies_read": true,
   "private_links_followed": false,
   "messages": [
@@ -42,17 +42,28 @@
       "spf_pass": true,
       "dkim_pass": true,
       "dmarc_pass": true
+    },
+    {
+      "category": "invitation",
+      "date_utc": "2026-11-29T09:10:41Z",
+      "explicit_recipient_role_and_workspace_approval": true,
+      "recipient_verified_against_approval": true,
+      "in_spam": true,
+      "in_inbox": false,
+      "spf_pass": true,
+      "dkim_pass": true,
+      "dmarc_pass": true
     }
   ],
   "password_reset_delivery_verified": true,
-  "invitation_delivery_verified": false,
+  "invitation_delivery_verified": true,
   "dependable_inbox_placement_verified": false,
   "outgoing_reset_test_sent": true,
   "mfa_enrollment_verified": false,
   "limitations": [
-    "Targeted searches found no reset or invitation delivery evidence; this does not prove no such message has ever been sent.",
+    "Reset and invitation delivery have been observed, but dependable inbox placement has not.",
     "Passing SPF/DKIM/DMARC does not establish inbox placement or the reason for Spam classification.",
-    "Message arrival does not establish that private account links/codes or MFA/recovery flows were completed."
+    "Reset completion was confirmed by the operator and an authenticated dashboard. The Viewer invitation remains unaccepted; MFA/recovery and live invitation acceptance remain unverified."
   ],
   "outgoing_reset_test": {
     "recipient_scope": "explicitly approved registered application account",
@@ -60,12 +71,12 @@
     "application_result": "password_reset_done",
     "messages_requested": 1,
     "reset_link_opened": false,
-    "password_changed": false,
     "delivery_result": "arrived_in_spam",
-    "private_link_followed": false
+    "private_link_followed": false,
+    "password_changed_by_agent": false
   },
   "body_read_scope": "Only the explicitly approved reset test was inspected privately after the reported Bad Token error; no token or URL was logged.",
-  "password_reset_flow_verified": false,
+  "password_reset_flow_verified": true,
   "password_reset_diagnosis": {
     "user_reported_bad_token": true,
     "direct_link_structure_valid": true,
@@ -82,7 +93,6 @@
       "A new sign-in after issuance invalidates the older reset link.",
       "A signed-in account can submit a new password successfully; revisiting that original link afterward is rejected."
     ],
-    "password_changed": false,
     "live_link_initially_accepted": true,
     "initial_live_get_statuses": [
       302,
@@ -101,13 +111,42 @@
     "focused_submission_and_delivery_tests_passed": 11,
     "operator_confirmed_message": "new approved reset test at 13:59 Asia/Kolkata",
     "error_stage": "after_operator_submitted_new_password",
-    "new_password_sign_in_verified": false,
+    "new_password_sign_in_verified": true,
     "ci": {
       "url": "https://github.com/amalshaaji/kanakkupro/actions/runs/46243917982",
       "commit": "e72571c",
       "checks": "success",
       "native-build": "success",
       "pilot-review": "success"
-    }
+    },
+    "password_changed_by_agent": false,
+    "operator_changed_password_confirmed": true,
+    "sign_in_verification_method": "explicit operator confirmation",
+    "authenticated_dashboard_observed_after_confirmation": true
+  },
+  "password_reset_verification_method": "Operator confirmed successful sign-in using the new password on 2026-11-29.",
+  "invitation_test": {
+    "explicit_recipient_role_and_workspace_approval": true,
+    "recipient_scope": "operator-controlled separate email address",
+    "role": "viewer",
+    "submitted_on": "2026-11-29",
+    "application_result": "invitation_email_sent",
+    "pending_invitations_after_submit": 1,
+    "members_after_submit": 1,
+    "accepted": false,
+    "delivery_verified": true,
+    "created": true,
+    "delivery_result": "arrived_in_spam",
+    "body_read": false,
+    "private_link_opened": false,
+    "expiry_precision": "minute",
+    "expires_at_displayed_utc": "2026-12-06 09:10 UTC"
+  },
+  "sender_review": {
+    "invitation_from_uses_brevo_replacement_domain": true,
+    "owned_sender_domain_confirmed": false,
+    "provider_account_configuration_inspected": false,
+    "dns_or_sender_changes_made": false,
+    "spam_classification_root_cause_confirmed": false
   }
 }

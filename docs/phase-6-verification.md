@@ -299,6 +299,26 @@ password change completed must still be confirmed by a private sign-in check;
 the error alone does not establish that it failed. No token-validation policy,
 password, production configuration or live application code was changed.
 
+The operator then explicitly confirmed successful sign-in with the newly
+submitted password on 2026-11-29. This verifies live reset completion by operator
+confirmation. The exact reason for the subsequent Bad Token page remains
+unconfirmed; it did not mean the password change failed. The agent did not enter
+or learn either password. Invitation delivery and reliable inbox placement stay
+open, and live MFA remains pending.
+
+One separately approved Viewer invitation was then sent to the operator-controlled
+test address. The team page confirmed one member and one pending Viewer invite,
+expiring on 2026-12-06 at 09:10 UTC (displayed to minute precision). Its email
+arrived on 2026-11-29 at 14:40:41 Asia/Kolkata in Spam, with SPF/DKIM/DMARC passing.
+Only metadata was read; the invitation link was not opened or accepted. This
+verifies invitation delivery, not live acceptance or dependable inbox placement.
+
+The invitation's From header uses a Brevo replacement domain. This is consistent
+with Brevo's handling of free/unauthenticated sender domains, but the provider
+account settings and Gmail's classification cause have not been verified.
+An operator-controlled sender domain is needed for the next authentication
+review; no domain purchase, DNS change or sender change was performed.
+
 The operator asked to move on from MFA setup, so live enrollment/recovery stays
 pending. A fresh reset delivery test must use an explicitly approved recipient;
 the signed-in application account differs from the earlier runtime-alert address.
@@ -318,8 +338,8 @@ the existing evidence file still refer to manual run 10, not this later object.
   local logical restore includes `pg_session_jwt`; scheduled upload and freshness
   monitoring have now also passed.
 - Resolve alert inbox placement; the approved runtime probe arrived in Gmail Spam.
-- Verify live reset completion after the reported Bad Token result, invitation
-  delivery and inbox placement. The approved reset email arrived in Spam.
+- Resolve dependable inbox placement. Approved reset and Viewer invitation emails
+  arrived in Spam; new-password sign-in was confirmed. The invitation stays pending.
 - Verify deployed platform-admin MFA/recovery, credential replacement and least
   privilege for database/operator access.
 - Measure representative deployed latency/cold starts and finish the manual

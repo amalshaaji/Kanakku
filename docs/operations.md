@@ -112,12 +112,23 @@ sign-in-code messages in Spam despite passing SPF, DKIM and DMARC. No message
 bodies, private links or codes were read during that initial review. A separately
 approved reset email then arrived in Spam. Its body was inspected privately only
 after the operator reported Bad Token; the fresh original link was accepted in
-live logs, followed by a later POST sequence. Live reset completion, invitation
-delivery and dependable inbox placement remain open;
+live logs, followed by a later POST sequence. The operator subsequently confirmed
+successful sign-in with the new password, verifying reset completion. A separately
+approved Viewer invitation also arrived in Spam and was left unaccepted.
+Dependable inbox placement and live invitation acceptance remain open;
 see [email evidence](evidence/phase6-email-delivery-2026-11-29.json). Use the
 operator-approved registered application address for a reset test rather than
 assuming the separate alert recipient is also a registered account. Requesting
 the reset email is a delivery test, not authorization to change the password.
+
+The current invitation sender uses Brevo's replacement domain. Review the owned
+sender domain and provider authentication settings next, then retest placement.
+Brevo documents [sender replacement and custom-domain requirements](https://help.brevo.com/hc/en-us/articles/14925263522578-Comply-with-Gmail-Yahoo-and-Microsoft-s-requirements-for-email-senders)
+and [domain authentication](https://help.brevo.com/hc/en-us/articles/12163873383186-Authenticate-your-domain-with-Brevo-Brevo-code-DKIM-DMARC).
+Use the actual records shown for the operator's domain, inspect existing DNS
+first, and preserve unrelated records. Passing authentication for a replacement
+domain does not prove authentication of the intended brand domain or guarantee
+inbox placement. No provider/DNS changes were made during these delivery tests.
 
 ## Operational gaps
 
