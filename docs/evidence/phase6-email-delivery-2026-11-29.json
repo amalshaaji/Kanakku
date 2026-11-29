@@ -93,11 +93,21 @@
       200
     ],
     "rendered_reset_form_action_matches_session_url_in_tests": true,
-    "new_password_submission_by_operator_confirmed": false,
+    "new_password_submission_by_operator_confirmed": true,
     "invitation_created": false,
     "targeted_auth_and_delivery_tests_passed": 13,
     "isolated_test_server_stopped": true,
     "signed_in_submission_and_replay_check_passed": true,
-    "focused_submission_and_delivery_tests_passed": 11
+    "focused_submission_and_delivery_tests_passed": 11,
+    "operator_confirmed_message": "new approved reset test at 13:59 Asia/Kolkata",
+    "error_stage": "after_operator_submitted_new_password",
+    "new_password_sign_in_verified": false,
+    "ci": {
+      "url": "https://github.com/amalshaaji/kanakkupro/actions/runs/46243917982",
+      "commit": "e72571c",
+      "checks": "success",
+      "native-build": "success",
+      "pilot-review": "success"
+    }
   }
 }

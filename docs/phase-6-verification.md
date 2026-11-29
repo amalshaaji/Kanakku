@@ -286,9 +286,18 @@ auth/delivery tests passed, covering the signed-in fresh link, repeated GETs,
 the rendered form action, a fresh browser using the original email link, loss
 of the redirected form's session, login invalidation and SMTP failure handling.
 They do not reproduce rejection of an unused fresh original link. The operator's
-submission/browser sequence and exact rejection cause remain unconfirmed.
+browser sequence and exact rejection cause remained unconfirmed at that stage.
 Email delivery is verified; live reset completion and dependable inbox placement
 are not. No invitation was created during this check.
+
+The operator subsequently confirmed using the new 13:59 email and seeing Bad
+Token after submitting a new password. A further synthetic signed-in submission
+test completed successfully, then rejected reuse of the old link as expected;
+eleven focused submission/delivery tests passed. [CI for `e72571c`](https://github.com/amalshaaji/kanakkupro/actions/runs/46243917982)
+passed backend checks, native build and desktop/mobile review. Whether the live
+password change completed must still be confirmed by a private sign-in check;
+the error alone does not establish that it failed. No token-validation policy,
+password, production configuration or live application code was changed.
 
 The operator asked to move on from MFA setup, so live enrollment/recovery stays
 pending. A fresh reset delivery test must use an explicitly approved recipient;
