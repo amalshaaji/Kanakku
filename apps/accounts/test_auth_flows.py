@@ -4,7 +4,7 @@ from allauth.account.models import EmailAddress
 from django.contrib.auth import get_user_model
 from django.core import mail
 from django.core.cache import cache
-from django.test import TestCase, override_settings
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
 from apps.tenants.models import Tenant, TenantMembership
@@ -122,6 +122,58 @@ class LoginAndPasswordResetTests(TestCase):
         user.refresh_from_db()
         self.assertTrue(user.check_password("a-different-strong-password-73"))
         self.assertFalse(user.check_password("a-long-and-strong-password-42"))
+
+    def request_reset_path(self, user):
+        mail.outbox.clear()
+        response = self.client.post(
+            reverse("account_reset_password"), {"email": user.email}
+        )
+        self.assertIn(response.status_code, (200, 302))
+        self.assertEqual(len(mail.outbox), 1)
+        match = re.search(
+            r"http://testserver(?P<path>/accounts/password/reset/key/[^\s]+)",
+            mail.outbox[0].body,
+        )
+        self.assertIsNotNone(match)
+        return match.group("path").rstrip(".,)")
+
+    def test_signed_in_account_can_open_its_fresh_reset_link_repeatedly(self):
+        user = self.create_verified_user()
+        self.client.force_login(user)
+        path = self.request_reset_path(user)
+        for _ in range(2):
+            response = self.client.get(path, follow=True)
+            self.assertEqual(
+                response.context["action_url"], response.wsgi_request.path
+            )
+            self.assertContains(response, 'name="password1"')
+            self.assertNotContains(response, "Bad Token")
+        user.refresh_from_db()
+        self.assertTrue(user.check_password("a-long-and-strong-password-42"))
+
+    def test_sanitized_reset_url_needs_original_browser_session(self):
+        user = self.create_verified_user()
+        path = self.request_reset_path(user)
+        response = self.client.get(path, follow=True)
+        form_path = response.wsgi_request.path
+        self.assertIn("-set-password/", form_path)
+        other_browser = Client()
+        self.assertContains(other_browser.get(form_path), "Bad Token")
+        # The original email link still works in a fresh browser; merely
+        # opening it does not consume or weaken the single-use reset token.
+        self.assertContains(
+            other_browser.get(path, follow=True), 'name="password1"'
+        )
+
+    def test_signing_in_after_requesting_reset_invalidates_the_old_link(self):
+        user = self.create_verified_user()
+        path = self.request_reset_path(user)
+        self.client.force_login(user)
+        response = self.client.get(path, follow=True)
+        self.assertContains(response, "Bad Token")
+        self.assertNotContains(response, 'name="password1"')
+        user.refresh_from_db()
+        self.assertTrue(user.check_password("a-long-and-strong-password-42"))
 
 
 class AuthenticationRateLimitTests(TestCase):

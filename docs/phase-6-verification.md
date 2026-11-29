@@ -261,6 +261,40 @@ passed backend checks, native build and desktop/mobile review. This is a
 push-triggered monitor result; no successful scheduled backup or fresh
 missing-backup alert email was observed by this check.
 
+## Email delivery metadata review — 2026-11-29
+
+Gmail searches and metadata-only reads confirmed application verification,
+runtime-alert and sign-in-code messages on 2026-11-26, 2026-11-27 and 2026-11-29,
+respectively. All three were in Spam, with SPF, DKIM and DMARC passing. Message
+bodies, sign-in codes and private links were not opened. Authentication-header
+success does not establish inbox placement or explain Gmail's classification.
+Targeted searches found no password-reset or invitation delivery evidence.
+See [safe email evidence](evidence/phase6-email-delivery-2026-11-29.json).
+
+After separate approval of the registered account recipient, one reset test was
+submitted. Its email arrived on 2026-11-29 at 13:59:06 Asia/Kolkata in Spam, with
+SPF/DKIM/DMARC passing. No password change was submitted by the agent. The
+operator then reported a Bad Token page. Only that reset message was inspected
+privately afterward: its direct HTTPS link was correctly structured and four
+minutes old at inspection, within the configured one-hour timeout. The agent did
+not follow the link or expose its token.
+
+Live route logs show the link was initially accepted: GET returned 302 and then
+the reset form returned 200. Later POSTs returned 302 and 200 on the reset route.
+No password or token was read from those logs. Thirteen synthetic PostgreSQL
+auth/delivery tests passed, covering the signed-in fresh link, repeated GETs,
+the rendered form action, a fresh browser using the original email link, loss
+of the redirected form's session, login invalidation and SMTP failure handling.
+They do not reproduce rejection of an unused fresh original link. The operator's
+submission/browser sequence and exact rejection cause remain unconfirmed.
+Email delivery is verified; live reset completion and dependable inbox placement
+are not. No invitation was created during this check.
+
+The operator asked to move on from MFA setup, so live enrollment/recovery stays
+pending. A fresh reset delivery test must use an explicitly approved recipient;
+the signed-in application account differs from the earlier runtime-alert address.
+No password change or privilege grant is part of this delivery check.
+
 ## Remaining operator gates
 
 On 2026-11-29, [scheduled backup delivery](https://github.com/amalshaaji/kanakkupro/actions/runs/46134688009)
@@ -275,7 +309,8 @@ the existing evidence file still refer to manual run 10, not this later object.
   local logical restore includes `pg_session_jwt`; scheduled upload and freshness
   monitoring have now also passed.
 - Resolve alert inbox placement; the approved runtime probe arrived in Gmail Spam.
-- Verify real password-reset/invitation delivery and inbox placement.
+- Verify live reset completion after the reported Bad Token result, invitation
+  delivery and inbox placement. The approved reset email arrived in Spam.
 - Verify deployed platform-admin MFA/recovery, credential replacement and least
   privilege for database/operator access.
 - Measure representative deployed latency/cold starts and finish the manual

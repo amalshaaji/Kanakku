@@ -107,6 +107,18 @@ For a read-only SMTP diagnosis, run `python manage.py check_email_transport` in 
 
 SMTP transport/authentication failures return a private 503 recovery page with a request ID. Logs record only a safe failure category, never SMTP response text or credentials. Email attempts have a 15-second timeout. Account verification is not bypassed. Invitations already committed before delivery failure remain pending; revoke and recreate an undelivered invitation after the provider is fixed. No durable automatic retry queue is claimed.
 
+On 2026-11-29 a metadata-only Gmail review found verification, runtime-alert and
+sign-in-code messages in Spam despite passing SPF, DKIM and DMARC. No message
+bodies, private links or codes were read during that initial review. A separately
+approved reset email then arrived in Spam. Its body was inspected privately only
+after the operator reported Bad Token; the fresh original link was accepted in
+live logs, followed by a later POST sequence. Live reset completion, invitation
+delivery and dependable inbox placement remain open;
+see [email evidence](evidence/phase6-email-delivery-2026-11-29.json). Use the
+operator-approved registered application address for a reset test rather than
+assuming the separate alert recipient is also a registered account. Requesting
+the reset email is a delivery test, not authorization to change the password.
+
 ## Operational gaps
 
 The hardening release passed all three CI jobs and is live. Payload-free runtime

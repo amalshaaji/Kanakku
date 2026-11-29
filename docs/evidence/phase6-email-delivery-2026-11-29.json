@@ -1,0 +1,100 @@
+{
+  "observed_on": "2026-11-29",
+  "timezone": "Asia/Kolkata",
+  "method": "Gmail searches and message metadata headers only",
+  "message_bodies_read": true,
+  "private_links_followed": false,
+  "messages": [
+    {
+      "category": "account_verification",
+      "date_utc": "2026-11-26T11:57:41Z",
+      "in_spam": true,
+      "in_inbox": false,
+      "spf_pass": true,
+      "dkim_pass": true,
+      "dmarc_pass": true
+    },
+    {
+      "category": "runtime_alert",
+      "date_utc": "2026-11-27T15:39:09Z",
+      "in_spam": true,
+      "in_inbox": false,
+      "spf_pass": true,
+      "dkim_pass": true,
+      "dmarc_pass": true
+    },
+    {
+      "category": "sign_in_code",
+      "date_utc": "2026-11-29T08:19:05Z",
+      "in_spam": true,
+      "in_inbox": false,
+      "spf_pass": true,
+      "dkim_pass": true,
+      "dmarc_pass": true
+    },
+    {
+      "category": "password_reset",
+      "date_utc": "2026-11-29T08:29:06Z",
+      "explicit_recipient_approval": true,
+      "recipient_verified_against_approved_registered_account": true,
+      "in_spam": true,
+      "in_inbox": false,
+      "spf_pass": true,
+      "dkim_pass": true,
+      "dmarc_pass": true
+    }
+  ],
+  "password_reset_delivery_verified": true,
+  "invitation_delivery_verified": false,
+  "dependable_inbox_placement_verified": false,
+  "outgoing_reset_test_sent": true,
+  "mfa_enrollment_verified": false,
+  "limitations": [
+    "Targeted searches found no reset or invitation delivery evidence; this does not prove no such message has ever been sent.",
+    "Passing SPF/DKIM/DMARC does not establish inbox placement or the reason for Spam classification.",
+    "Message arrival does not establish that private account links/codes or MFA/recovery flows were completed."
+  ],
+  "outgoing_reset_test": {
+    "recipient_scope": "explicitly approved registered application account",
+    "submitted_on": "2026-11-29",
+    "application_result": "password_reset_done",
+    "messages_requested": 1,
+    "reset_link_opened": false,
+    "password_changed": false,
+    "delivery_result": "arrived_in_spam",
+    "private_link_followed": false
+  },
+  "body_read_scope": "Only the explicitly approved reset test was inspected privately after the reported Bad Token error; no token or URL was logged.",
+  "password_reset_flow_verified": false,
+  "password_reset_diagnosis": {
+    "user_reported_bad_token": true,
+    "direct_link_structure_valid": true,
+    "direct_link_uses_expected_https_host": true,
+    "token_age_minutes_at_inspection": 4,
+    "configured_expiry_minutes": 60,
+    "provider_click_tracking_link_present": true,
+    "private_link_followed_by_agent": false,
+    "root_cause_confirmed": false,
+    "synthetic_auth_flow_tests_passed": 8,
+    "synthetic_cases_verified": [
+      "Fresh reset link works while already signed in and after repeated GETs.",
+      "Original email link works in another browser, but the sanitized set-password URL requires its original session.",
+      "A new sign-in after issuance invalidates the older reset link."
+    ],
+    "password_changed": false,
+    "live_link_initially_accepted": true,
+    "initial_live_get_statuses": [
+      302,
+      200
+    ],
+    "later_live_post_statuses": [
+      302,
+      200
+    ],
+    "rendered_reset_form_action_matches_session_url_in_tests": true,
+    "new_password_submission_by_operator_confirmed": false,
+    "invitation_created": false,
+    "targeted_auth_and_delivery_tests_passed": 13,
+    "isolated_test_server_stopped": true
+  }
+}
