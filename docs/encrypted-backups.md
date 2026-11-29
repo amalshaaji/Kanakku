@@ -1,6 +1,6 @@
 # Daily encrypted backups to Backblaze B2
 
-Status as of 2026-11-28: daily backups are enabled. The [first verified live
+Status as of 2026-11-29: daily backups are enabled. The [first verified live
 upload](https://github.com/amalshaaji/kanakkupro/actions/runs/46057506524) passed at
 approximately 01:03 Asia/Kolkata. It checked private storage, encrypted upload,
 object version/size, at least thirty days of COMPLIANCE retention, and SHA-256 of
@@ -9,8 +9,9 @@ and digest are recorded in [backup evidence](evidence/phase6-b2-backup-2026-11-2
 The operator approved the specific transfer and confirmed independent recovery-key
 custody. The exact downloaded object now passes a strict local restore of its
 complete logical archive, including the genuine Neon JWT extension. No archive
-entries were omitted. **End-to-end provider/service recovery and a later scheduled
-delivery remain open.**
+entries were omitted. The [later scheduled upload](https://github.com/amalshaaji/kanakkupro/actions/runs/46134688009)
+and [scheduled freshness monitoring](https://github.com/amalshaaji/kanakkupro/actions/runs/46218066111)
+also passed. **End-to-end provider/service recovery remains open.**
 This adds independent daily logical copies; it does not extend Neon's six-hour
 point-in-time history.
 
@@ -39,7 +40,10 @@ MFA encryption keys and application secret recovery custody remain separate requ
 The operator approved the specific Neon → GitHub Actions → private B2 transfer
 and confirmed the private recovery key is saved separately on 2026-11-27.
 `BACKUPS_ENABLED=true` was verified after GitHub access verification. Manual run
-10 passed on 2026-11-28. The next scheduled delivery must be observed separately.
+10 passed on 2026-11-28. A separate scheduled backup succeeded on 2026-11-28
+at 15:50:57 Asia/Kolkata, verified on 2026-11-29 by the successful upload step.
+The version/digest above still identify manual run 10; this does not claim the
+later scheduled object has separately been downloaded or restored.
 
 The workflow `.github/workflows/backup.yml` uses native Python/age/PostgreSQL clients on a GitHub-hosted Ubuntu runner, without Docker. Scheduling is gated by `BACKUPS_ENABLED=true` and the main branch. It runs daily at 02:17 UTC (07:47 Asia/Kolkata), plus a manual dispatch. GitHub schedules are best effort; review failures and freshness. Daily cadence alone is not a guaranteed 24-hour RPO.
 

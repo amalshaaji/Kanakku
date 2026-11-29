@@ -16,7 +16,7 @@
   "readback_sha256_verified": true,
   "backup_transport_tests_passed": 12,
   "restore_verified": true,
-  "scheduled_delivery_verified": false,
+  "scheduled_delivery_verified": true,
   "application_restore_verified": true,
   "schedule_observation": {
     "checked_on": "2026-11-28",
@@ -183,5 +183,25 @@
       "Extension signature/expiry checks used ephemeral synthetic keys; provider JWT keys and deployed authentication were not tested.",
       "The local restore duration excludes download, toolchain/extension build, operator access and service recovery; end-to-end RPO/RTO is not established."
     ]
+  },
+  "scheduled_delivery": {
+    "verified_on": "2026-11-29",
+    "timezone": "Asia/Kolkata",
+    "run_url": "https://github.com/amalshaaji/kanakkupro/actions/runs/46134688009",
+    "trigger": "schedule",
+    "status": "completed",
+    "conclusion": "success",
+    "upload_step_started_at": "2026-11-28T10:20:53Z",
+    "upload_step_completed_at": "2026-11-28T10:20:57Z",
+    "upload_step_conclusion": "success",
+    "object_version_recorded_in_this_file": "manual run 10; not the later scheduled object"
+  },
+  "latest_monitoring_observation": {
+    "verified_on": "2026-11-29",
+    "run_url": "https://github.com/amalshaaji/kanakkupro/actions/runs/46218066111",
+    "trigger": "schedule",
+    "created_at": "2026-11-29T02:56:22Z",
+    "readiness_conclusion": "success",
+    "backup_freshness_conclusion": "success"
   }
 }

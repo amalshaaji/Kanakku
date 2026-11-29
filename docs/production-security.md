@@ -39,6 +39,21 @@ Tests cover actual allauth TOTP login/reauthentication, denied password-only adm
 
 CI validates configuration and regressions; it does not prove actual provider delivery, live infrastructure security, or achieved recovery objectives.
 
+## Deployed verification — 2026-11-29
+
+An unauthenticated request to `/accounts/2fa/` returned a 302 redirect to the
+account login page with `Cache-Control: private, no-store`. The first `/admin/`
+request timed out, so it does not establish admin authorization or MFA behavior.
+The Neon connector required authentication before a live enrollment-count query
+could run; no live authenticator data, recovery codes or keys were read.
+
+Platform-staff enrollment, a fresh TOTP challenge, admin access, recovery-code
+use and separate encryption-key custody therefore remain unverified. Complete
+pairing and recovery-code handling directly in the operator's account, keep the
+authenticator seed and codes out of chat/logs, then return to the security index
+before automated verification resumes. Do not promote an account or bypass the
+MFA guard merely to complete this checklist.
+
 ## Remaining Phase 6 release work
 
 Select and configure hosting/region, production Neon plan, email delivery, external error tracking, uptime/latency alert routing, and protected backups. Perform an isolated provider restore drill, preserving MFA key access and reconciling financial/audit data. Measure performance under representative tenant data and concurrent usage, verify least-privilege database/operator roles, and complete the incident/support and privacy procedures in [Operations](operations.md). Owner/Admin MFA remains optional pending the business-account risk decision; platform-staff MFA is mandatory.

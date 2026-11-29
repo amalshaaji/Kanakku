@@ -263,10 +263,17 @@ missing-backup alert email was observed by this check.
 
 ## Remaining operator gates
 
-- Prove a later scheduled backup and end-to-end provider/service recovery.
-  The exact B2 object's strict local logical restore now includes `pg_session_jwt`.
-  The 2026-11-28 schedule check still showed only the earlier skipped scheduled run;
-  successful scheduled delivery remains unobserved.
+On 2026-11-29, [scheduled backup delivery](https://github.com/amalshaaji/kanakkupro/actions/runs/46134688009)
+was verified: the scheduled run and actual encrypted-upload step both succeeded
+on 2026-11-28 at 15:50:57 Asia/Kolkata. The later
+[scheduled monitor](https://github.com/amalshaaji/kanakkupro/actions/runs/46218066111)
+passed readiness and backup freshness on 2026-11-29. This closes the previously
+unobserved scheduled-delivery check. The object version and restore evidence in
+the existing evidence file still refer to manual run 10, not this later object.
+
+- Complete end-to-end provider/service recovery. The earlier B2 object's strict
+  local logical restore includes `pg_session_jwt`; scheduled upload and freshness
+  monitoring have now also passed.
 - Resolve alert inbox placement; the approved runtime probe arrived in Gmail Spam.
 - Verify real password-reset/invitation delivery and inbox placement.
 - Verify deployed platform-admin MFA/recovery, credential replacement and least
