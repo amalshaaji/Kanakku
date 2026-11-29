@@ -5,6 +5,12 @@ import AxeBuilder from '@axe-core/playwright';
 const password = process.env.PILOT_REVIEW_PASSWORD;
 if (!password || password.length < 16) throw new Error('Set an ephemeral review password.');
 
+const ownerPaths = [
+  '/dashboard/', '/customers/', '/customers/new/', '/catalog/', '/catalog/new/',
+  '/invoices/', '/invoices/new/', '/invoices/settings/', '/reports/', '/reports/financial/',
+  '/dashboard/pilot/', '/tenants/team/',
+];
+
 async function login(page, email = 'owner-a@pilot.example.test') {
   await page.goto('/accounts/login/');
   await page.getByRole('textbox', { name: 'Email:', exact: true }).fill(email);
@@ -45,20 +51,61 @@ test('keyboard skip link and login page accessibility', async ({ page }, info) =
 
 test('owner screens have labels, contrast and bounded layouts', async ({ page }, info) => {
   await login(page);
-  const paths = [
-    '/dashboard/', '/customers/', '/customers/new/', '/catalog/', '/catalog/new/',
-    '/invoices/', '/invoices/new/', '/invoices/settings/', '/reports/financial/',
-    '/dashboard/pilot/', '/tenants/team/',
-  ];
   const findings = [];
-  for (const path of paths) {
+  for (const path of ownerPaths) {
     const response = await page.goto(path);
     expect(response.status()).toBe(200);
     await expect(page.getByRole('main')).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth
+      <= document.documentElement.clientWidth + 1)).toBe(true);
     findings.push(...await audit(page, info, path.replaceAll('/', '-'), false));
   }
   expect(findings, 'Accessibility findings across all owner screens').toEqual([]);
+});
+
+test('core screens reflow at narrow widths and the sidebar breakpoint', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'One viewport matrix is sufficient');
+  await login(page);
+  for (const width of [320, 640, 1024]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const path of ownerPaths) {
+      expect((await page.goto(path)).status()).toBe(200);
+      expect(new URL(page.url()).pathname).toBe(path);
+      const layout = await page.evaluate(() => {
+        const available = document.documentElement.clientWidth;
+        const outside = [...document.querySelectorAll('main input, main select, main textarea, main button')]
+          .filter(el => !el.closest('.overflow-x-auto'))
+          .filter(el => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden')
+          .filter(el => {
+            const rect = el.getBoundingClientRect();
+            return rect.left < -1 || rect.right > available + 1;
+          }).map(el => el.id || el.name || el.textContent.trim());
+        return { overflow: document.documentElement.scrollWidth > available + 1, outside };
+      });
+      expect(layout, `${path} at ${width}px`).toEqual({ overflow: false, outside: [] });
+      for (const region of await page.locator('main .overflow-x-auto').all()) {
+        await expect(region).toHaveAttribute('tabindex', '0');
+        await expect(region).toHaveAttribute('role', 'region');
+        await expect(region).toHaveAccessibleName(/\S/);
+      }
+    }
+  }
+});
+
+test('narrow invoice tables can be focused and scrolled with the keyboard', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'One narrow keyboard check is sufficient');
+  await page.setViewportSize({ width: 320, height: 900 });
+  await login(page);
+  await page.goto('/invoices/');
+  const href = await page.locator('main tbody a[href^="/invoices/"]').first().getAttribute('href');
+  expect((await page.goto(href)).status()).toBe(200);
+  for (const name of ['Invoice items', 'Payments']) {
+    const region = page.getByRole('region', { name, exact: true });
+    await expect(region).toHaveAttribute('tabindex', '0');
+    await region.press('ArrowRight');
+    await expect(region).toBeFocused();
+    await expect.poll(() => region.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
+  }
 });
 
 test('login errors remain labelled and readable', async ({ page }, info) => {

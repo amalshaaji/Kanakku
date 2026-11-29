@@ -15,7 +15,7 @@
 
 <section class="card mb-6 border border-base-300 bg-base-100 shadow-sm" aria-label="Filter catalog items">
   <div class="card-body p-4">
-    <form method="get" class="grid gap-3 sm:grid-cols-[minmax(12rem,1fr)_10rem_10rem_auto] sm:items-end">
+    <form method="get" class="grid gap-3 sm:grid-cols-2 sm:items-end lg:grid-cols-[minmax(0,1fr)_10rem_10rem_auto]">
       <div class="form-control gap-1"><label class="label" for="catalog-search"><span class="label-text font-medium">Search</span></label><input class="input input-bordered w-full" id="catalog-search" name="q" type="search" value="{{ search }}" placeholder="Name, SKU, or description"></div>
       <div class="form-control gap-1"><label class="label" for="catalog-kind"><span class="label-text font-medium">Type</span></label><select class="select select-bordered w-full" id="catalog-kind" name="kind"><option value="all" {% if kind_filter == "all" %}selected{% endif %}>All types</option><option value="product" {% if kind_filter == "product" %}selected{% endif %}>Products</option><option value="service" {% if kind_filter == "service" %}selected{% endif %}>Services</option></select></div>
       <div class="form-control gap-1"><label class="label" for="catalog-active"><span class="label-text font-medium">Status</span></label><select class="select select-bordered w-full" id="catalog-active" name="active"><option value="true" {% if active_filter == "true" %}selected{% endif %}>Active</option><option value="false" {% if active_filter == "false" %}selected{% endif %}>Archived</option><option value="all" {% if active_filter == "all" %}selected{% endif %}>All items</option></select></div>
@@ -26,7 +26,7 @@
 
 <section aria-label="Catalog items">
   <p class="mb-3 text-sm text-base-content/70">{{ page_obj.paginator.count }} item{{ page_obj.paginator.count|pluralize }}</p>
-  <div class="overflow-x-auto rounded-box border border-base-300 bg-base-100">
+  <div class="overflow-x-auto rounded-box border border-base-300 bg-base-100" tabindex="0" role="region" aria-label="Catalog items table">
     <table class="table table-zebra">
       <thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">SKU</th><th scope="col">Unit</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
       <tbody>

@@ -152,6 +152,30 @@ help links; these now use the darker shared text color.
 Automated scans do not certify WCAG conformance. Screen-reader semantics, zoom,
 focus order, actual device behavior and content meaning still require review.
 
+### Narrow-screen and keyboard review, 2026-11-29
+
+A fresh isolated localhost fixture was reviewed without issuing documents or
+recording payments. The catalog filter overflowed at 640 CSS pixels; it now uses
+two columns until the desktop breakpoint. The reports activity grid now permits
+its table container to shrink. Removing the global 320 px body minimum also lets
+the page fit when a vertical scrollbar reduces available width below 320 px.
+Six table scroll containers now have explicit keyboard focus and accessible names,
+consistent with the existing financial-report and team tables. Browsers may focus
+scroll containers implicitly; the change makes that behavior explicit and named.
+
+After rebuilding assets and restarting the review server, all twelve core screens
+passed page and form-control bounds at 320, 640 and 1024 px, using the document's
+client width rather than the viewport width. Invoice items and Payments regions
+both accepted keyboard focus, displayed an outline and scrolled with ArrowRight.
+Keyboard login, skip-link targeting, mobile navigation and team-table scrolling
+were also checked. Read-only counts and row digests for nine business/financial
+models matched the pre-review snapshot. Login state changes are excluded from that
+comparison. Added CI regressions cover the width matrix and invoice-table scrolling.
+
+These checks do not establish screen-reader conformance, actual 200% text zoom,
+400% browser zoom, or behavior on physical mobile devices. Those manual launch
+checks remain open alongside the deferred owned-domain email work and platform MFA.
+
 ## Recovery evidence
 
 On 2026-11-27 both real PostgreSQL dump/restore tests passed locally, including

@@ -37,7 +37,7 @@
     <p class="text-sm text-base-content/70">{{ page_obj.paginator.count }} customer{{ page_obj.paginator.count|pluralize }}</p>
     {% if search or status_filter != "active" %}<a class="link link-primary text-sm" href="{% url 'customers:list' %}">Clear filters</a>{% endif %}
   </div>
-  <div class="overflow-x-auto rounded-box border border-base-300 bg-base-100">
+  <div class="overflow-x-auto rounded-box border border-base-300 bg-base-100" tabindex="0" role="region" aria-label="Customers table">
     <table class="table table-zebra">
       <thead><tr><th scope="col">Customer</th><th scope="col">Email</th><th scope="col">Phone</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
       <tbody>
