@@ -172,6 +172,18 @@ were also checked. Read-only counts and row digests for nine business/financial
 models matched the pre-review snapshot. Login state changes are excluded from that
 comparison. Added CI regressions cover the width matrix and invoice-table scrolling.
 
+[CI run 46248000088](https://github.com/amalshaaji/kanakkupro/actions/runs/46248000088)
+passed backend checks, native build and the desktop/mobile review for commit
+`4dd2e20427cefcb026fbb7bac287f62fc741dc6d`. Render deployment
+`dep-dc5v5fkipgvc73b8pe60` became live at 09:40:46 UTC on 2026-11-29.
+The public readiness endpoint returned HTTP 200 in 0.606 seconds immediately
+afterward; this warm request does not establish a cold-start or latency SLO.
+Read-only live checks of catalog, customer, invoice and activity-report pages at
+320, 640 and 1024 px passed all twelve page bounds and named-region checks.
+Live invoice detail was not exercised because there are no issued invoices in
+the operator workspace; its scrolling was verified with synthetic data locally
+and in CI. No live business records were created or changed for this review.
+
 These checks do not establish screen-reader conformance, actual 200% text zoom,
 400% browser zoom, or behavior on physical mobile devices. Those manual launch
 checks remain open alongside the deferred owned-domain email work and platform MFA.
