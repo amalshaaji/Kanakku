@@ -79,7 +79,8 @@
     "synthetic_cases_verified": [
       "Fresh reset link works while already signed in and after repeated GETs.",
       "Original email link works in another browser, but the sanitized set-password URL requires its original session.",
-      "A new sign-in after issuance invalidates the older reset link."
+      "A new sign-in after issuance invalidates the older reset link.",
+      "A signed-in account can submit a new password successfully; revisiting that original link afterward is rejected."
     ],
     "password_changed": false,
     "live_link_initially_accepted": true,
@@ -95,6 +96,8 @@
     "new_password_submission_by_operator_confirmed": false,
     "invitation_created": false,
     "targeted_auth_and_delivery_tests_passed": 13,
-    "isolated_test_server_stopped": true
+    "isolated_test_server_stopped": true,
+    "signed_in_submission_and_replay_check_passed": true,
+    "focused_submission_and_delivery_tests_passed": 11
   }
 }

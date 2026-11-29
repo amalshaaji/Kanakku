@@ -165,6 +165,31 @@ class LoginAndPasswordResetTests(TestCase):
             other_browser.get(path, follow=True), 'name="password1"'
         )
 
+    def test_signed_in_account_can_submit_reset_then_old_link_is_rejected(self):
+        user = self.create_verified_user()
+        self.client.post(
+            reverse("account_login"),
+            {"login": user.email, "password": "a-long-and-strong-password-42"},
+        )
+        path = self.request_reset_path(user)
+        response = self.client.get(path, follow=True)
+        response = self.client.post(
+            response.context["action_url"],
+            {
+                "password1": "a-different-strong-password-73",
+                "password2": "a-different-strong-password-73",
+            },
+            follow=True,
+        )
+        self.assertEqual(
+            response.wsgi_request.path,
+            reverse("account_reset_password_from_key_done"),
+        )
+        self.assertNotContains(response, "Bad Token")
+        user.refresh_from_db()
+        self.assertTrue(user.check_password("a-different-strong-password-73"))
+        self.assertContains(self.client.get(path, follow=True), "Bad Token")
+
     def test_signing_in_after_requesting_reset_invalidates_the_old_link(self):
         user = self.create_verified_user()
         path = self.request_reset_path(user)
