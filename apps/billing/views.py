@@ -9,16 +9,125 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
 from apps.billing.features import PLAN_COMPARISON
-from apps.billing.models import BillingPlan, Subscription
+from apps.billing.models import BillingPlan, PlanSelection, Subscription
 from apps.billing.provider import BillingUnavailable, configured
 from apps.billing.services import (
     accept_webhook,
     access_is_current,
     invoice_usage,
     require_billing_access,
+    select_plan,
     start_checkout,
     team_usage,
+    validate_plan_team_fit,
 )
+
+
+@login_required
+@require_GET
+def after_login(request):
+    if request.tenant is None:
+        return redirect("tenants:create")
+    if request.tenant_membership.role != "owner":
+        return redirect("dashboard:index")
+    subscription = (
+        Subscription.objects.filter(tenant=request.tenant)
+        .select_related("plan")
+        .first()
+    )
+    if subscription:
+        return redirect(
+            "dashboard:index" if access_is_current(subscription) else "billing:review"
+        )
+    return redirect("billing:choose")
+
+
+@login_required
+@require_GET
+def choose(request):
+    if request.tenant is None:
+        return redirect("tenants:create")
+    require_billing_access(request.tenant, request.user, owner_only=True)
+    if Subscription.objects.filter(tenant=request.tenant).exists():
+        return redirect("billing:review")
+    selection = (
+        PlanSelection.objects.filter(tenant=request.tenant)
+        .select_related("plan")
+        .first()
+    )
+    return render(
+        request,
+        "billing/choose.html",
+        {
+            "plans": BillingPlan.objects.filter(
+                Q(visible=True) | Q(published=True), mode=settings.RAZORPAY_MODE
+            ).order_by("amount_paise", "pk"),
+            "selection": selection,
+            "test_mode": settings.RAZORPAY_MODE == "test",
+        },
+    )
+
+
+@login_required
+@require_POST
+def save_selection(request):
+    try:
+        select_plan(
+            tenant=request.tenant,
+            actor=request.user,
+            plan_code=request.POST.get("plan", ""),
+            request_id=request.request_id,
+        )
+    except ValidationError as error:
+        messages.error(request, " ".join(error.messages))
+    return redirect("billing:review")
+
+
+@login_required
+@require_GET
+def review(request):
+    if request.tenant is None:
+        return redirect("tenants:create")
+    require_billing_access(request.tenant, request.user, owner_only=True)
+    subscription = (
+        Subscription.objects.filter(tenant=request.tenant)
+        .select_related("plan")
+        .first()
+    )
+    selection = (
+        PlanSelection.objects.filter(tenant=request.tenant)
+        .select_related("plan")
+        .first()
+    )
+    plan = subscription.plan if subscription else selection.plan if selection else None
+    if plan is None:
+        return redirect("billing:choose")
+    fit_error = ""
+    try:
+        validate_plan_team_fit(request.tenant, plan)
+    except ValidationError as error:
+        fit_error = " ".join(error.messages)
+    eligible = not subscription or subscription.status == "created"
+    return render(
+        request,
+        "billing/review.html",
+        {
+            "plan": plan,
+            "subscription": subscription,
+            "selection": selection,
+            "can_checkout": bool(
+                configured()
+                and plan.published
+                and plan.mode == settings.RAZORPAY_MODE
+                and eligible
+                and not fit_error
+            ),
+            "fit_error": fit_error,
+            "test_mode": plan.mode == "test",
+            "mode_mismatch": plan.mode != settings.RAZORPAY_MODE,
+            "access_current": access_is_current(subscription),
+        },
+    )
 
 
 @login_required
@@ -53,23 +162,42 @@ def overview(request):
 @login_required
 @require_POST
 def checkout(request):
+    require_billing_access(request.tenant, request.user, owner_only=True)
+    subscription = (
+        Subscription.objects.filter(tenant=request.tenant)
+        .select_related("plan")
+        .first()
+    )
+    selection = (
+        PlanSelection.objects.filter(tenant=request.tenant)
+        .select_related("plan")
+        .first()
+    )
+    expected_plan = (
+        subscription.plan if subscription else selection.plan if selection else None
+    )
+    if expected_plan is None:
+        return redirect("billing:choose")
+    if request.POST.get("plan") != expected_plan.code:
+        return HttpResponseBadRequest("Review the selected plan before checkout.")
     try:
         url = start_checkout(
             tenant=request.tenant,
             actor=request.user,
             plan_code=request.POST.get("plan", ""),
             request_id=request.request_id,
+            require_selection=True,
         )
     except ValidationError as error:
         messages.error(request, " ".join(error.messages))
-        return redirect("billing:overview")
+        return redirect("billing:review")
     except BillingUnavailable:
         messages.error(
             request,
             "Checkout is unavailable or needs operator review. "
             "Do not submit another payment if you already authorised one.",
         )
-        return redirect("billing:overview")
+        return redirect("billing:review")
     return HttpResponseRedirect(url)
 
 

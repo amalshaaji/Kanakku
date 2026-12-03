@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Review your plan | KanakkuPro{% endblock %}
+{% block breadcrumbs %}{% include "partials/breadcrumbs.html" with current_page="Review your plan" %}{% endblock %}
+{% block content %}
+{% include "partials/page_heading.html" with eyebrow=request.tenant.name heading="Review your plan" description="Check the monthly price and billing terms before continuing to Razorpay." %}
+<ol class="flex flex-wrap gap-4 text-sm mb-6" aria-label="Subscription steps"><li>1. Choose a plan</li><li aria-current="step"><strong>2. Review</strong></li><li>3. Razorpay</li></ol>
+{% if test_mode %}<div class="alert mb-6" role="status"><span>Test billing. This is not a live subscription payment.</span></div>{% endif %}
+{% if mode_mismatch %}<div class="alert mb-6" role="status"><span>This saved plan belongs to a different billing environment. It cannot be checked out here. Choose a current plan or contact support.</span></div>{% endif %}
+<section class="card border border-base-300 bg-base-100 max-w-2xl" aria-labelledby="review-plan-heading"><div class="card-body">
+  {% include "billing/plan_brand.html" %}
+  <h2 id="review-plan-heading" class="card-title">{{ plan.name }}</h2>
+  <dl class="space-y-3"><div><dt class="text-sm text-base-content/70">Monthly price</dt><dd class="text-3xl font-semibold">₹{{ plan.monthly_price|floatformat:2 }} / month</dd></div>
+    <div><dt class="text-sm text-base-content/70">Billing duration</dt><dd>{{ plan.billing_cycles }} monthly cycles. This is a recurring payment, not an upfront annual charge.</dd></div>
+    <div><dt class="text-sm text-base-content/70">Internal users</dt><dd>{% if plan.internal_user_limit != None %}Up to {{ plan.internal_user_limit }}, including the owner{% else %}Unlimited{% endif %}</dd></div>
+    <div><dt class="text-sm text-base-content/70">Invoice limit</dt><dd>{% if plan.monthly_invoice_limit != None %}{{ plan.monthly_invoice_limit }} per month{% else %}Unlimited invoices{% endif %}</dd></div>
+  </dl>
+  {% if subscription %}<p>Status: {{ subscription.get_status_display }}.</p>{% endif %}
+  {% if fit_error %}<div class="alert" role="status"><span>{{ fit_error }} <a class="link" href="{% url 'tenants:team' %}">Review team access</a>.</span></div>{% endif %}
+  {% if access_current %}<p role="status">Your subscription access is verified for the current period.</p>
+  {% elif can_checkout %}<form method="post" action="{% url 'billing:checkout' %}">{% csrf_token %}<input type="hidden" name="plan" value="{{ plan.code }}"><button class="btn btn-primary" type="submit">Continue to Razorpay</button></form><p class="text-sm">You will review and authorise the recurring payment on Razorpay.</p>
+  {% elif subscription and subscription.status != 'created' %}<p role="status">This checkout is already being prepared, verified or managed. Check your subscription status or contact support before starting another payment.</p>
+  {% else %}<p role="status">Your plan choice is saved. Razorpay checkout is not enabled for this plan yet.</p><button class="btn btn-primary opacity-50" type="button" disabled>Razorpay checkout unavailable</button>{% endif %}
+  <p class="text-sm text-base-content/70">A checkout success message cannot activate access. Activation depends on provider verification. Planned modules are not available yet.</p>
+  <div class="flex flex-wrap gap-3 mt-3">{% if not subscription %}<a class="btn btn-outline" href="{% url 'billing:choose' %}">Change plan</a>{% endif %}<a class="btn btn-outline" href="{% url 'billing:overview' %}">Subscription status</a><a class="btn btn-ghost" href="{% url 'dashboard:index' %}">Continue to workspace</a></div>
+</div></section>
+{% endblock %}

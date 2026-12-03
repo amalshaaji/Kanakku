@@ -8,11 +8,11 @@ if (!password || password.length < 16) throw new Error('Set an ephemeral review 
 const ownerPaths = [
   '/dashboard/', '/customers/', '/customers/new/', '/catalog/', '/catalog/new/',
   '/invoices/', '/invoices/new/', '/invoices/settings/', '/reports/', '/reports/financial/',
-  '/dashboard/pilot/', '/tenants/team/', '/billing/',
+  '/dashboard/pilot/', '/tenants/team/', '/billing/', '/billing/choose/',
 ];
 
 async function login(page, email = 'owner-a@pilot.example.test') {
-  await page.goto('/accounts/login/');
+  await page.goto('/accounts/login/?next=/dashboard/');
   await page.getByRole('textbox', { name: 'Email:', exact: true }).fill(email);
   await page.getByRole('textbox', { name: 'Password:', exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign In', exact: true }).click();
@@ -38,6 +38,25 @@ test.beforeEach(async ({ page, baseURL }) => {
     if (new URL(route.request().url()).origin === new URL(baseURL).origin) return route.continue();
     return route.abort();
   });
+});
+
+test('default owner login offers Basic and Pro and saves the selected plan before checkout', async ({ page }, info) => {
+  await page.goto('/accounts/login/');
+  await page.getByRole('textbox', { name: 'Email:', exact: true }).fill('owner-a@pilot.example.test');
+  await page.getByRole('textbox', { name: 'Password:', exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign In', exact: true }).click();
+  await expect(page).toHaveURL(/\/billing\/choose\/$/);
+  await expect(page.getByRole('img', { name: 'Kanakku Basic', exact: true })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Kanakku Pro', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Choose Basic', exact: true })).toBeVisible();
+  await audit(page, info, 'plan-choice');
+  await page.getByRole('button', { name: 'Choose Pro', exact: true }).click();
+  await expect(page).toHaveURL(/\/billing\/review\/$/);
+  await expect(page.getByRole('heading', { name: 'Pro', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Razorpay checkout unavailable', exact: true })).toBeDisabled();
+  await audit(page, info, 'plan-review');
+  await page.getByRole('link', { name: 'Change plan', exact: true }).click();
+  await expect(page).toHaveURL(/\/billing\/choose\/$/);
 });
 
 test('keyboard skip link and login page accessibility', async ({ page }, info) => {

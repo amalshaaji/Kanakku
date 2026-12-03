@@ -290,3 +290,23 @@ changed. The price-only candidate `97bc66f` was superseded by this release.
 The customer comparison distinguishes configured seat/role rules from planned
 modules. No inventory, procurement, warehouse or manufacturing capability is
 claimed to be implemented by this release. See [release evidence](evidence/basic-pro-entitlements-release-2026-12-03.json).
+
+## Plan choice after login — 2026-12-03
+
+Owners without a subscription now land on `/billing/choose/` after default login
+or business setup. Basic (₹299/month) and Pro (₹499/month) display the supplied
+tier logos and 12 monthly billing cycles. Explicit safe login destinations remain
+supported; non-owner members and owners with current paid access reach the dashboard.
+
+Choosing a plan saves an audited, tenant-scoped preference using migration
+`0008_plan_selection`; it does not create a subscription or grant paid access.
+The review screen checks team fit and enables Razorpay only for a published plan
+in the configured provider mode. Checkout rechecks the saved choice under the
+tenant lock. Existing subscriptions retain their original plan. Provider-confirmed
+payment remains required for paid access, and billing setup is still pending.
+
+Local verification: 317 backend tests passed, 1 SDK test skipped, and 92 subtests
+passed, including financial restore coverage for saved plan choices. Browser checks
+passed 15 cases with 3 viewport-specific skips, covering default login, both logos,
+choice/review accessibility, mobile reflow and existing invoice journeys. Ruff,
+diff whitespace and migration consistency checks passed.

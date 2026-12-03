@@ -29,14 +29,13 @@
 <section class="mt-8" aria-labelledby="plans-heading"><h2 id="plans-heading" class="text-xl font-semibold mb-4">Monthly plans</h2>
 <div class="pilot-layout">{% for plan in plans %}<article class="card border border-base-300 bg-base-100"><div class="card-body">
   <h3 class="card-title">{{ plan.name }}</h3><p class="text-2xl font-semibold">₹{{ plan.monthly_price|floatformat:2 }}<span class="text-sm font-normal"> / month</span></p>
+  {% include "billing/plan_brand.html" %}
   <p>{% if plan.monthly_invoice_limit != None %}{{ plan.monthly_invoice_limit }} invoices per calendar month{% else %}No monthly invoice limit{% endif %}.</p>
   {% if plan.internal_user_limit != None %}<p>Up to {{ plan.internal_user_limit }} internal users, including the owner.</p>{% endif %}
   <p>{% if plan.owner_admin_only %}Owner and Admin roles.{% else %}Existing role-based permissions, including Manager, Staff and Viewer.{% endif %}</p>
   <p>{{ plan.billing_cycles }} monthly billing cycles. Review and authorise the recurring payment on Razorpay.</p>
-  {% if not plan.published %}<p>Payments for this plan are not enabled yet.</p>
-  {% elif can_subscribe and checkout_available %}
-    {% if not subscription or subscription.status == 'created' %}<form method="post" action="{% url 'billing:checkout' %}">{% csrf_token %}<input type="hidden" name="plan" value="{{ plan.code }}"><button class="btn btn-primary" type="submit">Continue to Razorpay<span class="sr-only"> for {{ plan.name }}</span></button></form>{% endif %}
-  {% elif not can_subscribe %}<p>Only a business Owner can start checkout.</p>{% else %}<p>Checkout is not available yet.</p>{% endif %}
+  {% if can_subscribe and not subscription %}<form method="post" action="{% url 'billing:select' %}">{% csrf_token %}<input type="hidden" name="plan" value="{{ plan.code }}"><button class="btn btn-primary" type="submit">Choose {{ plan.name }}</button></form>{% elif not can_subscribe %}<p>Only a business Owner can choose a plan.</p>{% endif %}
+  {% if not plan.published %}<p>Payments for this plan are not enabled yet.</p>{% endif %}
 </div></article>{% empty %}<div class="card border border-base-300 bg-base-100"><div class="card-body"><strong>Monthly plan coming soon.</strong><p>Pricing is being finalised. Your business owner will be able to review the plan here before subscribing.</p></div></div>{% endfor %}</div>
 <p class="mt-4 text-sm text-base-content/70">A checkout completion screen does not activate access. Billing is verified with Razorpay. Contact support for plan changes or cancellation; those actions are not available on this page yet.</p>
 </section>

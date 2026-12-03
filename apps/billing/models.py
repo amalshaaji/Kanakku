@@ -1,5 +1,6 @@
 import uuid
 
+from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
 from django.db.models import Q
@@ -63,6 +64,13 @@ class BillingPlan(models.Model):
                 condition=Q(mode__in=["test", "live"]), name="billing_plan_mode_valid"
             ),
         ]
+
+
+class PlanSelection(models.Model):
+    tenant = models.OneToOneField("tenants.Tenant", on_delete=models.PROTECT)
+    plan = models.ForeignKey(BillingPlan, on_delete=models.PROTECT)
+    selected_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    selected_at = models.DateTimeField(auto_now=True)
 
 
 class Subscription(models.Model):

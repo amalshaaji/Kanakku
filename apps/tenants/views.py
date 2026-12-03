@@ -53,7 +53,7 @@ def create_tenant(request):
             else:
                 request.session[ACTIVE_TENANT_SESSION_KEY] = str(tenant.pk)
                 messages.success(request, f"{tenant.name} is ready.")
-                return redirect("dashboard:index")
+                return redirect("billing:choose")
     else:
         form = TenantCreateForm(initial={"timezone": "UTC"})
 

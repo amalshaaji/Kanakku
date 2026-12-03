@@ -18,6 +18,7 @@ MODELS = (
     "tenants.PilotOnboarding",
     "billing.BillingPlan",
     "billing.Subscription",
+    "billing.PlanSelection",
     "billing.BillingEvent",
     "customers.Customer",
     "catalog.CatalogItem",

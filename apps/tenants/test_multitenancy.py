@@ -106,7 +106,7 @@ class TenantOnboardingTests(TestCase):
             },
         )
 
-        self.assertRedirects(response, reverse("dashboard:index"))
+        self.assertRedirects(response, reverse("billing:choose"))
         tenant = Tenant.objects.get(slug="northwind-services")
         membership = TenantMembership.objects.get(tenant=tenant, user=user)
         self.assertEqual(membership.role, TenantMembership.Role.OWNER)

@@ -1,0 +1,3 @@
+{% load static %}
+{% if plan.name == 'Basic' %}<img src="{% static 'brand/kanakku-basic-logo.svg' %}" width="1323" height="520" class="block h-auto w-64 max-w-full" alt="Kanakku Basic">
+{% elif plan.name == 'Pro' %}<img src="{% static 'brand/kanakku-pro-logo.svg' %}" width="1285" height="520" class="block h-auto w-64 max-w-full" alt="Kanakku Pro">{% endif %}

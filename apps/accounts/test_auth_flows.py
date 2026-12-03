@@ -87,12 +87,41 @@ class LoginAndPasswordResetTests(TestCase):
             reverse("account_login"),
             {"login": user.email, "password": "a-long-and-strong-password-42"},
         )
-        self.assertRedirects(response, reverse("dashboard:index"))
+        self.assertRedirects(
+            response, reverse("billing:after_login"), fetch_redirect_response=False
+        )
+        self.assertRedirects(
+            self.client.get(reverse("billing:after_login")), reverse("billing:choose")
+        )
         self.assertIn("_auth_user_id", self.client.session)
 
         response = self.client.post(reverse("account_logout"))
         self.assertIn(response.status_code, (200, 302))
         self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_explicit_safe_destination_is_preserved_after_login(self):
+        user = self.create_verified_user()
+        response = self.client.post(
+            reverse("account_login"),
+            {
+                "login": user.email,
+                "password": "a-long-and-strong-password-42",
+                "next": reverse("account_email"),
+            },
+        )
+        self.assertRedirects(response, reverse("account_email"))
+
+    def test_external_login_destination_cannot_bypass_safe_default(self):
+        user = self.create_verified_user()
+        response = self.client.post(
+            reverse("account_login"),
+            {
+                "login": user.email,
+                "password": "a-long-and-strong-password-42",
+                "next": "https://evil.example/redirect",
+            },
+        )
+        self.assertEqual(response.url, reverse("billing:after_login"))
 
     def test_password_reset_email_can_change_password(self):
         user = self.create_verified_user()
@@ -143,9 +172,7 @@ class LoginAndPasswordResetTests(TestCase):
         path = self.request_reset_path(user)
         for _ in range(2):
             response = self.client.get(path, follow=True)
-            self.assertEqual(
-                response.context["action_url"], response.wsgi_request.path
-            )
+            self.assertEqual(response.context["action_url"], response.wsgi_request.path)
             self.assertContains(response, 'name="password1"')
             self.assertNotContains(response, "Bad Token")
         user.refresh_from_db()
@@ -161,9 +188,7 @@ class LoginAndPasswordResetTests(TestCase):
         self.assertContains(other_browser.get(form_path), "Bad Token")
         # The original email link still works in a fresh browser; merely
         # opening it does not consume or weaken the single-use reset token.
-        self.assertContains(
-            other_browser.get(path, follow=True), 'name="password1"'
-        )
+        self.assertContains(other_browser.get(path, follow=True), 'name="password1"')
 
     def test_signed_in_account_can_submit_reset_then_old_link_is_rejected(self):
         user = self.create_verified_user()

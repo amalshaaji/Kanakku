@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Choose your plan | KanakkuPro{% endblock %}
+{% block breadcrumbs %}{% include "partials/breadcrumbs.html" with current_page="Choose your plan" %}{% endblock %}
+{% block content %}
+{% include "partials/page_heading.html" with eyebrow=request.tenant.name heading="Choose your plan" description="Choose Basic or Pro, review the monthly terms, then authorise payment securely with Razorpay." %}
+<ol class="flex flex-wrap gap-4 text-sm mb-6" aria-label="Subscription steps"><li aria-current="step"><strong>1. Choose a plan</strong></li><li>2. Review</li><li>3. Razorpay</li></ol>
+{% if test_mode %}<div class="alert mb-6" role="status"><span>Test billing. Live subscription payments are not enabled.</span></div>{% endif %}
+<div class="pilot-layout">
+{% for plan in plans %}<article class="card border border-base-300 bg-base-100" aria-labelledby="choose-plan-{{ plan.pk }}"><div class="card-body">
+  {% include "billing/plan_brand.html" %}
+  <h2 id="choose-plan-{{ plan.pk }}" class="card-title">{{ plan.name }}</h2>
+  <p class="text-3xl font-semibold">₹{{ plan.monthly_price|floatformat:2 }}<span class="text-sm font-normal"> / month</span></p>
+  <p>{{ plan.billing_cycles }} monthly billing cycles.</p>
+  <ul class="list-disc pl-5 space-y-2 text-sm">
+    <li>{% if plan.internal_user_limit != None %}Up to {{ plan.internal_user_limit }} internal users, including the owner{% else %}No internal-user limit{% endif %}</li>
+    <li>{% if plan.monthly_invoice_limit != None %}{{ plan.monthly_invoice_limit }} invoices per month{% else %}Unlimited invoices{% endif %}</li>
+    <li>{% if plan.owner_admin_only %}Owner and Admin roles{% else %}Existing role-based permissions{% endif %}</li>
+  </ul>
+  {% if selection.plan_id == plan.pk %}<p class="text-sm font-semibold">Your current selection</p>{% endif %}
+  <form method="post" action="{% url 'billing:select' %}">{% csrf_token %}<input type="hidden" name="plan" value="{{ plan.code }}"><button class="btn btn-primary" type="submit">Choose {{ plan.name }}</button></form>
+  {% if not plan.published %}<p class="text-sm text-base-content/70">You can save this choice. Payments for this plan are not enabled yet.</p>{% endif %}
+</div></article>{% empty %}<div class="card border border-base-300 bg-base-100"><div class="card-body"><p>No plans are currently available for this workspace. Contact support or continue to your workspace.</p></div></div>{% endfor %}
+</div>
+<p class="mt-6 text-sm text-base-content/70">Choosing a plan saves your preference. Paid access starts only after provider verification. Planned modules are listed separately in the comparison.</p>
+<div class="flex flex-wrap gap-3 mt-4"><a class="btn btn-outline" href="{% url 'billing:overview' %}#comparison-heading">Compare all features</a><a class="btn btn-ghost" href="{% url 'dashboard:index' %}">Continue to workspace</a></div>
+{% endblock %}

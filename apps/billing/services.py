@@ -8,11 +8,12 @@ from zoneinfo import ZoneInfo
 from django.conf import settings
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
+from django.db.models import Q
 from django.http import Http404
 from django.utils import timezone
 
 from apps.audit.services import record_event
-from apps.billing.models import BillingEvent, BillingPlan, Subscription
+from apps.billing.models import BillingEvent, BillingPlan, PlanSelection, Subscription
 from apps.billing.provider import BillingUnavailable, api, configured, valid_signature
 from apps.sales.models import Invoice
 from apps.tenants.models import Invitation, Tenant, TenantMembership
@@ -38,6 +39,44 @@ def require_billing_access(tenant, actor, *, owner_only=False, lock=False):
         member = member.select_for_update()
     if not member.first():
         raise PermissionDenied
+
+
+@transaction.atomic
+def select_plan(*, tenant, actor, plan_code, request_id=""):
+    require_billing_access(tenant, actor, owner_only=True, lock=True)
+    if Subscription.objects.filter(tenant=tenant).exists():
+        raise ValidationError(
+            "This business already has a checkout or subscription. "
+            "Review its status before changing plans."
+        )
+    try:
+        plan = BillingPlan.objects.get(
+            Q(visible=True) | Q(published=True),
+            code=plan_code,
+            mode=settings.RAZORPAY_MODE,
+        )
+    except BillingPlan.DoesNotExist:
+        raise Http404 from None
+    selection = PlanSelection.objects.filter(tenant=tenant).first()
+    if selection and selection.plan_id == plan.pk:
+        return selection
+    if selection:
+        selection.plan, selection.selected_by = plan, actor
+        selection.save(update_fields=["plan", "selected_by", "selected_at"])
+    else:
+        selection = PlanSelection.objects.create(
+            tenant=tenant, plan=plan, selected_by=actor
+        )
+    record_event(
+        tenant=tenant,
+        actor=actor,
+        action="billing.plan_selected",
+        entity_type="plan_selection",
+        entity_id=selection.pk,
+        correlation_id=request_id,
+        metadata={"plan": plan.code, "mode": plan.mode},
+    )
+    return selection
 
 
 def invoice_usage(tenant, now=None):
@@ -211,7 +250,7 @@ def validate_plan(plan):
         raise BillingUnavailable
 
 
-def start_checkout(*, tenant, actor, plan_code, request_id=""):
+def start_checkout(*, tenant, actor, plan_code, request_id="", require_selection=False):
     require_billing_access(tenant, actor, owner_only=True)
     if tenant.country != "IN" or tenant.currency != "INR":
         raise ValidationError(
@@ -232,6 +271,14 @@ def start_checkout(*, tenant, actor, plan_code, request_id=""):
         subscription = (
             Subscription.objects.filter(tenant=tenant).select_related("plan").first()
         )
+        if (
+            require_selection
+            and not subscription
+            and not PlanSelection.objects.filter(tenant=tenant, plan=plan).exists()
+        ):
+            raise ValidationError(
+                "Your plan choice changed. Review it again before checkout."
+            )
         if subscription:
             if subscription.plan_id != plan.pk or not subscription.provider_id:
                 raise ValidationError(
