@@ -191,3 +191,17 @@ The approved Test catalogue draft and platform plan-provisioning controls passed
 tests cover visibility without checkout, operator permissions, duplicate attempts,
 ambiguous-response recovery, provider price checks and publication audit history.
 Real provider creation and publication remain pending credential configuration.
+
+
+## Approved plan release — 2026-12-03
+
+Commit `95874fc` passed [CI](https://github.com/amalshaaji/kanakkupro/actions/runs/47073790387)
+and is live in deploy `dep-dc8j7oq9lscs738eb3t0`. Migration application and pending-
+migration checks completed. Public health checks returned 200; Subscription and
+platform plan-management pages redirected unauthenticated access to sign-in. No
+errors appeared in the queried release-log window.
+
+The approved ₹299/month catalogue draft is visible in Test mode with 12 cycles
+and no invoice limit. No real Razorpay plan was provisioned or published by this
+release. Matching provider configuration and actual provider verification remain
+required for checkout. See [release evidence](evidence/monthly-plan-release-2026-12-03.json).

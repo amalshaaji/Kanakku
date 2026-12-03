@@ -1,0 +1,66 @@
+{
+  "verified_on": "2026-12-03",
+  "timezone": "Asia/Kolkata",
+  "source_commit": "95874fcdbb55996e005948d5af75e82ab1f3bfd4",
+  "approved_plan": {
+    "code": "monthly-299-inr-v1-test",
+    "amount_paise": 29900,
+    "currency": "INR",
+    "interval": "monthly",
+    "billing_cycles": 12,
+    "monthly_invoice_limit": null,
+    "visible": true,
+    "published": false,
+    "provider_plan_created_by_agent": false
+  },
+  "ci": {
+    "url": "https://github.com/amalshaaji/kanakkupro/actions/runs/47073790387",
+    "conclusion": "success"
+  },
+  "deployment": {
+    "id": "dep-dc8j7oq9lscs738eb3t0",
+    "status": "live",
+    "finished_at_utc": "2026-12-03T09:20:03.155497Z",
+    "migration_checks_completed": true
+  },
+  "validation": {
+    "backend_passed": 288,
+    "backend_skipped": 1,
+    "subtests_passed": 92,
+    "focused_plan_tests_passed": 9,
+    "browser_passed": 13,
+    "browser_skipped": 3
+  },
+  "public_checks": [
+    {
+      "path": "/health/live/",
+      "exit_code": 0,
+      "result": "200 0.439006 ",
+      "error": ""
+    },
+    {
+      "path": "/health/ready/",
+      "exit_code": 0,
+      "result": "200 0.491510 ",
+      "error": ""
+    },
+    {
+      "path": "/billing/",
+      "exit_code": 0,
+      "result": "302 0.405685 https://kanakkupro.onrender.com/accounts/login/?next=/billing/",
+      "error": ""
+    },
+    {
+      "path": "/admin/billing/billingplan/",
+      "exit_code": 0,
+      "result": "302 0.425271 https://kanakkupro.onrender.com/admin/login/?next=/admin/billing/billingplan/",
+      "error": ""
+    }
+  ],
+  "release_error_logs_returned": 0,
+  "limitations": [
+    "No real Razorpay plan was created, published or charged; matching provider credentials remain unconfigured.",
+    "Authenticated live plan-page review remains pending; the card was verified locally and in CI.",
+    "Paid launch and earlier release gates remain open."
+  ]
+}
