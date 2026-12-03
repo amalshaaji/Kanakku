@@ -1,0 +1,59 @@
+{
+  "released_on": "2026-12-03",
+  "timezone": "Asia/Kolkata",
+  "source_commit": "21aea736c428cb751678089a264b927e2c0f6bf9",
+  "ci": {
+    "url": "https://github.com/amalshaaji/kanakkupro/actions/runs/47061343147",
+    "conclusion": "success",
+    "jobs": [
+      "checks",
+      "native-build",
+      "pilot-review"
+    ]
+  },
+  "pre_release_backup": {
+    "run_url": "https://github.com/amalshaaji/kanakkupro/actions/runs/47002888685",
+    "upload_verified_at_utc": "2026-12-03T00:24:21Z"
+  },
+  "deployment": {
+    "service_id": "srv-dc2tf6d9fdbs738m6co0",
+    "deploy_id": "dep-dc8i83e7bikc738ki640",
+    "status": "live",
+    "trigger": "api",
+    "migration_commands_completed": true,
+    "migration_check_completed_at_utc": "2026-12-03T08:12:23.674683075Z"
+  },
+  "public_checks": [
+    {
+      "path": "/health/live/",
+      "status": 200,
+      "seconds": 1.024392
+    },
+    {
+      "path": "/health/ready/",
+      "status": 200,
+      "seconds": 0.57448
+    },
+    {
+      "path": "/accounts/login/",
+      "status": 200,
+      "seconds": 0.402805
+    },
+    {
+      "path": "/dashboard/pilot/",
+      "status": 302,
+      "redirect": "/accounts/login/?next=/dashboard/pilot/"
+    }
+  ],
+  "compiled_account_link_css_verified": true,
+  "release_error_log_window_utc": [
+    "2026-12-03T08:10:50Z",
+    "2026-12-03T08:13:08Z"
+  ],
+  "release_error_logs_returned": 0,
+  "limitations": [
+    "Authenticated live milestone UI smoke check remains pending because native browser access failed.",
+    "No live pilot milestone, invitation, payment or financial record was created.",
+    "Phase 6 external gates and pilot admission remain open."
+  ]
+}

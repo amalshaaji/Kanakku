@@ -99,3 +99,19 @@ and 390px mobile milestone panels were visually inspected using synthetic data.
 Migration `tenants.0005_pilot_onboarding` was applied only to the disposable review
 and test databases. This implementation remains local and has not changed the
 live service or admitted any pilot business.
+
+## Workflow release — 2026-12-03
+
+Commit `21aea73` passed [all CI jobs](https://github.com/amalshaaji/kanakkupro/actions/runs/47061343147)
+and is live in Render deploy `dep-dc8i83e7bikc738ki640`. The release completed
+migration application and pending-migration verification before serving traffic.
+Both public health endpoints and sign-in returned 200; the Pilot guide correctly
+redirected unauthenticated access to sign-in. The new account-link CSS is served.
+No errors were returned in the queried release-log window. The pre-release
+[scheduled encrypted backup](https://github.com/amalshaaji/kanakkupro/actions/runs/47002888685)
+completed upload verification on December 3 at 05:54:21 Asia/Kolkata.
+
+An authenticated live check of the milestone controls remains pending because
+native browser access failed. No real business milestones or financial records
+were created. This release deploys preparation tooling; the Phase 6 external gates
+and operator pilot admission remain open. See [release evidence](evidence/phase7-workflow-release-2026-12-03.json).
