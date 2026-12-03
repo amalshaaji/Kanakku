@@ -1,6 +1,7 @@
 # Phase 8: monthly subscriptions with Razorpay
 
-Status: implementation in progress; paid launch is not approved. Phase 6 external
+Status: monthly subscription implementation deployed with billing default off;
+paid launch is not approved. Phase 6 external
 checks and the consenting Phase 7 cohort remain open. No subscription provider
 credentials, price, billing-cycle count, invoice limit or live plan were supplied
 during implementation. No plans are seeded by migrations and billing defaults off.
@@ -136,3 +137,16 @@ production configuration checks and migration consistency passed.
 
 Provider responses in these tests are synthetic. No Razorpay account, mandate,
 subscription, payment, live plan or external worker was created by these checks.
+
+
+## Release verification — 2026-12-03
+
+Commit `dede666` passed [all CI jobs](https://github.com/amalshaaji/kanakkupro/actions/runs/47069154394)
+and is live in Render deploy `dep-dc8iqcuc6qcc73f5tnq0`. Migration application and
+pending-migration verification completed. Health and sign-in returned HTTP 200;
+Subscription redirected unauthenticated visitors to sign-in. No release errors
+were returned in the queried log window. No provider configuration or published
+plan was created; billing and enforcement remain off by default.
+
+Authenticated live smoke checks and real Razorpay Test-mode payment/webhook
+verification remain pending. See [release evidence](evidence/phase8-razorpay-release-2026-12-03.json).

@@ -1,0 +1,73 @@
+{
+  "verified_on": "2026-12-03",
+  "timezone": "Asia/Kolkata",
+  "source_commit": "dede6663d682cdcdb0f1302acf1874269e4c1f1d",
+  "ci": {
+    "url": "https://github.com/amalshaaji/kanakkupro/actions/runs/47069154394",
+    "conclusion": "success",
+    "jobs": [
+      "checks",
+      "native-build",
+      "pilot-review"
+    ],
+    "verification_source": "Public GitHub run page and job status; unauthenticated API polling hit a rate limit."
+  },
+  "deployment": {
+    "service_id": "srv-dc2tf6d9fdbs738m6co0",
+    "deploy_id": "dep-dc8iqcuc6qcc73f5tnq0",
+    "status": "live",
+    "finished_at_utc": "2026-12-03T08:51:30.594112Z",
+    "migration_and_pending_migration_checks_completed": true
+  },
+  "local_validation": {
+    "backend_passed": 279,
+    "backend_skipped": 1,
+    "subtests_passed": 92,
+    "billing_tests_passed": 18,
+    "browser_passed": 13,
+    "browser_skipped": 3,
+    "nonempty_billing_restore_checks_passed": 2
+  },
+  "public_checks": [
+    {
+      "path": "/health/live/",
+      "exit_code": 0,
+      "result": "200 1.045810 ",
+      "error": ""
+    },
+    {
+      "path": "/health/ready/",
+      "exit_code": 0,
+      "result": "200 0.499850 ",
+      "error": ""
+    },
+    {
+      "path": "/accounts/login/",
+      "exit_code": 0,
+      "result": "200 0.871770 ",
+      "error": ""
+    },
+    {
+      "path": "/billing/",
+      "exit_code": 0,
+      "result": "302 0.426286 https://kanakkupro.onrender.com/accounts/login/?next=/billing/",
+      "error": ""
+    }
+  ],
+  "error_log_window_utc": [
+    "2026-12-03T08:49:50Z",
+    "2026-12-03T08:52:03Z"
+  ],
+  "error_logs_returned": 0,
+  "billing_defaults_enabled": false,
+  "enforcement_defaults_enabled": false,
+  "provider_configuration_changed": false,
+  "plan_seeded": false,
+  "limitations": [
+    "Authenticated live Subscription-page smoke check remains pending.",
+    "No real Razorpay Test/Live checkout, mandate, charge or webhook delivery has been verified.",
+    "Price, invoice limit, cycle count and commercial policies remain unapproved.",
+    "Webhook worker and periodic reconciliation scheduling remain unprovisioned.",
+    "Phase 6 external gates and Phase 7 cohort evidence remain open."
+  ]
+}
