@@ -65,4 +65,8 @@
   main form p .helptext {
     @apply mt-1 block text-xs text-base-content/60;
   }
+
+  .account-panel form a {
+    @apply inline-flex min-h-6 items-center;
+  }
 }

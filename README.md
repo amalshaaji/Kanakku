@@ -116,4 +116,10 @@ The active tenant is resolved from current membership on every request. Financia
 
 ### Phase 7 pilot guide
 
+The [pilot execution kit](docs/phase-7-pilot-execution.md) provides the cohort
+tracker, onboarding checklist, measurement definitions and pilot review criteria.
+Apply migrations before using the new setup-completion and onboarding-review
+milestones. The Pilot guide measures first-invoice time from recorded setup
+completion and keeps it separate from time since business creation.
+
 Owners/Admins can open **Settings → Pilot guide** for business setup progress, manual email/PDF/reconciliation checks, and a business-scoped feedback tracker. The guide records preparation; actual pilot admission remains subject to the [release gates](docs/phase-7-pilot.md). Feedback is saved in the business and does not automatically contact support.

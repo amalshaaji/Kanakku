@@ -34,6 +34,11 @@ class Command(BaseCommand):
                 "first_invoice_minutes"
             ],
             "operator_admission_verified": False,
+            "first_invoice_minutes_after_setup": progress["after_setup_minutes"],
+            "after_setup_target_met": progress["after_setup_target_met"],
+            "onboarding_review_recorded": bool(
+                progress["onboarding"] and progress["onboarding"].reviewed_at
+            ),
             "remaining_operator_evidence": [
                 "live_email_delivery",
                 "monitoring_alert_delivery",

@@ -15,6 +15,7 @@ MODELS = (
     "tenants.Invitation",
     "tenants.PilotCheck",
     "tenants.PilotFeedback",
+    "tenants.PilotOnboarding",
     "customers.Customer",
     "catalog.CatalogItem",
     "sales.SellerProfile",

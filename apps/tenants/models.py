@@ -133,6 +133,47 @@ class Invitation(models.Model):
         return f"{self.email} → {self.tenant} ({self.get_role_display()})"
 
 
+class PilotOnboarding(models.Model):
+    tenant = models.OneToOneField(Tenant, on_delete=models.PROTECT)
+    setup_completed_at = models.DateTimeField(null=True, blank=True)
+    setup_completed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="pilot_setups",
+    )
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="pilot_reviews",
+    )
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    Q(setup_completed_at__isnull=True, setup_completed_by__isnull=True)
+                    | Q(
+                        setup_completed_at__isnull=False,
+                        setup_completed_by__isnull=False,
+                    )
+                ),
+                name="pilot_setup_has_reviewer",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    Q(reviewed_at__isnull=True, reviewed_by__isnull=True)
+                    | Q(reviewed_at__isnull=False, reviewed_by__isnull=False)
+                ),
+                name="pilot_review_has_reviewer",
+            ),
+        ]
+
+
 class PilotCheck(models.Model):
     class Code(models.TextChoices):
         VERIFICATION = "verification", "Verification email received"

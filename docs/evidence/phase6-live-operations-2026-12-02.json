@@ -1,0 +1,133 @@
+{
+  "verified_on": "2026-12-02",
+  "timezone": "Asia/Kolkata",
+  "source": "Render MCP in user-confirmed My Workspace; public GitHub Actions API",
+  "deployment": {
+    "service": "kanakkupro",
+    "service_id": "srv-dc2tf6d9fdbs738m6co0",
+    "plan": "free",
+    "region": "oregon",
+    "suspended": false,
+    "health_check_path": "/health/ready/",
+    "auto_deploy_trigger": "commit",
+    "live_commit": "4dd2e20427cefcb026fbb7bac287f62fc741dc6d",
+    "deploy_id": "dep-dc5v5fkipgvc73b8pe60",
+    "status": "live",
+    "local_changes_deployed": false
+  },
+  "workflow_evidence": [
+    {
+      "run": {
+        "id": 46927978263,
+        "name": "Availability check",
+        "event": "schedule",
+        "head_sha": "118e64ae5b639db7b07799d76caf3f3b75c331cc",
+        "created_at": "2026-12-02T16:42:27Z",
+        "status": "completed",
+        "conclusion": "success",
+        "html_url": "https://github.com/amalshaaji/kanakkupro/actions/runs/46927978263"
+      },
+      "jobs": [
+        {
+          "name": "backup-freshness",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-02T16:42:31Z",
+          "completed_at": "2026-12-02T16:42:41Z",
+          "verification_steps": [
+            {
+              "name": "Check verified backup age",
+              "status": "completed",
+              "conclusion": "success",
+              "started_at": "2026-12-02T16:42:34Z",
+              "completed_at": "2026-12-02T16:42:39Z"
+            }
+          ]
+        },
+        {
+          "name": "readiness",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-02T16:42:31Z",
+          "completed_at": "2026-12-02T16:43:35Z",
+          "verification_steps": [
+            {
+              "name": "Check public readiness",
+              "status": "completed",
+              "conclusion": "success",
+              "started_at": "2026-12-02T16:42:33Z",
+              "completed_at": "2026-12-02T16:43:33Z"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": {
+        "id": 46723341540,
+        "name": "Encrypted database backup",
+        "event": "schedule",
+        "head_sha": "118e64ae5b639db7b07799d76caf3f3b75c331cc",
+        "created_at": "2026-12-01T19:10:52Z",
+        "status": "completed",
+        "conclusion": "success",
+        "html_url": "https://github.com/amalshaaji/kanakkupro/actions/runs/46723341540"
+      },
+      "jobs": [
+        {
+          "name": "backup",
+          "status": "completed",
+          "conclusion": "success",
+          "started_at": "2026-12-01T19:10:58Z",
+          "completed_at": "2026-12-01T19:12:50Z",
+          "verification_steps": [
+            {
+              "name": "Encrypt and upload backup",
+              "status": "completed",
+              "conclusion": "success",
+              "started_at": "2026-12-01T19:12:39Z",
+              "completed_at": "2026-12-01T19:12:47Z"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "runtime_observation": {
+    "error_log_window_utc": [
+      "2026-12-02T00:00:00Z",
+      "2026-12-02T17:10:00Z"
+    ],
+    "error_logs_returned": 0,
+    "queried_failure_restart_suspend_events_returned": 0,
+    "sampled_memory_bytes_max": 177840130,
+    "memory_limit_bytes": 536870900,
+    "http_latency_metrics_available": false,
+    "http_request_count_metrics_available": false,
+    "recent_readiness_app_logs": "12 sampled HTTP 200 responses; 107.87\u2013499.19 ms server-side duration"
+  },
+  "limitations": [
+    "No representative authenticated deployed workload or controlled cold-start measurement.",
+    "Readiness step duration includes client/provider overhead; it is not server-side latency.",
+    "Successful scheduled backup upload is not an end-to-end service recovery drill.",
+    "Alert inbox delivery, independent monitoring and operator policy decisions remain unverified.",
+    "Current local accessibility change and MFA tests remain uncommitted and undeployed."
+  ],
+  "public_sign_in_checks": {
+    "first_attempt": {
+      "timeout_seconds": 30,
+      "response_bytes": 0
+    },
+    "retry": {
+      "http_status": 200,
+      "total_seconds": 2.654649,
+      "headers": {
+        "cache-control": "max-age=0, no-cache, no-store, must-revalidate, private",
+        "referrer-policy": "same-origin",
+        "strict-transport-security": "max-age=3600; includeSubDomains",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY"
+      }
+    }
+  }
+}

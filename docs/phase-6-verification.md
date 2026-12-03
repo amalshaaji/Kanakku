@@ -385,3 +385,105 @@ the existing evidence file still refer to manual run 10, not this later object.
 
 Keep Phase 6 open until this evidence is recorded. Phase 7 begins with the agreed
 pilot cohort; Phase 8 billing follows a reviewed pilot outcome.
+
+## Release recheck — 2026-12-02
+
+Phase 6 remains open; Phase 7 admission has not been approved by verification.
+The current workspace passed `ruff check .` and `python manage.py check`.
+The full pytest attempt reported 121 passed, one skipped and 135 setup errors
+because the configured local PostgreSQL service was unavailable. This is not a
+passing regression run. The workspace has no npm executable, so the frontend
+build could not run. The public readiness checker also failed; its result alone
+does not identify whether the service, network or provider caused the failure.
+
+The pending MFA recovery tests remain in `apps/accounts/test_security.py`.
+Their earlier recorded success does not substitute for a passing current run.
+Restore a disposable PostgreSQL test environment and Node 22/npm, rerun CI checks,
+and investigate readiness before attempting release. The remaining operator
+gates above (sender inbox placement, deployed MFA, complete service recovery,
+manual accessibility, performance and operational policies) still require actual
+evidence; no pilot cohort was admitted by this recheck.
+
+### Follow-up environment diagnosis — 2026-12-02
+
+Recovered an existing standalone Node/npm runtime and restored npm dependencies.
+The ChatGPT-bundled Node rejects third-party native modules under macOS library
+validation; using the existing standalone runtime instead successfully compiled
+Tailwind CSS and copied the HTMX vendor asset. A matching local macOS Lightning
+CSS package was installed without changing the package manifest or lockfile.
+This verifies the asset build steps, not a clean cross-platform CI run.
+
+The first public readiness attempt failed at sandbox DNS resolution. A subsequent
+network-approved HEAD request timed out after 30 seconds with no response bytes.
+Neither result proves an application outage. PostgreSQL tools/service were not
+found in the checked local locations, so database-backed regression verification
+remains blocked pending an isolated PostgreSQL environment.
+
+### Isolated regression recovery — 2026-12-02
+
+The earlier environment blockers were resolved with temporary PostgreSQL 16.6,
+UTF-8 databases, native PDF libraries and age. All data used here was synthetic;
+no hosted database or real financial records were changed.
+
+- Full backend run with real financial and encrypted restore checks enabled:
+  **256 passed, 1 skipped, 92 subtests passed** in 20.90 seconds. The skipped
+  SDK contract check requires boto3, which is installed by the backup workflow.
+- Ruff, migration consistency and production deployment checks with synthetic
+  configuration passed (the deployment check reported one silenced check).
+- MFA tests now use real transaction commits: recovery sign-in, single use,
+  wrong-account rejection, authenticator removal and recovery-code regeneration
+  all passed. The previous TestCase callback capture executed after the response
+  had saved its session; TransactionTestCase exercises the real request timing.
+- A new network-approved GET to public readiness returned HTTP 200 in 0.767
+  seconds. This is a single warm observation, not deployed cold-start evidence.
+- The four-client synthetic workload passed with 210 issued documents and 1,010
+  lines, unchanged financial totals, route p95 44.93 ms and PDF 507.28 ms.
+  See [local benchmark](evidence/phase6-local-benchmark-2026-12-02.json).
+- Browser review identified an undersized password-reset link. Account-form
+  links now have a minimum 24px clickable height; compiled CSS was rebuilt.
+
+This closes local database regression and PDF/financial-restore verification for
+this workspace. Provider/service recovery, real deployed MFA, dependable inbox
+placement, manual screen-reader/zoom checks, representative deployed performance
+and operator policy/cohort decisions remain open. Nothing here approves pilot
+admission or replaces those gates.
+
+The final installed-Chrome headless desktop/mobile run passed **13 checks**, with
+three viewport-specific checks skipped by design, in 20.1 seconds. It covered
+keyboard navigation, automated accessibility, narrow reflow, tenant/role denial,
+and invoice → payments → PDF journeys. This does not constitute a manual
+screen-reader/device/native-zoom review. The default Playwright launch initially
+failed because its matching headless-shell download was absent; the successful
+run used a temporary config pointing to installed Google Chrome.
+
+### Live operations recheck — 2026-12-02
+
+With the operator-confirmed Render workspace, the live service is unsuspended on
+Free in Oregon. Deploy `dep-dc5v5fkipgvc73b8pe60` remains live at `4dd2e20`.
+The local MFA test and account-link accessibility changes have not been deployed.
+Live auto-deploy is **on commit**, unlike the checked-in Blueprint's `off` value;
+a future push must account for that deployment behavior.
+
+The [latest scheduled availability run](https://github.com/amalshaaji/kanakkupro/actions/runs/46927978263)
+passed both readiness and backup freshness on December 2. Its readiness step ran
+from 16:42:33 to 16:43:33 UTC; step duration is not a server-latency measurement.
+The [latest scheduled backup](https://github.com/amalshaaji/kanakkupro/actions/runs/46723341540)
+completed the actual encrypted upload verification on December 1 at 19:12:47 UTC
+(December 2 at 00:42:47 Asia/Kolkata). This confirms recent scheduled delivery,
+not recovery of that exact object or end-to-end RPO/RTO.
+
+Today's queried error-log window returned no errors. Selected failure/restart/
+suspension events returned none. Sampled memory peaked near 170 MiB against a
+512 MiB limit. HTTP latency/request-count metrics were unavailable; sampled
+readiness application logs were HTTP 200 with 108–499 ms server duration.
+A public sign-in GET nevertheless timed out after 30 seconds without response
+bytes. This reinforces the need for deployed latency/cold-start investigation;
+the cause is not established by these observations.
+
+See [live operations evidence](evidence/phase6-live-operations-2026-12-02.json).
+No service plan, credentials, provider configuration or real tenant data changed.
+
+The subsequent public sign-in retry returned HTTP 200 in 2.655 seconds. Headers
+confirmed private/no-store caching, HSTS (3,600 seconds, includeSubDomains),
+DENY framing, nosniff and same-origin referrer policy. Recovery on retry does not
+explain the earlier timeout or close the representative-performance gate.

@@ -1,0 +1,65 @@
+{
+  "captured_at": "2026-12-02T16:56:29.961632+00:00",
+  "scope": "isolated_local_http",
+  "concurrent_clients": 4,
+  "tenants": 2,
+  "customers": 100,
+  "catalog_items": 20,
+  "issued_documents": 210,
+  "invoice_lines": 1010,
+  "routes": {
+    "dashboard:index": {
+      "samples": 12,
+      "median_ms": 29.89,
+      "p95_ms": 35.01,
+      "max_ms": 35.01
+    },
+    "customers:list": {
+      "samples": 12,
+      "median_ms": 23.08,
+      "p95_ms": 31.36,
+      "max_ms": 31.36
+    },
+    "catalog:list": {
+      "samples": 12,
+      "median_ms": 14.36,
+      "p95_ms": 16.72,
+      "max_ms": 16.72
+    },
+    "sales:list": {
+      "samples": 12,
+      "median_ms": 25.48,
+      "p95_ms": 35.59,
+      "max_ms": 35.59
+    },
+    "reports:financial": {
+      "samples": 12,
+      "median_ms": 41.87,
+      "p95_ms": 47.63,
+      "max_ms": 47.63
+    },
+    "dashboard:pilot": {
+      "samples": 12,
+      "median_ms": 41.37,
+      "p95_ms": 46.44,
+      "max_ms": 46.44
+    },
+    "sales:detail": {
+      "samples": 12,
+      "median_ms": 32.79,
+      "p95_ms": 38.34,
+      "max_ms": 38.34
+    }
+  },
+  "all_routes": {
+    "samples": 84,
+    "median_ms": 30.36,
+    "p95_ms": 44.93,
+    "max_ms": 47.63
+  },
+  "first_measured_request_ms": 67.42,
+  "cross_tenant_404_ms": 6.27,
+  "pdf_ms": 507.28,
+  "financial_totals_unchanged": true,
+  "production_latency_or_cold_start_verified": false
+}

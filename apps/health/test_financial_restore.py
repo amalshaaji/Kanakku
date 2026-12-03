@@ -10,11 +10,13 @@ from urllib.parse import quote
 import psycopg
 from django.db import connection
 from django.test import TransactionTestCase
+from django.utils import timezone
 from psycopg import sql
 from scripts.restore_drill import drill, run
 
 from apps.payments.services import reverse_payment
 from apps.sales.test_workflow import FinancialFixtures
+from apps.tenants.models import PilotOnboarding
 
 
 @skipUnless(
@@ -53,6 +55,9 @@ class FinancialRestoreTests(FinancialFixtures, TransactionTestCase):
             key=uuid.uuid4(),
         )
         self.issue(self.note(invoice))
+        PilotOnboarding.objects.create(
+            tenant=self.tenant, reviewed_at=timezone.now(), reviewed_by=self.owner
+        )
         env = {**os.environ, "DATABASE_URL": source, "RESTORE_DATABASE_URL": target}
         with psycopg.connect(source, autocommit=True) as admin:
             admin.execute(
@@ -67,6 +72,7 @@ class FinancialRestoreTests(FinancialFixtures, TransactionTestCase):
                     "sales.InvoiceLine": 2,
                     "payments.Payment": 2,
                     "payments.PaymentReversal": 1,
+                    "tenants.PilotOnboarding": 1,
                 }.items():
                     self.assertEqual(tables[label]["count"], count)
                 self.assertGreater(tables["audit.AuditEvent"]["count"], 0)
@@ -151,6 +157,9 @@ class EncryptedFinancialRestoreTests(FinancialFixtures, TransactionTestCase):
             key=uuid.uuid4(),
         )
         self.issue(self.note(invoice))
+        PilotOnboarding.objects.create(
+            tenant=self.tenant, reviewed_at=timezone.now(), reviewed_by=self.owner
+        )
         expected = manifest()
         client = storage_client()
         age_bin = os.environ["RESTORE_AGE_BIN"]

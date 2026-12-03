@@ -2,11 +2,28 @@
 
 Status: pilot preparation tooling is implemented; pilot admission is blocked by the unchecked Phase 6 gates below. A live Render service does not demonstrate production readiness.
 
+Phase 7 execution preparation started on December 2, 2026. Use the
+[pilot execution kit](phase-7-pilot-execution.md) for the launch record, cohort
+tracker, supervised onboarding, measurements and closeout decision. Candidate
+slots remain empty until businesses consent and an operator approves admission.
+
 See [Phase 6 verification](phase-6-verification.md) for the isolated HTTP workload,
 browser acceptance evidence, safe runtime-alert implementation and remaining
 deployment decisions. These checks do not substitute for live provider evidence.
 
 The PRD numbering is authoritative: Phase 6 hardening, Phase 7 pilot, Phase 8 paid SaaS, Phase 9 expansion. Do not start subscription billing or claim the pilot is complete as a substitute for release verification.
+
+## Latest verification — 2026-12-02
+
+Local verification now passes 256 backend tests (including financial and encrypted
+restore), 92 subtests and 13 desktop/mobile browser checks. One backend SDK check
+and three viewport-specific browser checks were skipped. The password-reset link
+clickable-area fix and MFA recovery tests remain local and undeployed.
+
+Live Render deployment, recent scheduled encrypted upload, readiness and backup
+freshness have been rechecked. Public request timeouts still require investigation;
+provider recovery, dependable inbox delivery, deployed MFA, manual accessibility
+and operator policy decisions remain open. See [latest verification](phase-6-verification.md#live-operations-recheck--2026-12-02).
 
 ## Phase 6 gate register
 
@@ -28,8 +45,9 @@ Owners and Admins can open **Settings → Pilot guide** (`/dashboard/pilot/`) or
 - Seven setup checks read the current business records: verified account, seller settings, customer, catalog item, issued invoice, unreversed payment, and a fully paid invoice.
 - Five manual checks record the reviewing user and time for verification/reset/invitation delivery, PDF review, and financial reconciliation. These are business attestations, not automatic email probes or operator admission approval.
 - Feedback records issue/idea, severity, optional support reference, and Open/Investigating/Resolved status. Feedback is visible to this business's Owners/Admins; no external support notification is sent automatically. Checklist and feedback changes write audit events without copying feedback text into audit metadata.
-- The timing measure is minutes from business creation to the first issued invoice. It includes setup time and must not be presented as the PRD's separate five-minute-after-setup KPI.
-- These two pilot tables are included in the restore manifest. The additive migration creates only these tables and constraints; it does not alter financial records.
+- Owners/Admins can record setup completion after account verification, seller settings, a customer and a catalog item are present, before the first invoice is issued. Its server timestamp cannot be restarted or backdated. The first invoice's elapsed time is then compared with the five-minute-after-setup target. Existing businesses without a setup milestone show that this measure is unavailable; business-creation timing remains separately labelled.
+- Owners/Admins can record an onboarding review once every business check is complete and no high-priority issues remain. The saved reviewer/time is historical: later incomplete checks or new issues show a warning. It does not grant operator admission or approve expansion.
+- All three pilot tables are included in the restore manifest. Apply `tenants.0005_pilot_onboarding` before using milestones. The additive migration creates the onboarding table and its timestamp/reviewer constraints; it does not change financial records or invent milestones for existing businesses.
 
 This feature does not enroll businesses, contact customers, approve a pilot cohort, bypass verification, or certify that Phase 6 has passed. Recruiting and admitting 3–5 consenting businesses remains an operator task after the release gates pass.
 
@@ -60,3 +78,24 @@ The availability workflow now runs when its checker/configuration changes on `ma
 6. Resolve critical/high workflow, isolation and financial defects before expanding. Review pilot results and release gates before Phase 8 billing work.
 
 No pilot tenants, invitations, charges, or real financial records are created by this plan.
+
+## In-app milestone verification — 2026-12-02
+
+The workspace implementation adds a tenant-owned setup timestamp and onboarding
+review. Writes recheck active Owner/Admin permission, serialize with invoice
+issuance using the tenant lock, and commit audit events atomically. Repeated
+submissions preserve the original timestamp and audit event. Timestamp and user
+fields must be present together, enforced by database constraints. Existing
+businesses receive no invented setup time; their review can be recorded without
+claiming an after-setup timing result.
+
+Validation: 261 backend tests passed (one SDK check skipped), 92 subtests passed;
+13 desktop/mobile browser checks passed (three viewport-specific skips). After
+final styling, both owner-screen accessibility checks passed again. Real financial
+and encrypted restore checks also passed with a nonempty onboarding record.
+Django checks, migration consistency, Ruff and whitespace checks passed. Desktop
+and 390px mobile milestone panels were visually inspected using synthetic data.
+
+Migration `tenants.0005_pilot_onboarding` was applied only to the disposable review
+and test databases. This implementation remains local and has not changed the
+live service or admitted any pilot business.

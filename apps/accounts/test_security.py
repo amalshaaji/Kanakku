@@ -2,13 +2,14 @@ import time
 
 from allauth.account.models import EmailAddress
 from allauth.mfa.models import Authenticator
+from allauth.mfa.recovery_codes.internal.auth import RecoveryCodes
 from allauth.mfa.totp.internal.auth import TOTP, format_hotp_value, hotp_value
 from cryptography.fernet import Fernet, InvalidToken
 from django.contrib import admin
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.core.exceptions import ImproperlyConfigured
-from django.test import SimpleTestCase, TestCase, override_settings
+from django.test import SimpleTestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 
 from apps.accounts.mfa import EncryptedMFAAdapter
@@ -50,7 +51,7 @@ class MFAEncryptionTests(SimpleTestCase):
             EncryptedMFAAdapter().encrypt(SECRET)
 
 
-class AdminSecurityTests(TestCase):
+class AdminSecurityTests(TransactionTestCase):
     def setUp(self):
         cache.clear()
         self.user = get_user_model().objects.create_superuser(
@@ -130,6 +131,95 @@ class AdminSecurityTests(TestCase):
                 session.save()
                 response = self.client.get(reverse("admin:index"))
                 self.assertIn(reverse("mfa_reauthenticate"), response.url)
+
+    def test_recovery_login_unlocks_admin_once_and_keeps_codes_out_of_audit(self):
+        self.activate()
+        recovery = RecoveryCodes.activate(self.user)
+        code = recovery.get_unused_codes()[0]
+        recovery.instance.refresh_from_db()
+        self.assertTrue(recovery.instance.data["seed"].startswith("fernet:v1:"))
+        self.assertNotIn(code, str(recovery.instance.data))
+        self.client.logout()
+        response = self.client.post(
+            reverse("account_login"),
+            {"login": self.user.email, "password": "test-password-123!"},
+        )
+        self.assertIn(reverse("mfa_authenticate"), response.url)
+        self.assertNotIn("_auth_user_id", self.client.session)
+        response = self.client.post(reverse("mfa_authenticate"), {"code": code})
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(self.client.session["_auth_user_id"], str(self.user.pk))
+        self.assertEqual(self.client.get(reverse("admin:index")).status_code, 200)
+        event = AuditEvent.objects.get(action="security.mfa_used")
+        self.assertEqual(event.metadata, {"type": "recovery_codes"})
+        recovery.instance.refresh_from_db()
+        self.assertNotIn(code, RecoveryCodes(recovery.instance).get_unused_codes())
+        self.assertNotIn(code, str(list(AuditEvent.objects.values("metadata"))))
+
+        self.client.logout()
+        self.client.post(
+            reverse("account_login"),
+            {"login": self.user.email, "password": "test-password-123!"},
+        )
+        response = self.client.post(reverse("mfa_authenticate"), {"code": code})
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.context["form"].errors)
+        self.assertNotIn("_auth_user_id", self.client.session)
+        self.assertEqual(
+            AuditEvent.objects.filter(action="security.mfa_used").count(), 1
+        )
+
+    def test_another_users_recovery_code_cannot_complete_admin_login(self):
+        self.activate()
+        other = get_user_model().objects.create_user("other-recovery@example.com")
+        TOTP.activate(other, SECRET)
+        code = RecoveryCodes.activate(other).get_unused_codes()[0]
+        self.client.logout()
+        self.client.post(
+            reverse("account_login"),
+            {"login": self.user.email, "password": "test-password-123!"},
+        )
+        response = self.client.post(reverse("mfa_authenticate"), {"code": code})
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.context["form"].errors)
+        self.assertNotIn("_auth_user_id", self.client.session)
+        self.assertFalse(AuditEvent.objects.filter(action="security.mfa_used").exists())
+
+    def test_removing_authenticator_invalidates_its_existing_admin_grant(self):
+        auth = self.activate()
+        self.reauthenticate()
+        auth.delete()  # Simulate a trusted reset outside self-service.
+        response = self.client.get(reverse("admin:index"))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse("mfa_activate_totp"), response.url)
+
+    def test_regenerating_recovery_codes_revokes_grant_and_old_codes(self):
+        self.activate()
+        recovery = RecoveryCodes.activate(self.user)
+        used_code, unused_old_code = recovery.get_unused_codes()[:2]
+        response = self.client.post(
+            reverse("mfa_reauthenticate"),
+            {"code": used_code, "next": reverse("admin:index")},
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(ADMIN_MFA_SESSION_KEY, self.client.session)
+        response = self.client.post(reverse("mfa_generate_recovery_codes"))
+        self.assertRedirects(
+            response, reverse("mfa_view_recovery_codes"), fetch_redirect_response=False
+        )
+        self.assertNotIn(ADMIN_MFA_SESSION_KEY, self.client.session)
+        self.assertFalse(Authenticator.objects.filter(pk=recovery.instance.pk).exists())
+        response = self.client.post(
+            reverse("mfa_reauthenticate"), {"code": unused_old_code}
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.context["form"].errors)
+        self.assertNotIn(ADMIN_MFA_SESSION_KEY, self.client.session)
+        response = self.client.get(reverse("admin:index"))
+        self.assertIn(reverse("mfa_reauthenticate"), response.url)
+        event = AuditEvent.objects.get(action="security.mfa_reset")
+        self.assertEqual(event.metadata, {"type": "recovery_codes"})
+        self.assertNotIn(unused_old_code, str(event.metadata))
 
     def test_unverified_admin_email_is_denied(self):
         EmailAddress.objects.filter(user=self.user).update(verified=False)

@@ -1,18 +1,163 @@
 import uuid
+from datetime import timedelta
+from unittest.mock import patch
 
 from allauth.account.models import EmailAddress
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.test import Client, TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from apps.audit.models import AuditEvent
 from apps.sales.test_workflow import FinancialFixtures
-from apps.tenants.models import PilotCheck, PilotFeedback, Tenant
-from apps.tenants.pilot import confirm_check, pilot_progress, submit_feedback
+from apps.tenants.models import PilotCheck, PilotFeedback, PilotOnboarding, Tenant
+from apps.tenants.pilot import (
+    confirm_check,
+    pilot_progress,
+    record_setup,
+    review_onboarding,
+    submit_feedback,
+)
 
 
 class PilotGuideTests(FinancialFixtures, TestCase):
+    def verify_owner(self):
+        EmailAddress.objects.create(
+            user=self.owner, email=self.owner.email, verified=True
+        )
+
+    def complete_checks(self):
+        self.verify_owner()
+        self.pay(self.issue(), "118")
+        for code in PilotCheck.Code.values:
+            confirm_check(
+                tenant=self.tenant, actor=self.owner, code=code, confirmed=True
+            )
+
+    def test_setup_timestamp_is_idempotent_and_first_invoice_target_is_exact(self):
+        self.verify_owner()
+        started = timezone.now() - timedelta(seconds=301)
+        with patch("apps.tenants.pilot.timezone.now", return_value=started):
+            response = self.client.post(
+                reverse("dashboard:pilot"),
+                {"action": "setup", "setup_completed_at": "2000-01-01"},
+            )
+        self.assertEqual(response.status_code, 302)
+        onboarding = PilotOnboarding.objects.get(tenant=self.tenant)
+        self.assertEqual(onboarding.setup_completed_at, started)
+        self.assertEqual(onboarding.setup_completed_by, self.owner)
+        self.issue()
+        record_setup(tenant=self.tenant, actor=self.owner)
+        onboarding.refresh_from_db()
+        self.assertEqual(onboarding.setup_completed_at, started)
+        self.assertEqual(
+            AuditEvent.objects.filter(action="pilot.setup_completed").count(), 1
+        )
+        progress = pilot_progress(self.tenant, self.owner)
+        self.assertFalse(progress["after_setup_target_met"])
+        self.assertGreaterEqual(progress["after_setup_minutes"], 5)
+        self.assertContains(
+            self.client.get(reverse("dashboard:pilot")), "Above the five-minute target"
+        )
+
+    def test_setup_requires_prerequisites_and_cannot_be_recorded_after_issuance(self):
+        self.assertEqual(
+            self.client.post(
+                reverse("dashboard:pilot"), {"action": "setup"}
+            ).status_code,
+            400,
+        )
+        self.verify_owner()
+        self.issue()
+        with self.assertRaises(ValidationError):
+            record_setup(tenant=self.tenant, actor=self.owner)
+        self.assertFalse(PilotOnboarding.objects.exists())
+        self.assertContains(
+            self.client.get(reverse("dashboard:pilot")),
+            "After-setup timing is unavailable",
+        )
+
+    def test_recent_setup_meets_target_and_audit_failure_rolls_back_milestone(self):
+        self.verify_owner()
+        with patch("apps.tenants.pilot.record_event", side_effect=RuntimeError):
+            with self.assertRaises(RuntimeError):
+                record_setup(tenant=self.tenant, actor=self.owner)
+        self.assertFalse(PilotOnboarding.objects.exists())
+        record_setup(tenant=self.tenant, actor=self.owner)
+        self.issue()
+        self.assertTrue(
+            pilot_progress(self.tenant, self.owner)["after_setup_target_met"]
+        )
+
+    def test_review_requires_current_checks_and_no_high_issues(self):
+        with self.assertRaises(ValidationError):
+            review_onboarding(tenant=self.tenant, actor=self.owner)
+        self.complete_checks()
+        item = submit_feedback(
+            tenant=self.tenant, actor=self.owner, values=self.feedback()
+        )
+        self.assertEqual(
+            self.client.post(
+                reverse("dashboard:pilot"), {"action": "review"}
+            ).status_code,
+            400,
+        )
+        item.status = "resolved"
+        item.save()
+        self.assertEqual(
+            self.client.post(
+                reverse("dashboard:pilot"), {"action": "review"}
+            ).status_code,
+            302,
+        )
+        onboarding = PilotOnboarding.objects.get(tenant=self.tenant)
+        self.assertEqual(onboarding.reviewed_by, self.owner)
+        self.assertIsNone(onboarding.setup_completed_at)
+        review_onboarding(tenant=self.tenant, actor=self.owner)
+        self.assertEqual(
+            AuditEvent.objects.filter(action="pilot.onboarding_reviewed").count(), 1
+        )
+        confirm_check(tenant=self.tenant, actor=self.owner, code="pdf", confirmed=False)
+        with self.assertRaises(ValidationError):
+            review_onboarding(tenant=self.tenant, actor=self.owner)
+        self.assertContains(
+            self.client.get(reverse("dashboard:pilot")),
+            "Your checks or issues have changed since review",
+        )
+
+    def test_milestones_are_tenant_scoped_and_recheck_permissions(self):
+        self.verify_owner()
+        other = Tenant.objects.create(name="Other", slug="other-milestones")
+        PilotOnboarding.objects.create(
+            tenant=other, reviewed_at=timezone.now(), reviewed_by=self.owner
+        )
+        response = self.client.post(
+            reverse("dashboard:pilot"), {"action": "setup", "tenant": str(other.pk)}
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertIsNotNone(
+            PilotOnboarding.objects.get(tenant=self.tenant).setup_completed_at
+        )
+        self.assertIsNone(PilotOnboarding.objects.get(tenant=other).setup_completed_at)
+        self.assertIsNone(
+            pilot_progress(self.tenant, self.owner)["onboarding"].reviewed_at
+        )
+        for role, status in [("viewer", "active"), ("owner", "inactive")]:
+            self.membership.role, self.membership.status = role, status
+            self.membership.save()
+            for service in [record_setup, review_onboarding]:
+                with self.assertRaises(PermissionDenied):
+                    service(tenant=self.tenant, actor=self.owner)
+        csrf_client = Client(enforce_csrf_checks=True)
+        csrf_client.force_login(self.owner)
+        self.assertEqual(
+            csrf_client.post(
+                reverse("dashboard:pilot"), {"action": "setup"}
+            ).status_code,
+            403,
+        )
+
     def feedback(self, **overrides):
         return {
             "kind": "issue",

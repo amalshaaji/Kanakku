@@ -1,5 +1,6 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.http import HttpResponseBadRequest
 from django.shortcuts import redirect, render
@@ -9,7 +10,9 @@ from apps.tenants.models import PilotFeedback
 from apps.tenants.pilot import (
     confirm_check,
     pilot_progress,
+    record_setup,
     require_pilot_access,
+    review_onboarding,
     submit_feedback,
     update_feedback,
 )
@@ -24,7 +27,21 @@ def pilot_guide(request):
     status = 200
     if request.method == "POST":
         action = request.POST.get("action")
-        if action == "check":
+        if action in {"setup", "review"}:
+            handler = record_setup if action == "setup" else review_onboarding
+            try:
+                handler(
+                    tenant=request.tenant,
+                    actor=request.user,
+                    request_id=request.request_id,
+                )
+            except ValidationError as error:
+                messages.error(request, " ".join(error.messages))
+                status = 400
+            else:
+                messages.success(request, "Your onboarding milestone was recorded.")
+                return redirect("dashboard:pilot")
+        elif action == "check":
             form = PilotCheckForm(request.POST)
             if not form.is_valid():
                 return HttpResponseBadRequest("Invalid pilot check.")
@@ -36,10 +53,11 @@ def pilot_guide(request):
             )
             messages.success(request, "Your business check was updated.")
             return redirect("dashboard:pilot")
-        if action != "feedback":
+        elif action != "feedback":
             return HttpResponseBadRequest("Choose a valid action.")
-        feedback_form = PilotFeedbackForm(request.POST)
-        if feedback_form.is_valid():
+        if action == "feedback":
+            feedback_form = PilotFeedbackForm(request.POST)
+        if action == "feedback" and feedback_form.is_valid():
             submit_feedback(
                 tenant=request.tenant,
                 actor=request.user,
