@@ -5,8 +5,9 @@ paid launch is not approved. Phase 6 external
 checks and the consenting Phase 7 cohort remain open. The approved offers are
 Basic at ₹299/month and Pro at ₹499/month, each for 12 monthly billing cycles.
 Their Test-mode catalogue drafts are visible but have no provider references and
-cannot start checkout. Invoice limits remain unlimited for both; differentiated
-features or limits have not yet been specified. No provider credentials or live Razorpay plan have
+cannot start checkout. Invoice limits remain unlimited for both. Basic has up to 3 internal users and
+Owner/Admin roles; Pro has up to 10 users and existing role-based access. Advanced
+modules are specified but remain planned until implemented. No provider credentials or live Razorpay plan have
 been configured by this implementation.
 
 ## Implemented scope
@@ -218,10 +219,60 @@ code remains `monthly-299-inr-v1-test`; Pro uses `pro-499-inr-v1-test`.
 Migration `0005_basic_and_pro_plans` adds the Pro draft idempotently and preserves
 existing plan bindings and financial terms. Neither draft is published by this
 migration. Provider configuration and verification are still required for payments.
-Feature differences remain an open product decision; no new Pro-only entitlement
-or Basic restriction is implied by the different prices.
+The later plan specification below defines team limits and planned module
+differences. The price-only migration does not itself enable those modules.
 
 The two-plan change passed 290 backend tests and 92 subtests (one SDK check
 skipped), including preservation of existing provider bindings and prevention of
 checkout on the unpublished drafts. Targeted owner-screen accessibility and
 reflow checks passed on desktop/mobile (three passed, one viewport-specific skip).
+
+
+## Basic and Pro entitlements
+
+Both plans preserve existing invoice limits, financial-record access, standard
+exports and security audit logging. The approved difference is:
+
+| Area | Basic ₹299/month | Pro ₹499/month | Delivery state |
+| --- | --- | --- | --- |
+| Internal users | Up to 3, including the owner | Up to 10, including the owner | Backend enforcement implemented; disabled with billing enforcement |
+| Roles | Owner/Admin | Existing Owner/Admin/Manager/Staff/Viewer permissions | Implemented for new invitations and plan eligibility; departmental roles planned |
+| Finance/invoicing | Existing core workflow | Existing core workflow | Available |
+| Inventory, sales orders, purchasing | Core modules planned | All Basic modules when delivered | Planned |
+| Procurement/warehouses | — | Approvals, multiple locations, transfers, reorder alerts | Planned |
+| Manufacturing/job costing | — | Optional if market-relevant | Planned; optional |
+| Approval workflows | Manual outside the app | Purchase, discount, expense and document approvals | Planned |
+| Automation | Existing account/team notifications | Recurring documents, reminders and status workflows | Advanced automation planned |
+| Reporting | Standard financial/receivables | Custom dashboards, profitability, stock aging and operations | Standard reports available; advanced reports planned |
+| Integrations | Essential integrations | Accounting, e-commerce, customer payments, shipping, spreadsheets/BI | Subscription integration implemented; other integrations planned |
+| Data access | Standard export | Advanced export, audit explorer, scheduled reports | Existing exports and security audit logging retained for both; advanced tools planned |
+| Support | Email | Priority and onboarding assistance | Contact and response policies pending configuration |
+
+The customer comparison displays the same delivery states and does not advertise
+planned modules as available. A different price does not enable unimplemented
+features. Both plans remain unpublished until provider setup and paid-launch review.
+
+`0006_plan_team_entitlements` adds seat/role configuration;
+`0007_basic_pro_team_limits` sets Basic to 3 users/Owner+Admin and Pro to 10 users/
+existing roles without changing invoice limits. The import command accepts
+`--internal-users` and `--owner-admin-only` for future plan versions.
+
+With `SUBSCRIPTIONS_ENFORCED=true`, invitation creation and acceptance recheck the
+current verified subscription. Active memberships and unexpired pending invitations
+consume slots, including the owner. Revoking or expiring an invitation frees its
+reservation. An inactive membership frees its seat; merely disabling a user's login
+does not. Tenant-first locking serializes invitation creation, acceptance and
+revocation so concurrent requests cannot overbook seats.
+
+Checkout verifies team fit before creating a provider subscription. Existing team
+roles and pending invitations must fit Basic's Owner/Admin policy and the selected
+plan's seat count. Over-cap legacy invitations must be revoked or allowed to expire
+before acceptance. The migration does not revoke existing members automatically:
+review existing teams before enabling enforcement. Financial read/export access and
+existing invoice/payment corrections are not gated by the team-seat check.
+
+Verification: 301 backend tests passed, with one SDK skip and 92 passing subtests.
+Focused tests covered role denial, expired/revoked reservations, tenant isolation,
+acceptance after plan changes, incompatible checkout and concurrent final-seat
+allocation. Earlier price-only CI succeeded but was not deployed; this expanded
+specification is the release candidate instead.

@@ -128,8 +128,10 @@ Owners/Admins can open **Settings → Pilot guide** for business setup progress,
 
 **Settings → Subscription** provides the monthly Razorpay plan/status view and
 invoice usage. Basic (₹299/month) and Pro (₹499/month) are displayed as
-unpublished Test-mode drafts, each with 12 monthly cycles. Feature differences
-remain to be specified; invoice limits are currently unlimited for both. Billing and quota
+unpublished Test-mode drafts, each with 12 monthly cycles. Basic supports up to
+3 internal users with Owner/Admin roles; Pro supports up to 10 with existing
+role-based access. Invoice limits remain unlimited for both. The comparison page
+labels undelivered modules as planned. Billing and quota
 enforcement default off; provider creation and checkout require configuration. See [subscription setup](docs/phase-8-subscriptions.md) for
 provider configuration, plan publication, durable webhook processing, periodic
 reconciliation and the remaining paid-launch checks.

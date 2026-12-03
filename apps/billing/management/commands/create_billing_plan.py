@@ -25,6 +25,8 @@ class Command(BaseCommand):
         parser.add_argument("--cycles", type=int, required=True)
         parser.add_argument("--razorpay-plan-id", required=True)
         parser.add_argument("--invoice-limit", type=int)
+        parser.add_argument("--internal-users", type=int)
+        parser.add_argument("--owner-admin-only", action="store_true")
         parser.add_argument("--publish", action="store_true")
 
     @transaction.atomic
@@ -54,6 +56,8 @@ class Command(BaseCommand):
             billing_cycles=options["cycles"],
             razorpay_plan_id=options["razorpay_plan_id"],
             monthly_invoice_limit=options["invoice_limit"],
+            internal_user_limit=options["internal_users"],
+            owner_admin_only=options["owner_admin_only"],
             mode=settings.RAZORPAY_MODE,
             published=options["publish"],
         )

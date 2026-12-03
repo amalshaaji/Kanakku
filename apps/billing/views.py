@@ -8,6 +8,7 @@ from django.shortcuts import redirect, render
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
+from apps.billing.features import PLAN_COMPARISON
 from apps.billing.models import BillingPlan, Subscription
 from apps.billing.provider import BillingUnavailable, configured
 from apps.billing.services import (
@@ -16,6 +17,7 @@ from apps.billing.services import (
     invoice_usage,
     require_billing_access,
     start_checkout,
+    team_usage,
 )
 
 
@@ -41,6 +43,8 @@ def overview(request):
             "enforced": settings.SUBSCRIPTIONS_ENFORCED,
             "access_current": access_is_current(subscription),
             "invoice_usage": invoice_usage(request.tenant),
+            "team_usage": team_usage(request.tenant),
+            "plan_comparison": PLAN_COMPARISON,
             "can_subscribe": request.tenant_membership.role == "owner",
         },
     )

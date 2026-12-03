@@ -167,6 +167,9 @@ def accept(request, token):
         membership = accept_invitation(
             token=token, user=request.user, correlation_id=request.request_id
         )
+    except ValidationError as error:
+        messages.error(request, " ".join(error.messages))
+        return redirect("dashboard:index")
     except InvitationError:
         messages.error(request, "This invitation is invalid or no longer available.")
         return redirect("dashboard:index")

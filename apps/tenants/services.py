@@ -13,6 +13,7 @@ from django.utils import timezone
 from django.utils.text import slugify
 
 from apps.audit.services import record_event
+from apps.billing.services import enforce_team_capacity
 from apps.tenants.models import Invitation, Tenant, TenantMembership
 from apps.tenants.permissions import membership_has_permission
 
@@ -70,6 +71,7 @@ def create_invitation(*, tenant, actor, email, role, request):
                 .filter(
                     tenant=tenant,
                     user=actor,
+                    user__is_active=True,
                     status=TenantMembership.Status.ACTIVE,
                     tenant__status=Tenant.Status.ACTIVE,
                 )
@@ -77,6 +79,8 @@ def create_invitation(*, tenant, actor, email, role, request):
             )
             if not membership_has_permission(membership, "team.manage"):
                 raise PermissionDenied
+
+            now = timezone.now()
 
             existing_user = get_user_model().objects.filter(email__iexact=email).first()
             if (
@@ -96,6 +100,8 @@ def create_invitation(*, tenant, actor, email, role, request):
                 revoked_at__isnull=True,
                 expires_at__lte=now,
             ).update(revoked_at=now)
+
+            enforce_team_capacity(tenant, role)
 
             invitation = Invitation.objects.create(
                 tenant=tenant,
@@ -147,18 +153,21 @@ def create_invitation(*, tenant, actor, email, role, request):
 
 def accept_invitation(*, token, user, correlation_id=""):
     token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
-    now = timezone.now()
     with transaction.atomic():
         try:
+            reference = Invitation.objects.only("tenant_id").get(token_hash=token_hash)
+            Tenant.objects.select_for_update().get(pk=reference.tenant_id)
             invitation = (
-                Invitation.objects.select_for_update()
+                Invitation.objects.select_for_update(of=("self",))
                 .select_related("tenant")
                 .get(token_hash=token_hash)
             )
         except Invitation.DoesNotExist as error:
             raise InvitationError from error
 
+        now = timezone.now()
         _validate_invitation_for_user(invitation, user, now)
+        enforce_team_capacity(invitation.tenant, invitation.role, accepting=True)
 
         membership = TenantMembership.objects.filter(
             tenant=invitation.tenant, user=user
@@ -233,11 +242,18 @@ def _validate_invitation_for_user(invitation, user, now):
 
 def revoke_invitation(*, tenant, actor, invitation_id, correlation_id=""):
     with transaction.atomic():
+        try:
+            Tenant.objects.select_for_update().get(
+                pk=tenant.pk, status=Tenant.Status.ACTIVE
+            )
+        except Tenant.DoesNotExist:
+            raise PermissionDenied from None
         membership = (
             TenantMembership.objects.select_for_update()
             .filter(
                 tenant=tenant,
                 user=actor,
+                user__is_active=True,
                 status=TenantMembership.Status.ACTIVE,
                 tenant__status=Tenant.Status.ACTIVE,
             )

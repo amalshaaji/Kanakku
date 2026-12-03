@@ -25,6 +25,8 @@ class BillingPlan(models.Model):
         validators=[MinValueValidator(1), MaxValueValidator(1200)]
     )
     monthly_invoice_limit = models.PositiveIntegerField(null=True, blank=True)
+    internal_user_limit = models.PositiveIntegerField(null=True, blank=True)
+    owner_admin_only = models.BooleanField(default=False)
     published = models.BooleanField(default=False)
     visible = models.BooleanField(default=False)
     provisioning_started_at = models.DateTimeField(null=True, blank=True)
@@ -37,6 +39,11 @@ class BillingPlan(models.Model):
 
     class Meta:
         constraints = [
+            models.CheckConstraint(
+                condition=Q(internal_user_limit__isnull=True)
+                | Q(internal_user_limit__gte=1),
+                name="billing_internal_user_limit_valid",
+            ),
             models.CheckConstraint(
                 condition=Q(published=False)
                 | (Q(razorpay_plan_id__isnull=False) & ~Q(razorpay_plan_id="")),

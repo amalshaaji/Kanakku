@@ -15,6 +15,8 @@ class BillingPlanAdmin(ModelAdmin):
         "monthly_price",
         "billing_cycles",
         "monthly_invoice_limit",
+        "internal_user_limit",
+        "owner_admin_only",
         "visible",
         "published",
         "razorpay_plan_id",

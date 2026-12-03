@@ -15,7 +15,7 @@ from apps.audit.services import record_event
 from apps.billing.models import BillingEvent, BillingPlan, Subscription
 from apps.billing.provider import BillingUnavailable, api, configured, valid_signature
 from apps.sales.models import Invoice
-from apps.tenants.models import Tenant, TenantMembership
+from apps.tenants.models import Invitation, Tenant, TenantMembership
 
 
 def require_billing_access(tenant, actor, *, owner_only=False, lock=False):
@@ -93,6 +93,73 @@ def enforce_invoice_capacity(tenant):
         )
 
 
+def team_usage(tenant):
+    active = TenantMembership.objects.filter(tenant=tenant, status="active").count()
+    pending = Invitation.objects.filter(
+        tenant=tenant,
+        accepted_at__isnull=True,
+        revoked_at__isnull=True,
+        expires_at__gt=timezone.now(),
+    ).count()
+    return {"active": active, "pending": pending, "reserved": active + pending}
+
+
+def enforce_team_capacity(tenant, role, *, accepting=False):
+    if not settings.SUBSCRIPTIONS_ENFORCED:
+        return
+    Tenant.objects.select_for_update().get(pk=tenant.pk)
+    subscription = (
+        Subscription.objects.filter(tenant=tenant).select_related("plan").first()
+    )
+    if not access_is_current(subscription):
+        raise ValidationError(
+            "An active, verified subscription is required to add a team member."
+        )
+    plan = subscription.plan
+    if plan.owner_admin_only and role not in {"owner", "admin"}:
+        raise ValidationError(
+            "Basic supports Owner and Admin roles. Choose Admin or review your plan."
+        )
+    if plan.internal_user_limit is not None:
+        additional = 0 if accepting else 1
+        if team_usage(tenant)["reserved"] + additional > plan.internal_user_limit:
+            raise ValidationError(
+                "This business has reached its internal-user limit, including "
+                "pending invitations. Revoke an unused invitation or review your plan."
+            )
+
+
+def validate_plan_team_fit(tenant, plan):
+    if (
+        plan.internal_user_limit is not None
+        and team_usage(tenant)["reserved"] > plan.internal_user_limit
+    ):
+        raise ValidationError(
+            "Your current team and pending invitations exceed this plan's user limit."
+        )
+    if plan.owner_admin_only:
+        unsupported_members = (
+            TenantMembership.objects.filter(tenant=tenant, status="active")
+            .exclude(role__in=["owner", "admin"])
+            .exists()
+        )
+        unsupported_invites = (
+            Invitation.objects.filter(
+                tenant=tenant,
+                accepted_at__isnull=True,
+                revoked_at__isnull=True,
+                expires_at__gt=timezone.now(),
+            )
+            .exclude(role__in=["owner", "admin"])
+            .exists()
+        )
+        if unsupported_members or unsupported_invites:
+            raise ValidationError(
+                "This plan supports Owner and Admin roles. Review existing roles "
+                "and pending invitations before subscribing."
+            )
+
+
 def _validate_entity(subscription, entity):
     if (
         entity.get("entity") != "subscription"
@@ -161,6 +228,7 @@ def start_checkout(*, tenant, actor, plan_code, request_id=""):
     validate_plan(plan)
     with transaction.atomic():
         require_billing_access(tenant, actor, owner_only=True, lock=True)
+        validate_plan_team_fit(tenant, plan)
         subscription = (
             Subscription.objects.filter(tenant=tenant).select_related("plan").first()
         )
