@@ -25,6 +25,50 @@ from apps.billing.tests import CONFIG, BillingFixtures
 
 @override_settings(**CONFIG)
 class PlanProvisioningTests(BillingFixtures, TestCase):
+    def test_basic_and_pro_catalogue_has_approved_prices_without_checkout(self):
+        migration = importlib.import_module(
+            "apps.billing.migrations.0005_basic_and_pro_plans"
+        )
+        self.plan.published = False
+        self.plan.save()
+        self.draft_plan.visible = False
+        self.draft_plan.save()
+        for _ in range(2):
+            migration.basic_and_pro(apps, SimpleNamespace(connection=connection))
+        basic = BillingPlan.objects.get(code="monthly-299-inr-v1-test")
+        pro = BillingPlan.objects.get(code="pro-499-inr-v1-test")
+        self.assertEqual((basic.name, basic.amount_paise), ("Basic", 29900))
+        self.assertEqual((pro.name, pro.amount_paise), ("Pro", 49900))
+        for plan in [basic, pro]:
+            self.assertEqual(plan.billing_cycles, 12)
+            self.assertIsNone(plan.monthly_invoice_limit)
+            self.assertTrue(plan.visible)
+            self.assertFalse(plan.published)
+            self.assertIsNone(plan.razorpay_plan_id)
+        response = self.client.get(reverse("billing:overview"))
+        self.assertContains(response, "Basic")
+        self.assertContains(response, "Pro")
+        self.assertContains(response, "₹299.00", count=1)
+        self.assertContains(response, "₹499.00", count=1)
+        self.assertNotContains(response, "Continue to Razorpay")
+
+    def test_catalogue_update_preserves_existing_subscription_plan_binding(self):
+        migration = importlib.import_module(
+            "apps.billing.migrations.0005_basic_and_pro_plans"
+        )
+        migration.basic_and_pro(apps, SimpleNamespace(connection=connection))
+        basic = BillingPlan.objects.get(code="monthly-299-inr-v1-test")
+        basic.razorpay_plan_id = "plan_BasicBound"
+        basic.published = True
+        basic.save()
+        migration.basic_and_pro(apps, SimpleNamespace(connection=connection))
+        basic.refresh_from_db()
+        self.assertEqual(basic.razorpay_plan_id, "plan_BasicBound")
+        self.assertTrue(basic.published)
+        self.assertEqual(
+            BillingPlan.objects.filter(code="pro-499-inr-v1-test").count(), 1
+        )
+
     def setUp(self):
         super().setUp()
         self.operator = get_user_model().objects.create_superuser(

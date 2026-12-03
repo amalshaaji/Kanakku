@@ -2,10 +2,11 @@
 
 Status: monthly subscription implementation deployed with billing default off;
 paid launch is not approved. Phase 6 external
-checks and the consenting Phase 7 cohort remain open. The approved offer is
-₹299/month for 12 monthly billing cycles with unlimited invoices. A Test-mode
-catalogue draft is seeded by migration; it is visible but has no provider reference
-and cannot start checkout. No provider credentials or live Razorpay plan have
+checks and the consenting Phase 7 cohort remain open. The approved offers are
+Basic at ₹299/month and Pro at ₹499/month, each for 12 monthly billing cycles.
+Their Test-mode catalogue drafts are visible but have no provider references and
+cannot start checkout. Invoice limits remain unlimited for both; differentiated
+features or limits have not yet been specified. No provider credentials or live Razorpay plan have
 been configured by this implementation.
 
 ## Implemented scope
@@ -205,3 +206,22 @@ The approved ₹299/month catalogue draft is visible in Test mode with 12 cycles
 and no invoice limit. No real Razorpay plan was provisioned or published by this
 release. Matching provider configuration and actual provider verification remain
 required for checkout. See [release evidence](evidence/monthly-plan-release-2026-12-03.json).
+
+
+## Basic and Pro catalogue — 2026-12-03
+
+The catalogue now has two approved monthly prices: **Basic ₹299** and **Pro ₹499**.
+Both retain the earlier 12-cycle duration. The Basic display name replaces Monthly
+without changing its ID, provider binding or subscription history. Its internal
+code remains `monthly-299-inr-v1-test`; Pro uses `pro-499-inr-v1-test`.
+
+Migration `0005_basic_and_pro_plans` adds the Pro draft idempotently and preserves
+existing plan bindings and financial terms. Neither draft is published by this
+migration. Provider configuration and verification are still required for payments.
+Feature differences remain an open product decision; no new Pro-only entitlement
+or Basic restriction is implied by the different prices.
+
+The two-plan change passed 290 backend tests and 92 subtests (one SDK check
+skipped), including preservation of existing provider bindings and prevention of
+checkout on the unpublished drafts. Targeted owner-screen accessibility and
+reflow checks passed on desktop/mobile (three passed, one viewport-specific skip).

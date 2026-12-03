@@ -127,8 +127,9 @@ Owners/Admins can open **Settings → Pilot guide** for business setup progress,
 ### Phase 8 subscription implementation
 
 **Settings → Subscription** provides the monthly Razorpay plan/status view and
-invoice usage. The approved ₹299/month offer (12 monthly cycles, unlimited
-invoices) is displayed as an unpublished Test-mode draft. Billing and quota
+invoice usage. Basic (₹299/month) and Pro (₹499/month) are displayed as
+unpublished Test-mode drafts, each with 12 monthly cycles. Feature differences
+remain to be specified; invoice limits are currently unlimited for both. Billing and quota
 enforcement default off; provider creation and checkout require configuration. See [subscription setup](docs/phase-8-subscriptions.md) for
 provider configuration, plan publication, durable webhook processing, periodic
 reconciliation and the remaining paid-launch checks.
