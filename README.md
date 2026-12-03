@@ -143,7 +143,9 @@ Payment integration is deferred to the final delivery phase by the product owner
 **Purchasing → Suppliers**, **Purchase orders**, and quantity **Inventory** locally.
 Warehouses, partial goods receipts, stock transfers, history and in-app reorder
 alerts are implemented. Opening balances, valuation, automatic invoice stock
-deductions and advanced reports remain separate work. Default login/business
+deductions remain separate work. **Insights → Purchase & inventory reports** adds
+current purchase/stock summaries, dated movement reports and controlled CSV
+exports. Profitability, valuation and custom dashboards remain future work. Default login/business
 setup now reaches the workspace;
 `BILLING_ONBOARDING_ENABLED` defaults false. Enable billing onboarding only when
 resuming the payment phase. See [Phase 9 scope and sequence](docs/phase-9-expansion.md).

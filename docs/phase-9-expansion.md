@@ -29,7 +29,9 @@ also disables Standard Checkout. No Live provider action is part of this phase.
    end-to-end provider checks and the reviewed transition to Live payments.
 
 Supplier contacts, purchase orders and quantity inventory are implemented locally.
-Advanced reporting and the remaining inventory extensions are future slices.
+Purchase/inventory operational reports are also implemented. Custom dashboards,
+profitability, stock aging and the remaining inventory extensions retain their
+own release gates.
 Manufacturing and complex approval workflows still require separate scoping.
 
 ## Supplier directory
@@ -57,7 +59,7 @@ local financial restore drills. The combined desktop/mobile suite passed 21 case
 with 3 viewport-specific skips, including supplier create/edit/archive/restore,
 accessibility and reflow checks. Ruff, migration consistency, stylesheet build,
 diff whitespace and credential scans passed. This slice is implemented and checked
-locally; it has not been committed, pushed or deployed yet.
+locally at that checkpoint; see the release status below.
 
 
 ## Purchase orders
@@ -90,7 +92,7 @@ Apply `purchasing.0002_purchaseordersequence_purchaseorder_and_more` after the
 supplier migration. Purchase order headers, lines and sequences are included in
 restore manifests. Real local restore drills verify an issued order's number,
 contact snapshot, line amounts, total and next sequence value after restoration.
-This work remains local and has not been committed, pushed or deployed.
+See the release status below for publication and deployment state.
 
 Purchase-order verification: 353 backend tests passed, with one SDK skip and 100
 passing subtests. Coverage includes decimal rounding/bounds, duplicate request
@@ -178,9 +180,59 @@ viewport-specific skips. The inventory journey covers warehouse/product setup,
 partial receipts, over-receiving rejection, paired transfers, threshold alerts,
 insufficient-stock reversal rejection, successful reversal and order progress.
 Forms, history and alert pages passed automated accessibility and reflow checks.
-Ruff, Django checks, migration consistency and stylesheet builds passed. This
-work is local and has not been committed, pushed or deployed.
+Ruff, Django checks, migration consistency and stylesheet builds passed. See the release status below for publication and deployment state.
 
 Movement history searches include the saved posting-time product name as well as
 the current catalog name/SKU. The focused 22-test inventory suite passed again
 after adding coverage for searches following a catalog rename.
+
+
+## Purchase and inventory operational reports
+
+Open **Insights → Purchase & inventory reports** at `/reports/operations/`.
+Reports show purchase-order states and issued value before tax, issued totals by
+supplier, current outstanding product quantities, current warehouse stock, active
+low-stock positions, and movement quantities grouped by type and unit. Quantities
+in different units are never combined or converted.
+
+Date filters include both endpoints. Orders are selected by their order dates and
+show their current status; drafts/cancelled orders are excluded from issued-value
+summaries. Outstanding goods show current remaining quantities for those selected
+issued orders, counting all unreversed receipts. Stock balances are current and
+are never backdated by the date filter. Warehouse filters apply to stock/movements;
+orders remain business-wide because unreceived goods have no warehouse allocation.
+
+Movement dates use the business timezone and the posting operation timestamp:
+receipt creation, receipt reversal or transfer creation. Both transfer legs use
+the same timestamp, including at midnight boundaries. Reversal activity is shown
+on its own posting date, not moved back onto the original receipt's date. These
+are operational reports, not historical stock valuation, financial statements,
+accounts-payable balances or profitability calculations.
+
+Active business members can read reports. Owner/Admin/Manager can export one of
+four datasets: purchase orders, outstanding goods, stock balances and stock
+movements. Exports preserve filters, contain an `as_of_utc` column, reject datasets
+over 10,000 rows and escape spreadsheet-formula text cells. Numeric signed movement
+quantities remain numeric. CSV data is materialized under the posting lock before
+download; the lock is released before sending the response. Report and export
+responses disable shared caching. All datasets and warehouse choices are scoped
+to the current business. Foreign warehouses or invalid dates return validation
+errors, without falling back to unfiltered data. Each main table is paginated at
+25 rows; pagination preserves filter and other page parameters.
+
+The reporting slice requires no schema migration. Local backend verification:
+383 tests passed, one SDK test skipped and 115 subtests passed. Eight focused
+report tests cover totals without join duplication, unit separation, business-day
+boundaries, current-state semantics, role/tenant restrictions, CSV safety, export
+limits and multi-page filtering. Payment activation remains deferred.
+The combined browser suite passed 29 cases with 3 viewport-specific skips,
+including owner CSV downloads, viewer export denial, pagination, accessibility
+and narrow-screen checks. Ruff, Django checks, migration consistency and the
+stylesheet build passed.
+
+## Publication status
+
+Core purchasing and inventory source was committed and pushed as `4d327e7`.
+[Its CI run](https://github.com/amalshaaji/kanakkupro/actions/runs/47155440386) passed.
+The operational report slice follows that source; deployment verification will be
+recorded after its release checks finish.

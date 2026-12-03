@@ -7,7 +7,7 @@ if (!password || password.length < 16) throw new Error('Set an ephemeral review 
 
 const ownerPaths = [
   '/dashboard/', '/customers/', '/customers/new/', '/catalog/', '/catalog/new/',
-  '/invoices/', '/invoices/new/', '/invoices/settings/', '/reports/', '/reports/financial/',
+  '/invoices/', '/invoices/new/', '/invoices/settings/', '/reports/', '/reports/financial/', '/reports/operations/',
   '/dashboard/pilot/', '/tenants/team/', '/billing/', '/billing/choose/', '/suppliers/', '/suppliers/new/', '/purchase-orders/', '/purchase-orders/new/', '/inventory/', '/inventory/warehouses/', '/inventory/warehouses/new/', '/inventory/movements/', '/inventory/transfers/new/', '/inventory/reorder/',
 ];
 
@@ -356,4 +356,44 @@ test('owner receives partial goods, transfers stock and corrects a receipt', asy
   await audit(page, info, 'low-stock-alert');
   await expect(page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).resolves.toBe(true);
   await page.screenshot({path:`phase6-artifacts/inventory-${info.project.name}.png`,fullPage:true});
+});
+
+test('owner filters operational reports and downloads controlled CSVs', async ({ page }, info) => {
+  await login(page);
+  await page.goto('/reports/operations/');
+  await expect(page.getByRole('heading', {name:'Purchase and inventory reports', exact:true})).toBeVisible();
+  await audit(page, info, 'operations-report');
+  await page.locator('#id_start').fill('2026-12-03');
+  await page.locator('#id_end').fill('2026-12-03');
+  await page.locator('#id_warehouse').selectOption({index:1});
+  await page.getByRole('button', {name:'Apply report filters', exact:true}).click();
+  await expect(page.getByRole('region', {name:'Current warehouse stock report', exact:true})).toBeVisible();
+  for (const [label, filename] of [
+    ['Export purchase orders CSV','purchase-orders.csv'],
+    ['Export outstanding goods CSV','outstanding-goods.csv'],
+    ['Export stock balances CSV','stock-balances.csv'],
+    ['Export stock movements CSV','stock-movements.csv'],
+  ]) {
+    const pending = page.waitForEvent('download');
+    await page.getByRole('link', {name:label, exact:true}).click();
+    const download = await pending;
+    expect(download.suggestedFilename()).toBe(filename);
+    const csv = await readFile(await download.path(), 'utf8');
+    expect(csv.startsWith('as_of_utc,')).toBe(true);
+  }
+  await expect(page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).resolves.toBe(true);
+  await page.screenshot({path:`phase6-artifacts/operations-${info.project.name}.png`,fullPage:true});
+  await page.locator('#id_start').fill('2026-12-04');
+  await page.getByRole('button', {name:'Apply report filters', exact:true}).click();
+  await expect(page.getByRole('alert')).toContainText('start date must be on or before');
+  await expect(page.getByRole('link', {name:'Export stock balances CSV', exact:true})).toHaveCount(0);
+});
+
+test('viewer reads operational reports but cannot export them', async ({ page }) => {
+  await login(page, 'viewer@pilot.example.test');
+  await page.goto('/reports/operations/');
+  await expect(page.getByRole('heading', {name:'Purchase and inventory reports', exact:true})).toBeVisible();
+  await expect(page.getByRole('link', {name:/^Export .* CSV$/})).toHaveCount(0);
+  const response = await page.goto('/reports/exports/operations/stock-balances.csv');
+  expect(response.status()).toBe(403);
 });

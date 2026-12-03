@@ -28,3 +28,21 @@ class ReportPeriodForm(forms.Form):
                 "The start date must be on or before the end date."
             )
         return values
+
+
+class OperationsReportForm(ReportPeriodForm):
+    warehouse = forms.ModelChoiceField(
+        queryset=None,
+        required=False,
+        help_text=(
+            "Filters current stock and movement postings. "
+            "Purchase orders remain business-wide."
+        ),
+        widget=forms.Select(attrs={"class": "select select-bordered w-full"}),
+    )
+
+    def __init__(self, *args, tenant, **kwargs):
+        from apps.inventory.models import Warehouse
+
+        super().__init__(*args, **kwargs)
+        self.fields["warehouse"].queryset = Warehouse.objects.filter(tenant=tenant)

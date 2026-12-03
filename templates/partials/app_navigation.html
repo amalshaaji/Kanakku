@@ -27,6 +27,7 @@
   <a class="btn btn-ghost justify-start {% if request.resolver_match.view_name == 'reports:financial' %}menu-active{% endif %}" href="{% url 'reports:financial' %}" {% if request.resolver_match.view_name == 'reports:financial' %}aria-current="page"{% endif %}>
     <svg aria-hidden="true" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg> Financial reports
   </a>
+  <a class="btn btn-ghost justify-start {% if request.resolver_match.view_name == 'reports:operations' %}menu-active{% endif %}" href="{% url 'reports:operations' %}" {% if request.resolver_match.view_name == 'reports:operations' %}aria-current="page"{% endif %}><svg aria-hidden="true" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg> Purchase &amp; inventory reports</a>
   <div class="workspace-label nav-section-label">SETTINGS</div>
   {% if request.can_manage_tenant_team %}
     <a class="btn btn-ghost justify-start {% if request.resolver_match.app_name == 'billing' %}menu-active{% endif %}" href="{% url 'billing:overview' %}" {% if request.resolver_match.app_name == 'billing' %}aria-current="page"{% endif %}><svg aria-hidden="true" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h3"/></svg> Subscription</a>
