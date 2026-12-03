@@ -310,3 +310,9 @@ passed, including financial restore coverage for saved plan choices. Browser che
 passed 15 cases with 3 viewport-specific skips, covering default login, both logos,
 choice/review accessibility, mobile reflow and existing invoice journeys. Ruff,
 diff whitespace and migration consistency checks passed.
+
+Release: commit `83162d4` passed [CI](https://github.com/amalshaaji/kanakkupro/actions/runs/47083774465)
+and is live in Render deploy `dep-dc8k3vnf3r2c73f5i9t0`. Release checks and
+migrations completed. Both health endpoints and both tier SVG assets returned 200;
+choice/review pages returned 302 for unauthenticated requests. No errors appeared
+in the queried release-log window. Provider configuration remains unchanged.
