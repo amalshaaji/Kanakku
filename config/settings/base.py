@@ -82,7 +82,21 @@ INSTALLED_APPS = [
     "apps.reports.apps.ReportsConfig",
     "apps.health.apps.HealthConfig",
     "apps.dashboard.apps.DashboardConfig",
+    "apps.billing.apps.BillingConfig",
 ]
+
+RAZORPAY_ENABLED = os.environ.get("RAZORPAY_ENABLED", "false").lower() == "true"
+RAZORPAY_MODE = os.environ.get("RAZORPAY_MODE", "test")
+RAZORPAY_KEY_ID = os.environ.get("RAZORPAY_KEY_ID", "")
+RAZORPAY_KEY_SECRET = os.environ.get("RAZORPAY_KEY_SECRET", "")
+RAZORPAY_WEBHOOK_SECRETS = [
+    secret.strip()
+    for secret in os.environ.get("RAZORPAY_WEBHOOK_SECRETS", "").split(",")
+    if secret.strip()
+]
+SUBSCRIPTIONS_ENFORCED = (
+    os.environ.get("SUBSCRIPTIONS_ENFORCED", "false").lower() == "true"
+)
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",

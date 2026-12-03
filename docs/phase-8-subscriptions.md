@@ -1,0 +1,138 @@
+# Phase 8: monthly subscriptions with Razorpay
+
+Status: implementation in progress; paid launch is not approved. Phase 6 external
+checks and the consenting Phase 7 cohort remain open. No subscription provider
+credentials, price, billing-cycle count, invoice limit or live plan were supplied
+during implementation. No plans are seeded by migrations and billing defaults off.
+
+## Implemented scope
+
+- **Settings → Subscription** shows the active business's plan, provider status,
+  current period, verification time and calendar-month invoice usage. Only active
+  Owners/Admins can read it; only Owners can initiate checkout.
+- A published plan is explicitly monthly, INR, one unit per business, with a price
+  in paise, a fixed approved cycle count and an optional monthly invoice limit.
+  Publishing verifies the remote plan's interval, currency and price. Create a new
+  plan version for changes rather than modifying a subscribed plan.
+- Checkout creates a local attempt before contacting Razorpay and sends only an
+  internal subscription UUID in notes. It uses Razorpay's hosted authorisation
+  URL. Browser query parameters and a completed checkout screen cannot grant access.
+- Repeated checkout for an existing, unauthorised subscription reuses its provider
+  reference. An ambiguous creation failure retains the local attempt and prevents
+  automatic recreation. Recover its verified provider reference explicitly.
+- Webhooks verify HMAC-SHA256 over raw bytes, deduplicate by mode/event ID and
+  retain a digest plus minimal subscription references. No raw customer/payment
+  payload is stored. Acceptance returns 202 after the database write; provider API
+  calls happen in the event processor, outside the webhook request.
+- Processing and periodic reconciliation fetch authoritative provider state under
+  the tenant lock, validate plan/quantity/cycles/internal binding, and atomically
+  update state and audit history. An older webhook triggers a fresh fetch instead
+  of overwriting state with its old payload. Unbound events remain for review;
+  retry ordering rotates them so they do not starve later events.
+- Optional invoice enforcement requires a provider-confirmed active period, at
+  least one paid cycle, matching mode and a verification no more than 24 hours
+  old. It counts issued invoices by the tenant's calendar month, excluding credit/
+  debit notes. The tenant lock prevents concurrent issuance from exceeding the
+  limit; idempotent retries preserve their original result.
+- Existing invoice/PDF access, corrections, payment recording/reversal and exports
+  are retained when subscription access lapses. There is no automatic record
+  deletion. New-invoice limits remain disabled until explicitly enabled.
+- Billing plans, subscriptions and durable events are included in encrypted
+  backup/restore manifests. Migrations add tables only.
+
+## Configuration and plan publication
+
+Use separate Test and Live provider configuration. Put secrets in the deployment's
+secret manager, not repository files, command arguments, screenshots or chat.
+
+| Variable | Initial value / purpose |
+| --- | --- |
+| `RAZORPAY_ENABLED` | `false`; enable only for an intentionally configured integration |
+| `RAZORPAY_MODE` | `test`; must match API key prefix and the plan's mode |
+| `RAZORPAY_KEY_ID` | Matching Razorpay API key identifier |
+| `RAZORPAY_KEY_SECRET` | API credential, separate from webhook secret |
+| `RAZORPAY_WEBHOOK_SECRETS` | Current secret followed by any temporarily retained rotation secret |
+| `SUBSCRIPTIONS_ENFORCED` | `false`; enabling requires configured provider verification |
+
+System checks reject invalid mode, missing credentials when billing is enabled,
+and enforcement without configured verification. Configuration checks do not prove
+credentials work, webhooks arrive, workers run or payments settle.
+
+Apply migrations, then use the trusted-operator `create_billing_plan` command.
+Required arguments are `--actor` (platform administrator UUID), `--code`, `--name`,
+`--amount-paise`, `--cycles` and `--razorpay-plan-id`. Optionally set
+`--invoice-limit`; omitting it means unlimited invoices. The command checks that
+the named administrator is active, verified, a superuser and enrolled in MFA;
+the operator host itself must already be trusted. This is not an interactive MFA
+challenge. Duplicate codes/provider plans are rejected. `--publish` additionally
+checks the provider plan. No business member can publish a plan through HTTP.
+
+Do not publish a price or cycle count until the product owner approves them.
+Prices, recurring mandate wording, tax treatment, support, cancellation/refund,
+trial, payment-retry and grace policies still need approval and provider testing.
+There is no trial grant or configurable payment-failure grace period in this slice.
+
+## Webhook and worker operation
+
+Configure the matching Razorpay-mode webhook for subscription lifecycle events at
+`https://YOUR_HOST/billing/webhooks/razorpay/`. That one endpoint is CSRF-exempt;
+the owner's checkout POST remains CSRF-protected. Limit bodies to 64 KiB and retain
+old webhook secrets only for the required provider retry window.
+
+Before enabling checkout, configure and observe a worker or scheduler to run:
+
+```bash
+python manage.py process_billing_events --limit 50
+python manage.py reconcile_billing --limit 50
+```
+
+Use a frequency that meets the chosen activation delay and refreshes every active
+subscription well before the 24-hour verification bound. Commands process at most
+100 records per invocation and print counts, not provider payloads. Monitor command
+failures, oldest pending event, oldest subscription verification and unbound
+creation attempts. Reconciliation prioritises least-recently-verified records.
+No scheduler or paid worker was provisioned by this implementation.
+
+For an ambiguous checkout creation, find the corresponding provider subscription
+in the authorised merchant console. Verify the single local attempt and its
+internal UUID note, then use `reconcile_billing --subscription LOCAL_UUID
+--provider-id PROVIDER_SUBSCRIPTION_ID` on the trusted host. The command fetches
+and independently validates the provider record before binding/reconciling it.
+Never retry creation just because a request timed out. Plan changes, replacement
+subscriptions, cancellation and refunds require a separately approved operator
+workflow; they have no self-service action yet.
+
+## Verification before paid launch
+
+| Check | Required evidence |
+| --- | --- |
+| Monthly commercial terms | Approved INR price, cycle count, invoice limit and recurring-payment wording |
+| Provider sandbox | Real Razorpay Test-mode hosted checkout, authorisation, successful recurring charge and declined payment |
+| Webhook operation | Real signature verification, durable acceptance, retry, duplicate handling and observed worker processing |
+| Reconciliation | Observed scheduled runs; out-of-order delivery, stale state and missing webhook recovery |
+| Failure/cancellation | Approved policy; tested pending/halted/cancelled/completed/expired/paused states and retained data access |
+| Isolation and quotas | Owner-only checkout, tenant-safe views, concurrent limits and idempotent invoice retries |
+| Operational readiness | Secret rotation, billing alerts, protected restore, support/legal review and prior release gates |
+
+Local mocked-provider tests do not establish any real provider delivery, mandate,
+charge, settlement or commercial approval. Keep paid launch open until this
+evidence is recorded.
+
+## Provider references
+
+- [Create a subscription](https://razorpay.com/docs/api/payments/subscriptions/create-subscription)
+- [Subscription entity and hosted authorisation link](https://razorpay.com/docs/api/payments/subscriptions/entity)
+- [Webhook signatures, duplicate IDs and ordering](https://razorpay.com/docs/webhooks/validate-test)
+
+## Local verification — 2026-12-03
+
+The full suite passed 279 backend tests and 92 subtests, with one SDK check skipped.
+All 18 billing tests passed again after final input validation. The desktop/mobile
+suite passed 13 checks (three viewport-specific skips), including accessibility and
+reflow checks for `/billing/`. The empty Subscription page was visually inspected
+at desktop and 390px mobile widths. Real logical and encrypted restore checks
+passed with nonempty plans, subscriptions and billing events. Ruff, Django checks,
+production configuration checks and migration consistency passed.
+
+Provider responses in these tests are synthetic. No Razorpay account, mandate,
+subscription, payment, live plan or external worker was created by these checks.

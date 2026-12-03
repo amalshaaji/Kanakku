@@ -11,6 +11,7 @@ from django.db.models import Sum
 from django.utils import timezone
 
 from apps.audit.services import record_event
+from apps.billing.services import enforce_invoice_capacity
 from apps.catalog.models import CatalogItem
 from apps.customers.models import Customer
 from apps.sales.calculations import calculate_line_gst
@@ -453,6 +454,8 @@ def issue_invoice(*, tenant, actor, invoice_id, revision, key, correlation_id=""
         require_financial_permission(
             tenant=tenant, actor=actor, permission="invoices.correct"
         )
+    else:
+        enforce_invoice_capacity(tenant)
     if not invoice.is_draft or invoice.revision != revision:
         raise ValidationError(
             "This document is already issued or changed. Reload the page."

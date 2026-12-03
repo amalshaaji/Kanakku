@@ -8,7 +8,7 @@ if (!password || password.length < 16) throw new Error('Set an ephemeral review 
 const ownerPaths = [
   '/dashboard/', '/customers/', '/customers/new/', '/catalog/', '/catalog/new/',
   '/invoices/', '/invoices/new/', '/invoices/settings/', '/reports/', '/reports/financial/',
-  '/dashboard/pilot/', '/tenants/team/',
+  '/dashboard/pilot/', '/tenants/team/', '/billing/',
 ];
 
 async function login(page, email = 'owner-a@pilot.example.test') {

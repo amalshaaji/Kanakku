@@ -14,9 +14,30 @@ from django.utils import timezone
 from psycopg import sql
 from scripts.restore_drill import drill, run
 
+from apps.billing.models import BillingEvent, BillingPlan, Subscription
 from apps.payments.services import reverse_payment
 from apps.sales.test_workflow import FinancialFixtures
 from apps.tenants.models import PilotOnboarding
+
+
+def seed_billing_history(tenant):
+    plan = BillingPlan.objects.create(
+        code="restore-test",
+        name="Synthetic restore plan",
+        amount_paise=100,
+        billing_cycles=12,
+        razorpay_plan_id="plan_Restore",
+    )
+    Subscription.objects.create(
+        tenant=tenant, plan=plan, provider_id="sub_Restore", status="created"
+    )
+    BillingEvent.objects.create(
+        mode="test",
+        provider_event_id="evt_Restore",
+        provider_subscription_id="sub_Restore",
+        event_type="subscription.created",
+        body_sha256="0" * 64,
+    )
 
 
 @skipUnless(
@@ -58,6 +79,7 @@ class FinancialRestoreTests(FinancialFixtures, TransactionTestCase):
         PilotOnboarding.objects.create(
             tenant=self.tenant, reviewed_at=timezone.now(), reviewed_by=self.owner
         )
+        seed_billing_history(self.tenant)
         env = {**os.environ, "DATABASE_URL": source, "RESTORE_DATABASE_URL": target}
         with psycopg.connect(source, autocommit=True) as admin:
             admin.execute(
@@ -73,6 +95,9 @@ class FinancialRestoreTests(FinancialFixtures, TransactionTestCase):
                     "payments.Payment": 2,
                     "payments.PaymentReversal": 1,
                     "tenants.PilotOnboarding": 1,
+                    "billing.BillingPlan": 1,
+                    "billing.Subscription": 1,
+                    "billing.BillingEvent": 1,
                 }.items():
                     self.assertEqual(tables[label]["count"], count)
                 self.assertGreater(tables["audit.AuditEvent"]["count"], 0)
@@ -160,6 +185,7 @@ class EncryptedFinancialRestoreTests(FinancialFixtures, TransactionTestCase):
         PilotOnboarding.objects.create(
             tenant=self.tenant, reviewed_at=timezone.now(), reviewed_by=self.owner
         )
+        seed_billing_history(self.tenant)
         expected = manifest()
         client = storage_client()
         age_bin = os.environ["RESTORE_AGE_BIN"]

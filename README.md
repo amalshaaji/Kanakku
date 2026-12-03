@@ -123,3 +123,11 @@ milestones. The Pilot guide measures first-invoice time from recorded setup
 completion and keeps it separate from time since business creation.
 
 Owners/Admins can open **Settings → Pilot guide** for business setup progress, manual email/PDF/reconciliation checks, and a business-scoped feedback tracker. The guide records preparation; actual pilot admission remains subject to the [release gates](docs/phase-7-pilot.md). Feedback is saved in the business and does not automatically contact support.
+
+### Phase 8 subscription implementation
+
+**Settings → Subscription** provides the monthly Razorpay plan/status view and
+invoice usage. Billing and quota enforcement default off; no plans or prices are
+created automatically. See [subscription setup](docs/phase-8-subscriptions.md) for
+provider configuration, plan publication, durable webhook processing, periodic
+reconciliation and the remaining paid-launch checks.

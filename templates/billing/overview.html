@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Subscription | KanakkuPro{% endblock %}
+{% block breadcrumbs %}{% include "partials/breadcrumbs.html" with current_page="Subscription" %}{% endblock %}
+{% block content %}
+{% include "partials/page_heading.html" with eyebrow=request.tenant.name heading="Your subscription" description="Review your monthly plan, billing status and invoice usage." %}
+{% if test_mode %}<div class="alert mb-6" role="status"><span>Test billing. This workspace is not using live subscription payments.</span></div>{% endif %}
+<div class="pilot-layout">
+  <section class="card border border-base-300 bg-base-100" aria-labelledby="current-plan-heading"><div class="card-body">
+    <h2 id="current-plan-heading" class="card-title">Current plan</h2>
+    {% if subscription %}
+      <p class="text-xl font-semibold">{{ subscription.plan.name }}</p>
+      <p>₹{{ subscription.plan.monthly_price|floatformat:2 }} per month</p>
+      <p>Status: <strong>{{ subscription.get_status_display }}</strong></p>
+      {% if subscription.current_end %}<p>Current period ends {{ subscription.current_end|date:"M j, Y H:i T" }}.</p>{% endif %}
+      {% if subscription.last_synced_at %}<p class="text-sm">Last verified {{ subscription.last_synced_at|date:"M j, Y H:i T" }}.</p>{% endif %}
+      {% if access_current %}<p>Subscription access is current.</p>{% else %}<p role="status">Subscription access has not been verified for the current period.</p>{% endif %}
+    {% else %}<p>No subscription has been set up for this business.</p>{% endif %}
+    {% if not enforced %}<p class="text-sm text-base-content/70">Subscription limits are not currently applied to this workspace.</p>{% endif %}
+  </div></section>
+  <section class="card border border-base-300 bg-base-100" aria-labelledby="usage-heading"><div class="card-body">
+    <h2 id="usage-heading" class="card-title">Invoice usage</h2>
+    <p class="text-3xl font-semibold">{{ invoice_usage }}<span class="text-sm font-normal"> issued this month</span></p>
+    {% if subscription and subscription.plan.monthly_invoice_limit != None %}<p>Monthly limit: {{ subscription.plan.monthly_invoice_limit }} invoices.</p>{% elif subscription %}<p>No monthly invoice limit on this plan.</p>{% endif %}
+    <p class="text-sm text-base-content/70">Usage follows your business timezone and the date an invoice was issued. Correction notes are excluded. Access to existing invoices, PDFs, payments and corrections is retained.</p>
+  </div></section>
+</div>
+<section class="mt-8" aria-labelledby="plans-heading"><h2 id="plans-heading" class="text-xl font-semibold mb-4">Monthly plans</h2>
+<div class="pilot-layout">{% for plan in plans %}<article class="card border border-base-300 bg-base-100"><div class="card-body">
+  <h3 class="card-title">{{ plan.name }}</h3><p class="text-2xl font-semibold">₹{{ plan.monthly_price|floatformat:2 }}<span class="text-sm font-normal"> / month</span></p>
+  <p>{% if plan.monthly_invoice_limit != None %}{{ plan.monthly_invoice_limit }} invoices per calendar month{% else %}No monthly invoice limit{% endif %}.</p>
+  <p>{{ plan.billing_cycles }} monthly billing cycles. Review and authorise the recurring payment on Razorpay.</p>
+  {% if can_subscribe and checkout_available %}
+    {% if not subscription or subscription.status == 'created' %}<form method="post" action="{% url 'billing:checkout' %}">{% csrf_token %}<input type="hidden" name="plan" value="{{ plan.code }}"><button class="btn btn-primary" type="submit">Continue to Razorpay<span class="sr-only"> for {{ plan.name }}</span></button></form>{% endif %}
+  {% elif not can_subscribe %}<p>Only a business Owner can start checkout.</p>{% else %}<p>Checkout is not available yet.</p>{% endif %}
+</div></article>{% empty %}<div class="card border border-base-300 bg-base-100"><div class="card-body"><strong>Monthly plan coming soon.</strong><p>Pricing is being finalised. Your business owner will be able to review the plan here before subscribing.</p></div></div>{% endfor %}</div>
+<p class="mt-4 text-sm text-base-content/70">A checkout completion screen does not activate access. Billing is verified with Razorpay. Contact support for plan changes or cancellation; those actions are not available on this page yet.</p>
+</section>
+{% endblock %}
