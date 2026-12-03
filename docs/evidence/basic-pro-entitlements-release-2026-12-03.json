@@ -1,0 +1,73 @@
+{
+  "verified_on": "2026-12-03",
+  "timezone": "Asia/Kolkata",
+  "source_commit": "6cc6fc2c27f0ce272b7bbf4fd512e060fc016425",
+  "plans": [
+    {
+      "name": "Basic",
+      "amount_paise": 29900,
+      "currency": "INR",
+      "billing_cycles": 12,
+      "internal_user_limit": 3,
+      "owner_admin_only": true,
+      "monthly_invoice_limit": null
+    },
+    {
+      "name": "Pro",
+      "amount_paise": 49900,
+      "currency": "INR",
+      "billing_cycles": 12,
+      "internal_user_limit": 10,
+      "owner_admin_only": false,
+      "monthly_invoice_limit": null
+    }
+  ],
+  "ci": {
+    "url": "https://github.com/amalshaaji/kanakkupro/actions/runs/47078737184",
+    "conclusion": "success"
+  },
+  "deployment": {
+    "id": "dep-dc8jlp2jnfac73e38re0",
+    "status": "live",
+    "finished_at_utc": "2026-12-03T09:50:02.06376Z",
+    "migration_checks_completed": true
+  },
+  "local_validation": {
+    "backend_passed": 301,
+    "backend_skipped": 1,
+    "subtests_passed": 92,
+    "browser_passed": 13,
+    "browser_skipped": 3,
+    "focused_team_tests_passed": 11
+  },
+  "public_checks": [
+    {
+      "path": "/health/live/",
+      "exit_code": 0,
+      "result": "200 0.854125 ",
+      "error": ""
+    },
+    {
+      "path": "/health/ready/",
+      "exit_code": 0,
+      "result": "200 0.500904 ",
+      "error": ""
+    },
+    {
+      "path": "/billing/",
+      "exit_code": 0,
+      "result": "302 0.371062 https://kanakkupro.onrender.com/accounts/login/?next=/billing/",
+      "error": ""
+    }
+  ],
+  "error_logs_returned": 0,
+  "runtime_configuration_changed": false,
+  "billing_enforcement_default": false,
+  "limitations": [
+    "Department-specific roles, inventory, purchasing, warehouses, approvals, automation, advanced reporting and integrations remain planned.",
+    "Optional manufacturing/job costing remains subject to market fit.",
+    "No real provider plan, payment or membership was created by the agent during release.",
+    "Actual Razorpay setup, enforcement activation and earlier release gates remain pending.",
+    "Authenticated live comparison-page smoke check remains pending; local and CI browser checks passed."
+  ]
+}

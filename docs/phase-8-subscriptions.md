@@ -276,3 +276,17 @@ Focused tests covered role denial, expired/revoked reservations, tenant isolatio
 acceptance after plan changes, incompatible checkout and concurrent final-seat
 allocation. Earlier price-only CI succeeded but was not deployed; this expanded
 specification is the release candidate instead.
+
+
+## Basic/Pro entitlement release — 2026-12-03
+
+Commit `6cc6fc2` passed [all CI checks](https://github.com/amalshaaji/kanakkupro/actions/runs/47078737184)
+and is live in Render deploy `dep-dc8jlp2jnfac73e38re0`. Migration application and
+pending-migration checks completed. Both health endpoints returned 200, Subscription
+redirected unauthenticated access to sign-in, and no errors appeared in the queried
+release-log window. Provider configuration and enforcement activation were not
+changed. The price-only candidate `97bc66f` was superseded by this release.
+
+The customer comparison distinguishes configured seat/role rules from planned
+modules. No inventory, procurement, warehouse or manufacturing capability is
+claimed to be implemented by this release. See [release evidence](evidence/basic-pro-entitlements-release-2026-12-03.json).
