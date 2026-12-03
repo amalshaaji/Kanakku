@@ -65,7 +65,10 @@ class CatalogItemForm(AccessibleFormMixin, forms.ModelForm):
         }
         help_texts = {
             "sku": "Optional. SKU values must be unique within this business.",
-            "unit": "Optional, such as each, hour, or session.",
+            "unit": (
+                "Optional for invoicing; required for goods receipts. "
+                "Use a unit such as pcs or box."
+            ),
             "hsn_sac": "Enter the HSN or SAC code selected for this item.",
             "tax_treatment": "Confirm the tax treatment for this item.",
         }

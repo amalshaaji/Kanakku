@@ -18,6 +18,18 @@ def membership_has_permission(membership, permission):
         return True
     if permission == "catalog.manage":
         return membership.role in CATALOG_MANAGE_ROLES
+    if permission == "suppliers.view":
+        return True
+    if permission == "suppliers.manage":
+        return membership.role in CATALOG_MANAGE_ROLES
+    if permission == "purchase_orders.view":
+        return True
+    if permission == "purchase_orders.manage":
+        return membership.role in CATALOG_MANAGE_ROLES
+    if permission == "inventory.view":
+        return True
+    if permission == "inventory.manage":
+        return membership.role in CATALOG_MANAGE_ROLES
     if permission == "reports.view":
         return True
     if permission == "reports.export":

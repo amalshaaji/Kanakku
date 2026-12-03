@@ -5,8 +5,16 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 import dj_database_url
+from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
+load_dotenv(BASE_DIR / ".env", override=False)
+BILLING_ONBOARDING_ENABLED = (
+    os.environ.get("BILLING_ONBOARDING_ENABLED", "false").lower() == "true"
+)
+RAZORPAY_STANDARD_ENABLED = (
+    os.environ.get("RAZORPAY_STANDARD_ENABLED", "false").lower() == "true"
+)
 
 LOGGING = {
     "version": 1,
@@ -76,6 +84,8 @@ INSTALLED_APPS = [
     "apps.tenants.apps.TenantsConfig",
     "apps.audit.apps.AuditConfig",
     "apps.customers.apps.CustomersConfig",
+    "apps.purchasing.apps.PurchasingConfig",
+    "apps.inventory.apps.InventoryConfig",
     "apps.catalog.apps.CatalogConfig",
     "apps.sales.apps.SalesConfig",
     "apps.payments.apps.PaymentsConfig",

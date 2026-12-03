@@ -3,6 +3,8 @@ from django.db import transaction
 
 from apps.audit.services import record_event
 from apps.catalog.models import CatalogItem
+from apps.inventory.models import StockBalance
+from apps.purchasing.models import PurchaseOrderLine
 from apps.tenants.models import Tenant, TenantMembership
 from apps.tenants.permissions import membership_has_permission
 
@@ -42,7 +44,19 @@ def update_catalog_item(*, tenant, actor, item_id, values, correlation_id=""):
     with transaction.atomic():
         _require_catalog_permission(tenant=tenant, actor=actor)
         item = CatalogItem.objects.select_for_update().get(pk=item_id, tenant=tenant)
-        for field, value in _editable_values(values).items():
+        editable = _editable_values(values)
+        if (editable["unit"] != item.unit or editable["kind"] != item.kind) and (
+            StockBalance.objects.filter(tenant=tenant, item=item).exists()
+            or PurchaseOrderLine.objects.filter(
+                item=item, order__tenant=tenant, order__status="issued"
+            ).exists()
+        ):
+            raise ValidationError(
+                "Product type and unit cannot change after an issued purchase "
+                "order or stock setup. Create a separate catalog item for a "
+                "different unit."
+            )
+        for field, value in editable.items():
             setattr(item, field, value)
         item.updated_by = actor
         item.full_clean()

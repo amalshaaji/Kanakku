@@ -1,5 +1,6 @@
 from functools import wraps
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -53,7 +54,11 @@ def create_tenant(request):
             else:
                 request.session[ACTIVE_TENANT_SESSION_KEY] = str(tenant.pk)
                 messages.success(request, f"{tenant.name} is ready.")
-                return redirect("billing:choose")
+                return redirect(
+                    "billing:choose"
+                    if settings.BILLING_ONBOARDING_ENABLED
+                    else "dashboard:index"
+                )
     else:
         form = TenantCreateForm(initial={"timezone": "UTC"})
 

@@ -10,6 +10,7 @@ PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 DEPLOYMENT_ENVIRONMENT = "test"
 RUNTIME_ALERTS_ENABLED = False
 RUNTIME_ALERT_EMAILS = []
+BILLING_ONBOARDING_ENABLED = True
 
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},

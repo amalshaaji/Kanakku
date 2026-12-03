@@ -14,13 +14,102 @@ from django.utils import timezone
 from psycopg import sql
 from scripts.restore_drill import drill, run
 
-from apps.billing.models import BillingEvent, BillingPlan, PlanSelection, Subscription
+from apps.billing.models import (
+    BillingEvent,
+    BillingPlan,
+    CheckoutOrder,
+    PlanSelection,
+    Subscription,
+)
+from apps.catalog.models import CatalogItem
+from apps.inventory.services import (
+    receive_goods,
+    reverse_receipt,
+    save_warehouse,
+    set_reorder_point,
+    transfer_stock,
+)
 from apps.payments.services import reverse_payment
+from apps.purchasing.models import Supplier
+from apps.purchasing.orders import save_order, transition_order
 from apps.sales.test_workflow import FinancialFixtures
 from apps.tenants.models import PilotOnboarding
 
 
 def seed_billing_history(tenant, actor):
+    supplier = Supplier.objects.create(
+        tenant=tenant, created_by=actor, name="Restore supplier"
+    )
+    item = CatalogItem.objects.create(
+        tenant=tenant,
+        created_by=actor,
+        name="Restore purchase item",
+        kind="product",
+        unit="box",
+    )
+    order = save_order(
+        tenant=tenant,
+        actor=actor,
+        data={"supplier_id": supplier.pk, "order_date": "2026-12-03"},
+        lines=[{"item_id": item.pk, "quantity": "3", "unit_price": "12.345"}],
+        key=uuid.uuid4(),
+    )
+    transition_order(
+        tenant=tenant,
+        actor=actor,
+        order_id=order.pk,
+        action="issue",
+        revision=order.revision,
+        key=uuid.uuid4(),
+    )
+    main = save_warehouse(
+        tenant=tenant,
+        actor=actor,
+        values={"code": "MAIN", "name": "Main warehouse"},
+        key=uuid.uuid4(),
+    )
+    shop = save_warehouse(
+        tenant=tenant,
+        actor=actor,
+        values={"code": "SHOP", "name": "Shop warehouse"},
+        key=uuid.uuid4(),
+    )
+    line = order.lines.get()
+    receipt_values = dict(
+        tenant=tenant,
+        actor=actor,
+        order_id=order.pk,
+        warehouse_id=main.pk,
+        received_on="2026-12-03",
+        lines=[{"order_line_id": line.pk, "quantity": "3"}],
+    )
+    receipt = receive_goods(**receipt_values, reference="RESTORE-1", key=uuid.uuid4())
+    transfer_values = dict(tenant=tenant, actor=actor, item_id=item.pk, quantity="1")
+    transfer_stock(
+        **transfer_values, source_id=main.pk, destination_id=shop.pk, key=uuid.uuid4()
+    )
+    transfer_stock(
+        **transfer_values, source_id=shop.pk, destination_id=main.pk, key=uuid.uuid4()
+    )
+    reverse_receipt(
+        tenant=tenant,
+        actor=actor,
+        receipt_id=receipt.pk,
+        reason="Corrected delivery note",
+        key=uuid.uuid4(),
+    )
+    receive_goods(**receipt_values, reference="RESTORE-CORRECTED", key=uuid.uuid4())
+    transfer_stock(
+        **transfer_values, source_id=main.pk, destination_id=shop.pk, key=uuid.uuid4()
+    )
+    set_reorder_point(
+        tenant=tenant,
+        actor=actor,
+        warehouse_id=main.pk,
+        item_id=item.pk,
+        reorder_point="2",
+        key=uuid.uuid4(),
+    )
     plan = BillingPlan.objects.create(
         code="restore-test",
         name="Synthetic restore plan",
@@ -32,6 +121,17 @@ def seed_billing_history(tenant, actor):
         tenant=tenant, plan=plan, provider_id="sub_Restore", status="created"
     )
     PlanSelection.objects.create(tenant=tenant, plan=plan, selected_by=actor)
+    CheckoutOrder.objects.create(
+        tenant=tenant,
+        plan=plan,
+        actor=actor,
+        mode="test",
+        amount=100,
+        provider_id="order_Restore",
+        payment_id="pay_Restore",
+        signature_verified_at=timezone.now(),
+        paid_at=timezone.now(),
+    )
     BillingEvent.objects.create(
         mode="test",
         provider_event_id="evt_Restore",
@@ -100,6 +200,17 @@ class FinancialRestoreTests(FinancialFixtures, TransactionTestCase):
                     "billing.BillingPlan": existing_plan_count + 1,
                     "billing.Subscription": 1,
                     "billing.PlanSelection": 1,
+                    "purchasing.Supplier": 1,
+                    "purchasing.PurchaseOrder": 1,
+                    "purchasing.PurchaseOrderLine": 1,
+                    "purchasing.PurchaseOrderSequence": 1,
+                    "inventory.Warehouse": 2,
+                    "inventory.StockBalance": 2,
+                    "inventory.GoodsReceipt": 2,
+                    "inventory.GoodsReceiptLine": 2,
+                    "inventory.StockTransfer": 3,
+                    "inventory.StockMovement": 9,
+                    "billing.CheckoutOrder": 1,
                     "billing.BillingEvent": 1,
                 }.items():
                     self.assertEqual(tables[label]["count"], count)
@@ -122,6 +233,30 @@ assert summary['receipts'] == Decimal('68.00')
 assert summary['receivables'] == Decimal('20.50')
 assert balance['outstanding'] == Decimal('20.50')
 assert balance['status'] == 'Partially paid'
+from apps.purchasing.models import PurchaseOrder, PurchaseOrderSequence
+order = PurchaseOrder.objects.get()
+assert order.number == 'PO-000001' and order.status == 'issued'
+assert order.total == Decimal('37.04')
+assert order.lines.get().total == order.total
+assert order.supplier_snapshot['name'] == 'Restore supplier'
+assert PurchaseOrderSequence.objects.get().next_number == 2
+from apps.inventory.models import StockBalance, StockMovement
+from apps.inventory.selectors import stock_discrepancies
+assert StockBalance.objects.get(warehouse__code='MAIN').quantity == Decimal('2')
+assert StockBalance.objects.get(warehouse__code='SHOP').quantity == Decimal('1')
+assert StockMovement.objects.count() == 9
+assert stock_discrepancies(Tenant.objects.get()) == []
+from django.db import connection, transaction, DatabaseError
+try:
+    with transaction.atomic(), connection.cursor() as cursor:
+        cursor.execute(
+            'UPDATE inventory_stockmovement SET quantity=1 WHERE id=%s',
+            [StockMovement.objects.first().pk],
+        )
+except DatabaseError:
+    pass
+else:
+    raise AssertionError('Restored stock history must remain immutable')
 print(json.dumps({'financial_reconciliation': 'verified'}))
 """
                 output = run(

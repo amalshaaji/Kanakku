@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}One-time payment | KanakkuPro{% endblock %}
+{% block content %}
+<section class="card border border-base-300 bg-base-100 max-w-2xl"><div class="card-body">
+  {% include "billing/plan_brand.html" %}
+  <h1 class="text-3xl font-semibold">One-time payment</h1>
+  <p>{{ plan.name }} — ₹{{ plan.monthly_price|floatformat:2 }}</p>
+  {% if test_mode %}<p class="alert" role="status">Test mode: no real money is charged.</p>{% endif %}
+  <p>This is a single payment. It does not set up recurring billing or activate subscription access.</p>
+  <form id="standard-checkout" data-create-url="{% url 'create-order' %}" data-verify-url="{% url 'verify-payment' %}">{% csrf_token %}
+    <button class="btn btn-primary" id="standard-pay" type="submit">Pay with Razorpay</button>
+    <button class="btn btn-outline" id="standard-verify" type="button" hidden>Retry payment verification</button>
+  </form>
+  <p id="standard-message" role="status" aria-live="polite"></p>
+  <a class="link" href="{% url 'billing:review' %}">Back to plan review</a>
+</div></section>
+{{ checkout_config|json_script:"standard-config" }}
+{% endblock %}
+{% block extra_body %}
+<script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
+<script src="{% static 'js/standard-checkout.js' %}" defer></script>
+{% endblock %}

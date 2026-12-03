@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block title %}{{ heading }} | KanakkuPro{% endblock %}
+{% block breadcrumbs %}{% include "partials/breadcrumbs.html" with current_page=heading %}{% endblock %}
+{% block content %}{% include "partials/page_heading.html" with heading=heading description=description %}{% include "inventory/nav.html" %}
+<form method="post" class="card border border-base-300 bg-base-100 max-w-3xl"><div class="card-body">{% csrf_token %}{% for hidden in form.hidden_fields %}{{ hidden }}{% if hidden.errors %}<div class="alert alert-error" role="alert">{{ hidden.errors }}</div>{% endif %}{% endfor %}
+{% if form.non_field_errors %}<div class="alert alert-error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+<div class="grid gap-4 sm:grid-cols-2">{% for field in form.visible_fields %}<div>{% include "partials/form_field.html" with field=field %}</div>{% endfor %}</div>
+<div class="mt-4 flex flex-wrap gap-3"><button class="btn btn-primary" type="submit">{{ button }}</button><a class="btn btn-ghost" href="{% url back %}">Cancel</a></div></div></form>{% endblock %}

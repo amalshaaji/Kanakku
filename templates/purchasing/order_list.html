@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Purchase orders | KanakkuPro{% endblock %}
+{% block breadcrumbs %}{% include "partials/breadcrumbs.html" with current_page="Purchase orders" %}{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+{% include "partials/page_heading.html" with eyebrow=request.tenant.name heading="Purchase orders" description="Prepare supplier orders and keep a record of issued terms." %}
+{% if can_manage %}<a class="btn btn-primary" href="{% url 'purchase_orders:create' %}">New purchase order</a>{% endif %}</div>
+<form method="get" class="card border border-base-300 bg-base-100 mb-6"><div class="card-body flex flex-wrap gap-3">
+<div><label class="label" for="po-search">Search orders</label><input class="input input-bordered w-full" type="search" id="po-search" name="q" value="{{ search }}" placeholder="Number, supplier or quote reference"></div>
+<div><label class="label" for="po-status">Status</label><select class="select select-bordered w-full" id="po-status" name="status"><option value="all" {% if status_filter == 'all' %}selected{% endif %}>All</option><option value="draft" {% if status_filter == 'draft' %}selected{% endif %}>Draft</option><option value="issued" {% if status_filter == 'issued' %}selected{% endif %}>Issued</option><option value="cancelled" {% if status_filter == 'cancelled' %}selected{% endif %}>Cancelled</option></select></div>
+<button class="btn btn-outline" type="submit">Apply filters</button></div></form>
+<div class="overflow-x-auto rounded-box border border-base-300 bg-base-100" tabindex="0" role="region" aria-label="Purchase orders table"><table class="table table-zebra"><thead><tr><th scope="col">Order</th><th scope="col">Supplier</th><th scope="col">Order date</th><th scope="col">Status</th><th scope="col">Total before tax (INR)</th></tr></thead><tbody>
+{% for order in page_obj %}<tr><th scope="row"><a class="link" href="{% url 'purchase_orders:detail' order.id %}">{{ order }}</a></th><td>{{ order.supplier_snapshot.company_name|default:order.supplier_snapshot.name }}</td><td>{{ order.order_date }}</td><td>{{ order.get_status_display }}</td><td>{{ order.total|floatformat:2 }}</td></tr>{% empty %}<tr><td colspan="5" class="py-8 text-center">No purchase orders match these filters.</td></tr>{% endfor %}
+</tbody></table></div>
+{% if page_obj.has_other_pages %}<nav class="mt-4 flex flex-wrap gap-4" aria-label="Purchase order pages">{% if page_obj.has_previous %}<a class="btn btn-outline" href="?q={{ search|urlencode }}&amp;status={{ status_filter|urlencode }}&amp;page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}<span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>{% if page_obj.has_next %}<a class="btn btn-outline" href="?q={{ search|urlencode }}&amp;status={{ status_filter|urlencode }}&amp;page={{ page_obj.next_page_number }}">Next</a>{% endif %}</nav>{% endif %}
+<p class="mt-4 text-sm text-base-content/70">Orders do not move stock or record supplier payments. Tax is not calculated in this purchase order workflow.</p>
+{% endblock %}

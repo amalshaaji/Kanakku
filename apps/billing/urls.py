@@ -1,9 +1,10 @@
 from django.urls import path
 
-from . import views
+from . import standard, views
 
 app_name = "billing"
 urlpatterns = [
+    path("standard/", standard.checkout_page, name="standard"),
     path("start/", views.after_login, name="after_login"),
     path("choose/", views.choose, name="choose"),
     path("select/", views.save_selection, name="select"),

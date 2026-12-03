@@ -316,3 +316,14 @@ and is live in Render deploy `dep-dc8k3vnf3r2c73f5i9t0`. Release checks and
 migrations completed. Both health endpoints and both tier SVG assets returned 200;
 choice/review pages returned 302 for unauthenticated requests. No errors appeared
 in the queried release-log window. Provider configuration remains unchanged.
+
+## Deferred to the final payment phase — 2026-12-03
+
+The product owner moved remaining payment integration to the final delivery phase.
+Test-mode Subscriptions was enabled in Razorpay; webhook, credentials, publication,
+scheduled processing and end-to-end verification remain unverified/incomplete.
+No Live activation is recorded. Continue feature expansion under
+[Phase 9](phase-9-expansion.md), then resume these checks before charging users.
+`BILLING_ONBOARDING_ENABLED` defaults false so default login and business creation
+reach the dashboard during expansion. Existing explicit safe login destinations
+remain supported. Previously implemented billing code is retained.

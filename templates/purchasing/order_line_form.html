@@ -1,0 +1,5 @@
+<fieldset class="card border border-base-300 bg-base-100 mb-4"><legend class="px-3 font-semibold">Order line</legend><div class="card-body grid gap-4 sm:grid-cols-2">
+{% for hidden in line.hidden_fields %}{{ hidden }}{% endfor %}
+{% if line.non_field_errors %}<div class="alert alert-error sm:col-span-2" role="alert">{{ line.non_field_errors }}</div>{% endif %}
+{% for field in line.visible_fields %}<div>{% include "partials/form_field.html" with field=field %}</div>{% endfor %}
+</div></fieldset>

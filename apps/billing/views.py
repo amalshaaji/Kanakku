@@ -21,6 +21,7 @@ from apps.billing.services import (
     team_usage,
     validate_plan_team_fit,
 )
+from apps.billing.standard import configured as standard_configured
 
 
 @login_required
@@ -28,6 +29,8 @@ from apps.billing.services import (
 def after_login(request):
     if request.tenant is None:
         return redirect("tenants:create")
+    if not settings.BILLING_ONBOARDING_ENABLED:
+        return redirect("dashboard:index")
     if request.tenant_membership.role != "owner":
         return redirect("dashboard:index")
     subscription = (
@@ -126,6 +129,7 @@ def review(request):
             "test_mode": plan.mode == "test",
             "mode_mismatch": plan.mode != settings.RAZORPAY_MODE,
             "access_current": access_is_current(subscription),
+            "standard_available": standard_configured(),
         },
     )
 

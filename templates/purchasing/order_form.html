@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}{% if order %}Edit purchase order{% else %}New purchase order{% endif %} | KanakkuPro{% endblock %}
+{% block breadcrumbs %}<nav class="breadcrumbs mb-6 text-sm" aria-label="Breadcrumb"><ol><li><a href="{% url 'dashboard:index' %}">Workspace</a></li><li><a href="{% url 'purchase_orders:list' %}">Purchase orders</a></li><li aria-current="page">{% if order %}Edit draft{% else %}New draft{% endif %}</li></ol></nav>{% endblock %}
+{% block content %}
+{% if order %}{% include "partials/page_heading.html" with heading="Edit purchase order" description=order %}{% else %}{% include "partials/page_heading.html" with heading="New purchase order" description="Choose a supplier and enter purchase quantities and prices before tax." %}{% endif %}
+<p class="mb-4 text-sm">Add <a class="link" href="{% url 'purchasing:create' %}">suppliers</a> and <a class="link" href="{% url 'catalog:create' %}">catalog items</a> first if they are missing. Issuing an order records its terms; it does not send it to the supplier.</p>
+<form method="post" id="purchase-order-form">
+{% csrf_token %}{% for hidden in form.hidden_fields %}{{ hidden }}{% if hidden.errors %}<div class="alert alert-error" role="alert">{{ hidden.errors }}</div>{% endif %}{% endfor %}
+{% if form.non_field_errors %}<div class="alert alert-error mb-4" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+<section class="card border border-base-300 bg-base-100 mb-6" aria-label="Order details"><div class="card-body grid gap-4 sm:grid-cols-2">{% for field in form.visible_fields %}<div>{% include "partials/form_field.html" with field=field %}</div>{% endfor %}</div></section>
+<h2 class="text-xl font-semibold mb-4">Order lines</h2>
+{{ line_formset.management_form }}
+{% if line_formset.non_form_errors %}<div class="alert alert-error mb-4" role="alert">{{ line_formset.non_form_errors }}</div>{% endif %}
+<div id="order-lines">{% for line in line_formset %}{% include "purchasing/order_line_form.html" with line=line %}{% endfor %}</div>
+<template id="empty-order-line">{% include "purchasing/order_line_form.html" with line=line_formset.empty_form %}</template>
+<div class="mb-6 flex flex-wrap gap-3"><button class="btn btn-outline" id="add-order-line" type="button">Add order line</button><span class="text-sm" id="order-line-status" role="status" aria-live="polite">Up to 100 lines. Mark Delete to remove a line when saving.</span></div>
+<p class="mb-4 text-sm">Totals are calculated when you save, rounding each line to two decimal places. Prices and totals exclude tax.</p>
+<div class="flex flex-wrap gap-3"><button class="btn btn-primary" type="submit">Save purchase order draft</button><a class="btn btn-ghost" href="{% if order %}{% url 'purchase_orders:detail' order.id %}{% else %}{% url 'purchase_orders:list' %}{% endif %}">Cancel</a></div>
+</form>
+{% endblock %}
+{% block extra_body %}<script src="{% static 'js/purchase-order-form.js' %}" defer></script>{% endblock %}

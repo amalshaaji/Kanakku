@@ -8,7 +8,7 @@ if (!password || password.length < 16) throw new Error('Set an ephemeral review 
 const ownerPaths = [
   '/dashboard/', '/customers/', '/customers/new/', '/catalog/', '/catalog/new/',
   '/invoices/', '/invoices/new/', '/invoices/settings/', '/reports/', '/reports/financial/',
-  '/dashboard/pilot/', '/tenants/team/', '/billing/', '/billing/choose/',
+  '/dashboard/pilot/', '/tenants/team/', '/billing/', '/billing/choose/', '/suppliers/', '/suppliers/new/', '/purchase-orders/', '/purchase-orders/new/', '/inventory/', '/inventory/warehouses/', '/inventory/warehouses/new/', '/inventory/movements/', '/inventory/transfers/new/', '/inventory/reorder/',
 ];
 
 async function login(page, email = 'owner-a@pilot.example.test') {
@@ -40,12 +40,13 @@ test.beforeEach(async ({ page, baseURL }) => {
   });
 });
 
-test('default owner login offers Basic and Pro and saves the selected plan before checkout', async ({ page }, info) => {
+test('default owner login reaches workspace and optional plan selection remains available', async ({ page }, info) => {
   await page.goto('/accounts/login/');
   await page.getByRole('textbox', { name: 'Email:', exact: true }).fill('owner-a@pilot.example.test');
   await page.getByRole('textbox', { name: 'Password:', exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign In', exact: true }).click();
-  await expect(page).toHaveURL(/\/billing\/choose\/$/);
+  await expect(page).toHaveURL(/\/dashboard\/$/);
+  await page.goto('/billing/choose/');
   await expect(page.getByRole('img', { name: 'Kanakku Basic', exact: true })).toBeVisible();
   await expect(page.getByRole('img', { name: 'Kanakku Pro', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Choose Basic', exact: true })).toBeVisible();
@@ -191,4 +192,168 @@ test('mobile menu opens from the keyboard and reaches workspace links', async ({
   await expect(page.getByRole('link', { name: 'Overview', exact: true })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/dashboard\/$/);
+});
+
+
+test('owner manages supplier contacts and archive history', async ({ page }, info) => {
+  await login(page);
+  await page.goto('/suppliers/new/');
+  await audit(page, info, 'supplier-form');
+  const name = `Supplier ${info.project.name} ${Date.now()}`;
+  await page.getByRole('textbox', {name:'Supplier name', exact:true}).fill(name);
+  await page.getByLabel('Email', {exact:true}).fill('supplier@example.test');
+  await page.getByLabel('Country', {exact:true}).fill('IN');
+  await page.getByRole('button', {name:'Save supplier', exact:true}).click();
+  await expect(page.getByRole('heading', {name, exact:true})).toBeVisible();
+  await audit(page, info, 'supplier-detail');
+  await page.getByRole('link', {name:'Edit', exact:true}).click();
+  await page.getByLabel('Phone', {exact:true}).fill('+91 98765 43210');
+  await page.getByRole('button', {name:'Save changes', exact:true}).click();
+  await expect(page.getByRole('link', {name:'+91 98765 43210', exact:true})).toBeVisible();
+  await page.getByRole('button', {name:'Archive', exact:true}).click();
+  await expect(page.getByRole('button', {name:'Restore', exact:true})).toBeVisible();
+  await page.getByRole('button', {name:'Restore', exact:true}).click();
+  await page.goto('/suppliers/?q='+encodeURIComponent(name));
+  await expect(page.getByRole('link', {name, exact:true})).toBeVisible();
+});
+
+test('owner drafts, edits, issues and cancels a purchase order', async ({ page }, info) => {
+  await login(page);
+  const supplier = `PO supplier ${info.project.name} ${Date.now()}`;
+  await page.goto('/suppliers/new/');
+  await page.getByRole('textbox', {name:'Supplier name', exact:true}).fill(supplier);
+  await page.getByRole('button', {name:'Save supplier', exact:true}).click();
+  await page.getByRole('heading', {name:supplier, exact:true}).waitFor();
+  await page.goto('/purchase-orders/new/');
+  await audit(page, info, 'purchase-order-form');
+  await page.getByRole('combobox', {name:'Supplier', exact:true}).selectOption({label:supplier});
+  await page.locator('#id_order_date').fill('2026-12-03');
+  await page.locator('#id_lines-0-item').selectOption({label:'Review A service 00'});
+  await page.locator('#id_lines-0-quantity').fill('3');
+  await page.locator('#id_lines-0-unit_price').fill('0.335');
+  const index = Number(await page.locator('#id_lines-TOTAL_FORMS').inputValue());
+  await page.getByRole('button', {name:'Add order line', exact:true}).click();
+  await expect(page.locator(`#id_lines-${index}-item`)).toBeFocused();
+  await page.locator(`#id_lines-${index}-item`).selectOption({label:'Review A service 01'});
+  await page.locator(`#id_lines-${index}-quantity`).fill('0.1');
+  await page.locator(`#id_lines-${index}-unit_price`).fill('0.05');
+  await page.getByRole('button', {name:'Save purchase order draft', exact:true}).click();
+  await expect(page.getByText('Order total before tax: INR 1.02', {exact:true})).toBeVisible();
+  await page.getByRole('link', {name:'Edit draft', exact:true}).click();
+  await page.locator('#id_lines-0-quantity').fill('4');
+  await page.getByRole('button', {name:'Save purchase order draft', exact:true}).click();
+  await expect(page.getByText('Order total before tax: INR 1.35', {exact:true})).toBeVisible();
+  await page.getByRole('button', {name:'Issue purchase order', exact:true}).click();
+  await expect(page.getByRole('heading', {name:/^PO-\d+$/})).toBeVisible();
+  await expect(page.getByRole('link', {name:'Edit draft', exact:true})).toHaveCount(0);
+  await audit(page, info, 'purchase-order-issued');
+  await page.getByRole('textbox', {name:'Cancellation reason', exact:true}).fill('Supplier cannot fulfil this order.');
+  await page.getByRole('button', {name:'Cancel purchase order', exact:true}).click();
+  await expect(page.getByText('Cancelled', {exact:true})).toBeVisible();
+  await expect(page.getByText(/Reason: Supplier cannot fulfil this order/)).toBeVisible();
+  await page.screenshot({path:`phase6-artifacts/purchase-order-${info.project.name}.png`,fullPage:true});
+});
+
+test('owner receives partial goods, transfers stock and corrects a receipt', async ({ page }, info) => {
+  await login(page);
+  const stamp = `${info.project.name === 'mobile' ? 'M' : 'D'}-${Date.now()}`;
+  const product = `Inventory product ${stamp}`;
+  const supplier = `Inventory supplier ${stamp}`;
+  const mainCode = `MAIN-${stamp}`;
+  const shopCode = `SHOP-${stamp}`;
+  const mainName = `Main ${stamp}`;
+  const shopName = `Shop ${stamp}`;
+  async function createWarehouse(code, name) {
+    await page.goto('/inventory/warehouses/new/');
+    await page.getByRole('textbox', {name:'Code', exact:true}).fill(code);
+    await page.getByRole('textbox', {name:'Name', exact:true}).fill(name);
+    await page.getByRole('button', {name:'Save warehouse', exact:true}).click();
+    await expect(page).toHaveURL(/\/inventory\/warehouses\/$/);
+  }
+  await createWarehouse(mainCode, mainName);
+  await createWarehouse(shopCode, shopName);
+  await page.goto('/catalog/new/');
+  await page.getByRole('textbox', {name:'Name', exact:true}).fill(product);
+  await page.getByRole('combobox', {name:'Kind', exact:true}).selectOption('product');
+  await page.locator('#id_unit').fill('pcs');
+  await page.locator('#id_price').fill('5');
+  await page.locator('#id_hsn_sac').fill('8471');
+  await page.locator('#id_tax_treatment').selectOption('taxable');
+  await page.locator('#id_tax_rate').fill('18');
+  await page.getByRole('button', {name:'Save item', exact:true}).click();
+  await expect(page.getByRole('heading', {name:product, exact:true})).toBeVisible();
+  await page.goto('/suppliers/new/');
+  await page.getByRole('textbox', {name:'Supplier name', exact:true}).fill(supplier);
+  await page.getByRole('button', {name:'Save supplier', exact:true}).click();
+  await expect(page.getByRole('heading', {name:supplier, exact:true})).toBeVisible();
+  await page.goto('/purchase-orders/new/');
+  await page.getByRole('combobox', {name:'Supplier', exact:true}).selectOption({label:supplier});
+  await page.locator('#id_order_date').fill('2026-12-03');
+  await page.locator('#id_lines-0-item').selectOption({label:product});
+  await page.locator('#id_lines-0-quantity').fill('10');
+  await page.locator('#id_lines-0-unit_price').fill('2.50');
+  await page.getByRole('button', {name:'Save purchase order draft', exact:true}).click();
+  await page.getByRole('button', {name:'Issue purchase order', exact:true}).click();
+  const orderUrl = page.url();
+  await page.getByRole('link', {name:'Receive goods', exact:true}).click();
+  await audit(page, info, 'goods-receipt-form');
+  await page.getByRole('combobox', {name:'Warehouse', exact:true}).selectOption({label:`${mainCode} — ${mainName}`});
+  await page.locator('#id_received_on').fill('2026-12-03');
+  await page.getByRole('textbox', {name:'Delivery reference', exact:true}).fill(`DN-1-${stamp}`);
+  await page.locator('#id_lines-0-quantity').fill('4');
+  await page.getByRole('button', {name:'Post goods receipt', exact:true}).click();
+  await expect(page.getByRole('heading', {name:/^GR-/})).toBeVisible();
+  const receiptUrl = page.url();
+  await audit(page, info, 'goods-receipt-detail');
+  await page.goto(orderUrl);
+  const orderRow = () => page.getByRole('region', {name:'Purchase order lines', exact:true}).getByRole('row').filter({hasText:product});
+  await expect(orderRow().getByRole('cell').nth(3)).toHaveText('6');
+  await page.getByRole('link', {name:'Receive goods', exact:true}).click();
+  await page.getByRole('combobox', {name:'Warehouse', exact:true}).selectOption({label:`${mainCode} — ${mainName}`});
+  await page.locator('#id_received_on').fill('2026-12-03');
+  await page.getByRole('textbox', {name:'Delivery reference', exact:true}).fill(`DN-2-${stamp}`);
+  await page.locator('#id_lines-0-quantity').fill('7');
+  await page.getByRole('button', {name:'Post goods receipt', exact:true}).click();
+  await expect(page.getByRole('alert')).toContainText('exceeds the remaining quantity');
+  await page.locator('#id_lines-0-quantity').fill('6');
+  await page.getByRole('button', {name:'Post goods receipt', exact:true}).click();
+  await expect(page.getByRole('heading', {name:/^GR-/})).toBeVisible();
+  await page.goto('/inventory/reorder/');
+  await page.getByRole('combobox', {name:'Warehouse', exact:true}).selectOption({label:`${mainCode} — ${mainName}`});
+  await page.getByRole('combobox', {name:'Product', exact:true}).selectOption({label:product});
+  await page.locator('#id_reorder_point').fill('2');
+  await page.getByRole('button', {name:'Save reorder point', exact:true}).click();
+  async function transfer(source, destination, quantity) {
+    await page.goto('/inventory/transfers/new/');
+    await page.getByRole('combobox', {name:'From warehouse', exact:true}).selectOption({label:source});
+    await page.getByRole('combobox', {name:'To warehouse', exact:true}).selectOption({label:destination});
+    await page.getByRole('combobox', {name:'Product', exact:true}).selectOption({label:product});
+    await page.getByRole('spinbutton', {name:'Quantity', exact:true}).fill(quantity);
+    await page.getByRole('button', {name:'Post transfer', exact:true}).click();
+    await expect(page.getByRole('heading', {name:/^TR-/})).toBeVisible();
+  }
+  await transfer(`${mainCode} — ${mainName}`, `${shopCode} — ${shopName}`, '8');
+  await audit(page, info, 'stock-transfer-detail');
+  await page.goto('/inventory/?low=1');
+  const stockRow = page.getByRole('row').filter({hasText:mainCode}).filter({hasText:product});
+  await expect(stockRow.getByRole('cell').nth(1)).toHaveText('2');
+  await expect(stockRow.getByText('Low stock', {exact:true})).toBeVisible();
+  await page.goto(receiptUrl);
+  await page.getByRole('textbox', {name:'Reversal reason', exact:true}).fill('Delivery note corrected');
+  await page.getByRole('button', {name:'Reverse goods receipt', exact:true}).click();
+  await expect(page.getByRole('alert').first()).toContainText('not enough stock');
+  await transfer(`${shopCode} — ${shopName}`, `${mainCode} — ${mainName}`, '2');
+  await page.goto(receiptUrl);
+  await page.getByRole('textbox', {name:'Reversal reason', exact:true}).fill('Delivery note corrected');
+  await page.getByRole('button', {name:'Reverse goods receipt', exact:true}).click();
+  await expect(page.getByText(/Receipt reversed .*Reason: Delivery note corrected/)).toBeVisible();
+  await page.goto(orderUrl);
+  await expect(orderRow().getByRole('cell').nth(3)).toHaveText('4');
+  await page.goto('/inventory/movements/?q='+encodeURIComponent(product));
+  await expect(page.getByRole('cell', {name:'Receipt reversal', exact:true})).toBeVisible();
+  await audit(page, info, 'stock-movement-history');
+  await page.goto('/inventory/?low=1&q='+encodeURIComponent(product));
+  await audit(page, info, 'low-stock-alert');
+  await expect(page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).resolves.toBe(true);
+  await page.screenshot({path:`phase6-artifacts/inventory-${info.project.name}.png`,fullPage:true});
 });

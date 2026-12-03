@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}{{ supplier }} | Suppliers | KankkuPro{% endblock %}
+
+{% block breadcrumbs %}<nav class="breadcrumbs mb-6 text-sm" aria-label="Breadcrumb"><ol><li><a href="{% url 'dashboard:index' %}">Workspace</a></li><li><a href="{% url 'purchasing:list' %}">Suppliers</a></li><li aria-current="page">{{ supplier }}</li></ol></nav>{% endblock %}
+
+{% block content %}
+<div class="mb-8 flex flex-wrap items-start justify-between gap-4">
+  <div class="min-w-0">
+    <span class="badge {% if supplier.status == 'active' %}badge-success badge-outline{% else %}badge-ghost{% endif %}">{{ supplier.get_status_display }}</span>
+    {% include "partials/page_heading.html" with heading=supplier.name description=supplier.company_name %}
+  </div>
+  {% if can_manage_suppliers %}
+    <div class="flex flex-wrap gap-2">
+      <a class="btn btn-outline btn-sm" href="{% url 'purchasing:update' supplier.id %}">Edit</a>
+      {% if supplier.status == "active" %}
+        <form method="post" action="{% url 'purchasing:set_status' supplier.id 'inactive' %}">{% csrf_token %}<button class="btn btn-ghost btn-sm text-error" type="submit">Archive</button></form>
+      {% else %}
+        <form method="post" action="{% url 'purchasing:set_status' supplier.id 'active' %}">{% csrf_token %}<button class="btn btn-outline btn-sm" type="submit">Restore</button></form>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+
+<section class="grid gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(16rem,0.8fr)]" aria-label="Supplier details">
+  <article class="card border border-base-300 bg-base-100 shadow-sm">
+    <div class="card-body">
+      <h2 class="card-title">Contact details</h2>
+      <dl class="mt-2 grid gap-4 sm:grid-cols-2">
+        <div><dt class="text-sm text-base-content/60">Email</dt><dd class="mt-1 break-words">{% if supplier.email %}<a class="link link-primary" href="mailto:{{ supplier.email }}">{{ supplier.email }}</a>{% else %}Not provided{% endif %}</dd></div>
+        <div><dt class="text-sm text-base-content/60">Phone</dt><dd class="mt-1">{% if supplier.phone %}<a class="link link-primary" href="tel:{{ supplier.phone }}">{{ supplier.phone }}</a>{% else %}Not provided{% endif %}</dd></div>
+        <div class="sm:col-span-2"><dt class="text-sm text-base-content/60">Address</dt><dd class="mt-1 whitespace-pre-line">{% if supplier.address %}{{ supplier.address }}{% else %}Not provided{% endif %}</dd></div>
+        <div><dt class="text-sm text-base-content/60">Country</dt><dd class="mt-1">{{ supplier.country|default:"Not provided" }}</dd></div>
+      </dl>
+    </div>
+  </article>
+</section>
+{% endblock %}

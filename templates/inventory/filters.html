@@ -1,0 +1,5 @@
+<form method="get" class="card border border-base-300 bg-base-100 mb-6"><div class="card-body flex flex-wrap gap-3">
+<div><label class="label" for="stock-search">Search products</label><input class="input input-bordered w-full" id="stock-search" type="search" name="q" value="{{ search }}" placeholder="Product name or SKU"></div>
+<div><label class="label" for="stock-warehouse">Warehouse</label><select class="select select-bordered w-full" id="stock-warehouse" name="warehouse"><option value="">All warehouses</option>{% for wh in warehouses %}<option value="{{ wh.pk }}" {% if selected_warehouse == wh.pk|stringformat:'s' %}selected{% endif %}>{{ wh }}{% if not wh.active %} (archived){% endif %}</option>{% endfor %}</select></div>
+{% if show_low %}<label class="label"><input class="checkbox" type="checkbox" name="low" value="1" {% if low_only %}checked{% endif %}> Only low stock</label>{% endif %}
+<button class="btn btn-outline" type="submit">Apply filters</button></div></form>

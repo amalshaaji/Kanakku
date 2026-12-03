@@ -73,6 +73,33 @@ class PlanSelection(models.Model):
     selected_at = models.DateTimeField(auto_now=True)
 
 
+class CheckoutOrder(models.Model):
+    """One-time payments; never confer recurring subscription entitlements."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    tenant = models.ForeignKey("tenants.Tenant", on_delete=models.PROTECT)
+    plan = models.ForeignKey(BillingPlan, on_delete=models.PROTECT)
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    mode = models.CharField(max_length=4, choices=Mode.choices)
+    amount = models.PositiveIntegerField(validators=[MinValueValidator(100)])
+    currency = models.CharField(max_length=3, default="INR")
+    provider_id = models.CharField(max_length=80, unique=True, null=True)
+    payment_id = models.CharField(max_length=80, unique=True, null=True)
+    signature_verified_at = models.DateTimeField(null=True)
+    paid_at = models.DateTimeField(null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(amount__gte=100), name="checkout_min_amount"
+            ),
+            models.CheckConstraint(
+                condition=Q(mode__in=["test", "live"]), name="checkout_mode_valid"
+            ),
+        ]
+
+
 class Subscription(models.Model):
     class Status(models.TextChoices):
         CREATING = "creating", "Checkout being prepared"

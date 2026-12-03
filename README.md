@@ -135,3 +135,15 @@ labels undelivered modules as planned. Billing and quota
 enforcement default off; provider creation and checkout require configuration. See [subscription setup](docs/phase-8-subscriptions.md) for
 provider configuration, plan publication, durable webhook processing, periodic
 reconciliation and the remaining paid-launch checks.
+
+### Current phase: expansion; payments deferred
+
+Payment integration is deferred to the final delivery phase by the product owner's
+2026-12-03 decision. Phase 8 remains incomplete. Phase 9 currently includes
+**Purchasing → Suppliers**, **Purchase orders**, and quantity **Inventory** locally.
+Warehouses, partial goods receipts, stock transfers, history and in-app reorder
+alerts are implemented. Opening balances, valuation, automatic invoice stock
+deductions and advanced reports remain separate work. Default login/business
+setup now reaches the workspace;
+`BILLING_ONBOARDING_ENABLED` defaults false. Enable billing onboarding only when
+resuming the payment phase. See [Phase 9 scope and sequence](docs/phase-9-expansion.md).
