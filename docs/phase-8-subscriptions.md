@@ -2,9 +2,11 @@
 
 Status: monthly subscription implementation deployed with billing default off;
 paid launch is not approved. Phase 6 external
-checks and the consenting Phase 7 cohort remain open. No subscription provider
-credentials, price, billing-cycle count, invoice limit or live plan were supplied
-during implementation. No plans are seeded by migrations and billing defaults off.
+checks and the consenting Phase 7 cohort remain open. The approved offer is
+₹299/month for 12 monthly billing cycles with unlimited invoices. A Test-mode
+catalogue draft is seeded by migration; it is visible but has no provider reference
+and cannot start checkout. No provider credentials or live Razorpay plan have
+been configured by this implementation.
 
 ## Implemented scope
 
@@ -62,16 +64,46 @@ credentials work, webhooks arrive, workers run or payments settle.
 Apply migrations, then use the trusted-operator `create_billing_plan` command.
 Required arguments are `--actor` (platform administrator UUID), `--code`, `--name`,
 `--amount-paise`, `--cycles` and `--razorpay-plan-id`. Optionally set
-`--invoice-limit`; omitting it means unlimited invoices. The command checks that
+`--invoice-limit`; omitting it means unlimited invoices. This import command is
+for plans already created in Razorpay. The command checks that
 the named administrator is active, verified, a superuser and enrolled in MFA;
 the operator host itself must already be trusted. This is not an interactive MFA
 challenge. Duplicate codes/provider plans are rejected. `--publish` additionally
 checks the provider plan. No business member can publish a plan through HTTP.
 
-Do not publish a price or cycle count until the product owner approves them.
-Prices, recurring mandate wording, tax treatment, support, cancellation/refund,
-trial, payment-retry and grace policies still need approval and provider testing.
+The product owner approved ₹299/month, 12 monthly cycles and no invoice cap.
+Recurring mandate wording, tax treatment, support, cancellation/refund, trial,
+payment-retry and grace policies still need approval and provider testing.
 There is no trial grant or configurable payment-failure grace period in this slice.
+
+## Create and publish the approved plan
+
+Migration `0004_approved_monthly_plan` creates catalogue code
+`monthly-299-inr-v1-test`: ₹299 (29,900 paise), 12 monthly cycles, unlimited
+invoices, visible in Test mode, unpublished and unbound. It does not contact
+Razorpay or charge anyone. The migration preserves any existing row with that
+code and does not overwrite operator changes.
+
+Platform superusers can open **Admin → Billing → Billing plans** after verified
+sign-in and recent MFA. Plan fields are read-only. Select exactly one plan, then:
+
+1. Choose **Create the selected monthly plan in Razorpay**. This requires matching
+   Test-mode credentials and webhook configuration. Creation records a durable
+   attempt before sending the request and validates returned amount, currency,
+   interval and internal plan binding. It leaves checkout unpublished.
+2. Choose **Verify and publish the selected Razorpay plan**. The provider plan is
+   fetched again before publication. Business members cannot use these controls.
+
+Trusted operators can instead run `provision_billing_plan --actor OPERATOR_UUID
+--code monthly-299-inr-v1-test`; add `--publish` only when ready for checkout.
+After a timeout, do not create a second plan. Find the corresponding plan in the
+merchant console and recover it with the same command plus
+`--provider-id PROVIDER_PLAN_ID`. Recovery validates the provider's `app_plan`
+note against the local plan ID and rechecks its price and interval.
+
+Normal retries reuse the bound provider plan. An uncertain attempt remains blocked
+until explicitly recovered. Test-mode provisioning never creates a Live plan;
+a separate approved Live plan version and real provider validation are still needed.
 
 ## Webhook and worker operation
 
@@ -107,7 +139,7 @@ workflow; they have no self-service action yet.
 
 | Check | Required evidence |
 | --- | --- |
-| Monthly commercial terms | Approved INR price, cycle count, invoice limit and recurring-payment wording |
+| Monthly commercial terms | ₹299/month, 12 cycles, unlimited invoices approved; recurring-payment wording still pending |
 | Provider sandbox | Real Razorpay Test-mode hosted checkout, authorisation, successful recurring charge and declined payment |
 | Webhook operation | Real signature verification, durable acceptance, retry, duplicate handling and observed worker processing |
 | Reconciliation | Observed scheduled runs; out-of-order delivery, stale state and missing webhook recovery |
@@ -150,3 +182,12 @@ plan was created; billing and enforcement remain off by default.
 
 Authenticated live smoke checks and real Razorpay Test-mode payment/webhook
 verification remain pending. See [release evidence](evidence/phase8-razorpay-release-2026-12-03.json).
+
+
+## Plan setup verification — 2026-12-03
+
+The approved Test catalogue draft and platform plan-provisioning controls passed
+288 backend tests and 92 subtests (one SDK check skipped). Nine focused provisioning
+tests cover visibility without checkout, operator permissions, duplicate attempts,
+ambiguous-response recovery, provider price checks and publication audit history.
+Real provider creation and publication remain pending credential configuration.

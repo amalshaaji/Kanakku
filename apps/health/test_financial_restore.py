@@ -79,6 +79,7 @@ class FinancialRestoreTests(FinancialFixtures, TransactionTestCase):
         PilotOnboarding.objects.create(
             tenant=self.tenant, reviewed_at=timezone.now(), reviewed_by=self.owner
         )
+        existing_plan_count = BillingPlan.objects.count()
         seed_billing_history(self.tenant)
         env = {**os.environ, "DATABASE_URL": source, "RESTORE_DATABASE_URL": target}
         with psycopg.connect(source, autocommit=True) as admin:
@@ -95,7 +96,7 @@ class FinancialRestoreTests(FinancialFixtures, TransactionTestCase):
                     "payments.Payment": 2,
                     "payments.PaymentReversal": 1,
                     "tenants.PilotOnboarding": 1,
-                    "billing.BillingPlan": 1,
+                    "billing.BillingPlan": existing_plan_count + 1,
                     "billing.Subscription": 1,
                     "billing.BillingEvent": 1,
                 }.items():

@@ -15,7 +15,10 @@ class BillingPlan(models.Model):
     name = models.CharField(max_length=100)
     mode = models.CharField(max_length=4, choices=Mode.choices, default=Mode.TEST)
     razorpay_plan_id = models.CharField(
-        max_length=80, validators=[RegexValidator(r"\Aplan_[A-Za-z0-9]{1,75}\Z")]
+        max_length=80,
+        null=True,
+        blank=True,
+        validators=[RegexValidator(r"\Aplan_[A-Za-z0-9]{1,75}\Z")],
     )
     amount_paise = models.PositiveIntegerField(validators=[MinValueValidator(1)])
     billing_cycles = models.PositiveSmallIntegerField(
@@ -23,6 +26,8 @@ class BillingPlan(models.Model):
     )
     monthly_invoice_limit = models.PositiveIntegerField(null=True, blank=True)
     published = models.BooleanField(default=False)
+    visible = models.BooleanField(default=False)
+    provisioning_started_at = models.DateTimeField(null=True, blank=True)
 
     @property
     def monthly_price(self):
@@ -32,6 +37,11 @@ class BillingPlan(models.Model):
 
     class Meta:
         constraints = [
+            models.CheckConstraint(
+                condition=Q(published=False)
+                | (Q(razorpay_plan_id__isnull=False) & ~Q(razorpay_plan_id="")),
+                name="billing_published_plan_has_provider",
+            ),
             models.UniqueConstraint(
                 fields=["mode", "razorpay_plan_id"], name="billing_plan_provider_unique"
             ),

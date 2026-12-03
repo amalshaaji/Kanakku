@@ -29,7 +29,8 @@
   <h3 class="card-title">{{ plan.name }}</h3><p class="text-2xl font-semibold">₹{{ plan.monthly_price|floatformat:2 }}<span class="text-sm font-normal"> / month</span></p>
   <p>{% if plan.monthly_invoice_limit != None %}{{ plan.monthly_invoice_limit }} invoices per calendar month{% else %}No monthly invoice limit{% endif %}.</p>
   <p>{{ plan.billing_cycles }} monthly billing cycles. Review and authorise the recurring payment on Razorpay.</p>
-  {% if can_subscribe and checkout_available %}
+  {% if not plan.published %}<p>Payments for this plan are not enabled yet.</p>
+  {% elif can_subscribe and checkout_available %}
     {% if not subscription or subscription.status == 'created' %}<form method="post" action="{% url 'billing:checkout' %}">{% csrf_token %}<input type="hidden" name="plan" value="{{ plan.code }}"><button class="btn btn-primary" type="submit">Continue to Razorpay<span class="sr-only"> for {{ plan.name }}</span></button></form>{% endif %}
   {% elif not can_subscribe %}<p>Only a business Owner can start checkout.</p>{% else %}<p>Checkout is not available yet.</p>{% endif %}
 </div></article>{% empty %}<div class="card border border-base-300 bg-base-100"><div class="card-body"><strong>Monthly plan coming soon.</strong><p>Pricing is being finalised. Your business owner will be able to review the plan here before subscribing.</p></div></div>{% endfor %}</div>

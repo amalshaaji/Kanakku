@@ -2,6 +2,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.db.models import Q
 from django.http import HttpResponse, HttpResponseBadRequest, HttpResponseRedirect
 from django.shortcuts import redirect, render
 from django.views.decorators.csrf import csrf_exempt
@@ -33,7 +34,7 @@ def overview(request):
         {
             "subscription": subscription,
             "plans": BillingPlan.objects.filter(
-                published=True, mode=settings.RAZORPAY_MODE
+                Q(visible=True) | Q(published=True), mode=settings.RAZORPAY_MODE
             ).order_by("amount_paise", "pk"),
             "checkout_available": configured(),
             "test_mode": settings.RAZORPAY_MODE == "test",
