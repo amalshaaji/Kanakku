@@ -236,3 +236,20 @@ Core purchasing and inventory source was committed and pushed as `4d327e7`.
 [Its CI run](https://github.com/amalshaaji/kanakkupro/actions/runs/47155440386) passed.
 The operational report slice follows that source; deployment verification will be
 recorded after its release checks finish.
+
+
+### Live release — 2026-12-04 (Asia/Kolkata)
+
+Operational report commit `c609546` passed
+[CI](https://github.com/amalshaaji/kanakkupro/actions/runs/47158842955) and is live in
+Render deploy `dep-dc8vgie7bikc739v3bpg`, including the earlier purchasing and
+inventory commit. Both health endpoints returned 200 with status `ok` on final
+checks; the first liveness request timed out and passed on recheck. Supplier,
+purchase-order, inventory, operations-report and CSV routes redirected anonymous
+requests to sign-in, and the purchase-order JavaScript asset returned 200.
+
+Runtime log inspection could not be completed because the Render connector
+returned `Transport closed`. The live deploy status is confirmed; migration
+completion and absence of runtime errors were not separately verified from logs.
+No production write workflow or provider payment was performed. Payment setup
+remains deferred. See [release evidence](evidence/phase9-expansion-release-2026-12-04.json).

@@ -1,0 +1,49 @@
+{
+  "verification_date_local": "2026-12-04",
+  "timezone": "Asia/Kolkata",
+  "source_commit": "c60954665af175213584e9a4d77606f314a7387a",
+  "deploy_id": "dep-dc8vgie7bikc739v3bpg",
+  "deploy_status": "live",
+  "service_url": "https://kanakkupro.onrender.com",
+  "ci": [
+    {
+      "commit": "4d327e7",
+      "url": "https://github.com/amalshaaji/kanakkupro/actions/runs/47155440386",
+      "status": "success"
+    },
+    {
+      "commit": "c60954665af175213584e9a4d77606f314a7387a",
+      "url": "https://github.com/amalshaaji/kanakkupro/actions/runs/47158842955",
+      "status": "success"
+    }
+  ],
+  "local_checks": {
+    "backend_passed": 383,
+    "backend_skipped": 1,
+    "subtests_passed": 115,
+    "browser_passed": 29,
+    "browser_skipped": 3,
+    "ruff": "passed",
+    "migration_consistency": "passed",
+    "django_checks": "passed",
+    "credential_exclusion": "passed"
+  },
+  "public_http_checks": {
+    "/health/live/": 200,
+    "/health/ready/": 200,
+    "/suppliers/": 302,
+    "/purchase-orders/": 302,
+    "/inventory/": 302,
+    "/reports/operations/": 302,
+    "/reports/exports/operations/stock-balances.csv": 302,
+    "/static/js/purchase-order-form.js": 200
+  },
+  "health_note": "The first liveness request timed out; subsequent liveness and readiness checks both returned 200 with status ok.",
+  "runtime_log_verification": {
+    "status": "unavailable",
+    "reason": "Render connector returned Transport closed on both release-log and error-log requests."
+  },
+  "deployment_observation": "Render list_deploys confirmed the source commit live. Startup migration success was not separately confirmed from logs.",
+  "payment_setup": "Deferred by product owner; no provider configuration was changed and no payment was attempted.",
+  "production_write_tests": "Not performed; functional write workflows were checked on synthetic local data and in CI."
+}
