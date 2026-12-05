@@ -10,6 +10,8 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from apps.customers.permissions import tenant_permission_required
 from apps.inventory.forms import (
+    AdjustmentForm,
+    AdjustmentReviewForm,
     ReceiptForm,
     ReceiptLineFormSet,
     ReorderForm,
@@ -19,6 +21,7 @@ from apps.inventory.forms import (
 )
 from apps.inventory.models import (
     GoodsReceipt,
+    StockAdjustment,
     StockBalance,
     StockMovement,
     StockTransfer,
@@ -26,6 +29,7 @@ from apps.inventory.models import (
 )
 from apps.inventory.selectors import receipt_lines
 from apps.inventory.services import (
+    adjust_stock,
     receive_goods,
     reverse_receipt,
     save_warehouse,
@@ -390,7 +394,12 @@ def reorder(request):
 @tenant_permission_required("inventory.view")
 def movement_list(request):
     rows = StockMovement.objects.filter(tenant=request.tenant).select_related(
-        "warehouse", "item", "receipt_line__receipt", "transfer"
+        "warehouse",
+        "item",
+        "receipt_line__receipt",
+        "transfer",
+        "adjustment",
+        "dispatch_line__dispatch",
     )
     rows, wh, search = filtered(request, rows, historical=True)
     return render(
@@ -403,4 +412,102 @@ def movement_list(request):
             selected_warehouse=wh,
             search=search,
         ),
+    )
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+@tenant_permission_required("inventory.manage")
+def adjustment_create(request, kind):
+    posting = request.method == "POST" and request.POST.get("stage") == "post"
+    form_class = AdjustmentReviewForm if posting else AdjustmentForm
+    form = form_class(
+        request.POST if request.method == "POST" else None, tenant=request.tenant
+    )
+    review = None
+    if request.method == "POST" and form.is_valid():
+        data = form.cleaned_data
+        if kind == "opening" and data["quantity"] == 0:
+            form.add_error("quantity", "Opening stock must be greater than zero.")
+        elif posting:
+            try:
+                obj = adjust_stock(
+                    tenant=request.tenant,
+                    actor=request.user,
+                    warehouse_id=data["warehouse"].pk,
+                    item_id=data["item"].pk,
+                    kind=kind,
+                    quantity=data["quantity"],
+                    reason=data["reason"],
+                    expected_revision=data["expected_revision"],
+                    expected_quantity=data["expected_quantity"],
+                    expected_unit=data["expected_unit"],
+                    key=data["key"],
+                    correlation_id=request.request_id,
+                )
+            except ValidationError as error:
+                form.add_error(None, " ".join(error.messages))
+            else:
+                messages.success(request, "Stock adjustment recorded.")
+                return redirect("inventory:adjustment_detail", adjustment_id=obj.pk)
+        else:
+            row = StockBalance.objects.filter(
+                tenant=request.tenant, warehouse=data["warehouse"], item=data["item"]
+            ).first()
+            before = row.quantity if row else 0
+            review = {
+                **data,
+                "before": before,
+                "difference": data["quantity"] - before,
+                "unit": data["item"].unit,
+            }
+            form = AdjustmentReviewForm(
+                initial={
+                    **data,
+                    "expected_revision": row.revision if row else 0,
+                    "expected_quantity": before,
+                    "expected_unit": data["item"].unit,
+                },
+                tenant=request.tenant,
+            )
+    heading = "Opening stock" if kind == "opening" else "Stocktake"
+    return render(
+        request,
+        "inventory/adjustment_form.html",
+        common(request, form=form, review=review, heading=heading, kind=kind),
+    )
+
+
+@login_required
+@require_GET
+@tenant_permission_required("inventory.view")
+def adjustment_list(request):
+    rows = StockAdjustment.objects.filter(tenant=request.tenant).select_related(
+        "warehouse", "item"
+    )
+    rows, wh, search = filtered(request, rows, historical=True)
+    return render(
+        request,
+        "inventory/adjustment_list.html",
+        common(
+            request,
+            page_obj=Paginator(rows, 25).get_page(request.GET.get("page")),
+            warehouses=Warehouse.objects.filter(tenant=request.tenant),
+            selected_warehouse=wh,
+            search=search,
+        ),
+    )
+
+
+@login_required
+@require_GET
+@tenant_permission_required("inventory.view")
+def adjustment_detail(request, adjustment_id):
+    obj = get_object_or_404(
+        StockAdjustment.objects.select_related("warehouse", "created_by"),
+        tenant=request.tenant,
+        pk=adjustment_id,
+    )
+    return render(
+        request, "inventory/adjustment_detail.html", common(request, adjustment=obj)
     )

@@ -130,3 +130,86 @@ class ReorderForm(RequestKeyForm):
             tenant=tenant, active=True
         )
         self.fields["item"].queryset = products(tenant)
+
+
+class AdjustmentForm(RequestKeyForm):
+    warehouse = forms.ModelChoiceField(queryset=Warehouse.objects.none())
+    item = forms.ModelChoiceField(queryset=CatalogItem.objects.none(), label="Product")
+    quantity = forms.DecimalField(
+        max_digits=18,
+        decimal_places=4,
+        min_value=0,
+        label="Counted quantity",
+        help_text=(
+            "Enter the total physically on hand in this warehouse, "
+            "in the product's unit."
+        ),
+    )
+    reason = forms.CharField(max_length=1000, widget=forms.Textarea)
+
+    def __init__(self, *args, tenant, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["warehouse"].queryset = Warehouse.objects.filter(
+            tenant=tenant, active=True
+        )
+        self.fields["item"].queryset = products(tenant)
+
+
+class AdjustmentReviewForm(AdjustmentForm):
+    expected_revision = forms.IntegerField(min_value=0, widget=forms.HiddenInput)
+    expected_unit = forms.CharField(max_length=40, widget=forms.HiddenInput)
+    expected_quantity = forms.DecimalField(
+        max_digits=18, decimal_places=4, min_value=0, widget=forms.HiddenInput
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.widget = forms.HiddenInput()
+
+
+class DispatchForm(RequestKeyForm):
+    warehouse = forms.ModelChoiceField(queryset=Warehouse.objects.none())
+    dispatched_on = forms.DateField(
+        widget=forms.DateInput(attrs={"type": "date"}), label="Dispatch date"
+    )
+    reference = forms.CharField(
+        max_length=100,
+        label="Dispatch reference",
+        help_text=(
+            "A shipment reference used once per invoice, including reversed dispatches."
+        ),
+    )
+    notes = forms.CharField(max_length=1000, required=False, widget=forms.Textarea)
+    goods_dispatched = forms.BooleanField(
+        label="The quantities entered have physically left this warehouse."
+    )
+
+    def __init__(self, *args, tenant, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["warehouse"].queryset = Warehouse.objects.filter(
+            tenant=tenant, active=True
+        )
+
+
+class DispatchLineForm(StyledForm):
+    invoice_line_id = forms.UUIDField(widget=forms.HiddenInput)
+    quantity = forms.DecimalField(
+        max_digits=14,
+        decimal_places=4,
+        min_value=Decimal("0"),
+        required=False,
+        label="Quantity to dispatch",
+        help_text="Leave blank or enter zero to skip this line.",
+    )
+
+
+DispatchLineFormSet = forms.formset_factory(
+    DispatchLineForm, extra=0, max_num=100, validate_max=True, absolute_max=100
+)
+
+
+class DispatchReversalForm(ReversalForm):
+    goods_returned = forms.BooleanField(
+        label="All goods on this dispatch are back in the original warehouse."
+    )

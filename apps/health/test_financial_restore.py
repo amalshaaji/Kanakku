@@ -22,7 +22,10 @@ from apps.billing.models import (
     Subscription,
 )
 from apps.catalog.models import CatalogItem
+from apps.inventory.dispatches import dispatch_goods, reverse_dispatch
+from apps.inventory.models import StockBalance
 from apps.inventory.services import (
+    adjust_stock,
     receive_goods,
     reverse_receipt,
     save_warehouse,
@@ -32,6 +35,8 @@ from apps.inventory.services import (
 from apps.payments.services import reverse_payment
 from apps.purchasing.models import Supplier
 from apps.purchasing.orders import save_order, transition_order
+from apps.sales.models import Invoice
+from apps.sales.services import issue_invoice, save_draft, today_for
 from apps.sales.test_workflow import FinancialFixtures
 from apps.tenants.models import PilotOnboarding
 
@@ -110,6 +115,79 @@ def seed_billing_history(tenant, actor):
         reorder_point="2",
         key=uuid.uuid4(),
     )
+    # Keep opening, decrease and no-change counts in both real restore drills.
+    extra = CatalogItem.objects.create(
+        tenant=tenant,
+        created_by=actor,
+        name="Opening restore item",
+        kind="product",
+        unit="pcs",
+        price="5",
+        hsn_sac="8471",
+        tax_treatment="taxable",
+        tax_rate="18",
+    )
+    for kind, quantity in (("opening", "5"), ("stocktake", "3"), ("stocktake", "3")):
+        row = StockBalance.objects.filter(warehouse=main, item=extra).first()
+        adjust_stock(
+            tenant=tenant,
+            actor=actor,
+            warehouse_id=main.pk,
+            item_id=extra.pk,
+            kind=kind,
+            quantity=quantity,
+            reason="Restore count evidence",
+            expected_revision=row.revision if row else 0,
+            expected_quantity=row.quantity if row else "0",
+            expected_unit=extra.unit,
+            key=uuid.uuid4(),
+        )
+    source = Invoice.objects.filter(
+        tenant=tenant, kind="invoice", state="issued"
+    ).first()
+    day = today_for(tenant)
+    sale = save_draft(
+        tenant=tenant,
+        actor=actor,
+        data={
+            "customer_id": source.customer_id,
+            "issue_date": day,
+            "due_date": day,
+            "buyer_state": source.buyer_state,
+            "place_of_supply": source.place_of_supply,
+            "supply_type": source.supply_type,
+            "delivery_address": source.delivery_address,
+            "supported_supply": True,
+        },
+        lines=[{"item_id": extra.pk, "quantity": "2", "unit_price": "5"}],
+        key=uuid.uuid4(),
+    )
+    issue_invoice(
+        tenant=tenant,
+        actor=actor,
+        invoice_id=sale.pk,
+        revision=sale.revision,
+        key=uuid.uuid4(),
+    )
+    shipment = dict(
+        tenant=tenant,
+        actor=actor,
+        invoice_id=sale.pk,
+        warehouse_id=main.pk,
+        dispatched_on=day,
+        goods_dispatched=True,
+        lines=[{"invoice_line_id": sale.lines.get().pk, "quantity": "1"}],
+    )
+    sent = dispatch_goods(**shipment, reference="RESTORE-DISPATCH-1", key=uuid.uuid4())
+    reverse_dispatch(
+        tenant=tenant,
+        actor=actor,
+        dispatch_id=sent.pk,
+        reason="Goods physically returned",
+        goods_returned=True,
+        key=uuid.uuid4(),
+    )
+    dispatch_goods(**shipment, reference="RESTORE-DISPATCH-2", key=uuid.uuid4())
     plan = BillingPlan.objects.create(
         code="restore-test",
         name="Synthetic restore plan",
@@ -192,8 +270,8 @@ class FinancialRestoreTests(FinancialFixtures, TransactionTestCase):
                 self.assertEqual(result["status"], "verified")
                 tables = result["manifest"]["tables"]
                 for label, count in {
-                    "sales.Invoice": 2,
-                    "sales.InvoiceLine": 2,
+                    "sales.Invoice": 3,
+                    "sales.InvoiceLine": 3,
                     "payments.Payment": 2,
                     "payments.PaymentReversal": 1,
                     "tenants.PilotOnboarding": 1,
@@ -205,11 +283,15 @@ class FinancialRestoreTests(FinancialFixtures, TransactionTestCase):
                     "purchasing.PurchaseOrderLine": 1,
                     "purchasing.PurchaseOrderSequence": 1,
                     "inventory.Warehouse": 2,
-                    "inventory.StockBalance": 2,
+                    "inventory.StockBalance": 3,
                     "inventory.GoodsReceipt": 2,
                     "inventory.GoodsReceiptLine": 2,
                     "inventory.StockTransfer": 3,
-                    "inventory.StockMovement": 9,
+                    "inventory.StockMovement": 14,
+                    "inventory.StockAdjustment": 3,
+                    "inventory.SalesDispatch": 2,
+                    "inventory.SalesDispatchLine": 2,
+                    "inventory.SalesDispatchReversal": 1,
                     "billing.CheckoutOrder": 1,
                     "billing.BillingEvent": 1,
                 }.items():
@@ -226,11 +308,11 @@ from apps.tenants.models import Tenant
 from apps.sales.models import Invoice
 from apps.sales.selectors import financial_summary, invoice_financials
 summary = financial_summary(Tenant.objects.get())
-invoice = Invoice.objects.get(kind='invoice')
+invoice = Invoice.objects.get(kind='invoice', lines__item__kind='service')
 balance = invoice_financials(invoice)
-assert summary['invoiced'] == Decimal('88.50')
+assert summary['invoiced'] == Decimal('100.30')
 assert summary['receipts'] == Decimal('68.00')
-assert summary['receivables'] == Decimal('20.50')
+assert summary['receivables'] == Decimal('32.30')
 assert balance['outstanding'] == Decimal('20.50')
 assert balance['status'] == 'Partially paid'
 from apps.purchasing.models import PurchaseOrder, PurchaseOrderSequence
@@ -240,11 +322,21 @@ assert order.total == Decimal('37.04')
 assert order.lines.get().total == order.total
 assert order.supplier_snapshot['name'] == 'Restore supplier'
 assert PurchaseOrderSequence.objects.get().next_number == 2
-from apps.inventory.models import StockBalance, StockMovement
+from apps.inventory.models import (
+    SalesDispatch, SalesDispatchLine, SalesDispatchReversal,
+    StockAdjustment, StockBalance, StockMovement,
+)
 from apps.inventory.selectors import stock_discrepancies
-assert StockBalance.objects.get(warehouse__code='MAIN').quantity == Decimal('2')
+main = StockBalance.objects.get(warehouse__code='MAIN', item__unit='box')
+assert main.quantity == Decimal('2')
 assert StockBalance.objects.get(warehouse__code='SHOP').quantity == Decimal('1')
-assert StockMovement.objects.count() == 9
+assert StockMovement.objects.count() == 14
+assert SalesDispatch.objects.count() == 2
+assert SalesDispatchLine.objects.count() == 2
+assert SalesDispatchReversal.objects.count() == 1
+assert StockAdjustment.objects.count() == 3
+opening = StockBalance.objects.get(item__name='Opening restore item')
+assert opening.quantity == Decimal('2') and opening.revision == 6
 assert stock_discrepancies(Tenant.objects.get()) == []
 from django.db import connection, transaction, DatabaseError
 try:
@@ -257,6 +349,22 @@ except DatabaseError:
     pass
 else:
     raise AssertionError('Restored stock history must remain immutable')
+try:
+    with transaction.atomic(), connection.cursor() as cursor:
+        cursor.execute('DELETE FROM inventory_stockadjustment WHERE id=%s',
+                       [StockAdjustment.objects.first().pk])
+except DatabaseError:
+    pass
+else:
+    raise AssertionError('Restored adjustments must remain immutable')
+try:
+    with transaction.atomic(), connection.cursor() as cursor:
+        cursor.execute('DELETE FROM inventory_salesdispatchline WHERE id=%s',
+                       [SalesDispatchLine.objects.first().pk])
+except DatabaseError:
+    pass
+else:
+    raise AssertionError('Restored dispatch lines must remain immutable')
 print(json.dumps({'financial_reconciliation': 'verified'}))
 """
                 output = run(

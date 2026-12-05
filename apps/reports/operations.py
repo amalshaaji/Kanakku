@@ -74,11 +74,26 @@ def operations_report(tenant, filters):
     )
     movements = (
         StockMovement.objects.filter(tenant=tenant)
-        .select_related("warehouse", "receipt_line__receipt", "transfer")
+        .select_related(
+            "warehouse",
+            "receipt_line__receipt",
+            "transfer",
+            "adjustment",
+            "dispatch_line__dispatch",
+        )
         .annotate(
             posted_at=Case(
                 When(kind="reversal", then=F("receipt_line__receipt__reversed_at")),
                 When(transfer__isnull=False, then=F("transfer__created_at")),
+                When(adjustment__isnull=False, then=F("adjustment__created_at")),
+                When(
+                    kind="dispatch_reverse",
+                    then=F("dispatch_line__dispatch__reversal__created_at"),
+                ),
+                When(
+                    dispatch_line__isnull=False,
+                    then=F("dispatch_line__dispatch__created_at"),
+                ),
                 default=F("receipt_line__receipt__created_at"),
                 output_field=DateTimeField(),
             )

@@ -38,6 +38,7 @@ class StockBalance(models.Model):
     item = models.ForeignKey("catalog.CatalogItem", on_delete=models.PROTECT)
     unit = models.CharField(max_length=40)
     quantity = models.DecimalField(max_digits=18, decimal_places=4, default=0)
+    revision = models.PositiveBigIntegerField(default=0)
     reorder_point = models.DecimalField(max_digits=18, decimal_places=4, default=0)
 
     class Meta:
@@ -192,12 +193,140 @@ class StockTransfer(models.Model):
         return f"TR-{str(self.pk)[:8]}"
 
 
+class StockAdjustment(ImmutableLedger):
+    class Kind(models.TextChoices):
+        OPENING = "opening", "Opening stock"
+        STOCKTAKE = "stocktake", "Stocktake"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    tenant = models.ForeignKey("tenants.Tenant", on_delete=models.PROTECT)
+    warehouse = models.ForeignKey(Warehouse, on_delete=models.PROTECT)
+    item = models.ForeignKey("catalog.CatalogItem", on_delete=models.PROTECT)
+    item_name = models.CharField(max_length=200)
+    unit = models.CharField(max_length=40)
+    kind = models.CharField(max_length=16, choices=Kind.choices)
+    quantity_before = models.DecimalField(max_digits=18, decimal_places=4)
+    quantity_after = models.DecimalField(max_digits=18, decimal_places=4)
+    reason = models.TextField(max_length=1000)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(
+                    quantity_before__gte=0,
+                    quantity_before__lte=MAX_STOCK,
+                    quantity_after__gte=0,
+                    quantity_after__lte=MAX_STOCK,
+                ),
+                name="stock_adjustment_quantities_valid",
+            ),
+            models.CheckConstraint(
+                condition=Q(kind="stocktake")
+                | Q(kind="opening", quantity_before=0, quantity_after__gt=0),
+                name="stock_adjustment_kind_valid",
+            ),
+            models.CheckConstraint(
+                condition=~Q(reason=""), name="stock_adjustment_reason_required"
+            ),
+            models.UniqueConstraint(
+                fields=["warehouse", "item"],
+                condition=Q(kind="opening"),
+                name="stock_opening_once",
+            ),
+        ]
+
+    @property
+    def difference(self):
+        return self.quantity_after - self.quantity_before
+
+    def __str__(self):
+        return f"ADJ-{str(self.pk)[:8]}"
+
+
+class SalesDispatch(ImmutableLedger):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    tenant = models.ForeignKey("tenants.Tenant", on_delete=models.PROTECT)
+    invoice = models.ForeignKey(
+        "sales.Invoice", on_delete=models.PROTECT, related_name="dispatches"
+    )
+    warehouse = models.ForeignKey(Warehouse, on_delete=models.PROTECT)
+    reference = models.CharField(max_length=100)
+    dispatched_on = models.DateField()
+    notes = models.TextField(max_length=1000, blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["tenant", "invoice", "reference"],
+                name="stock_dispatch_reference_unique",
+            ),
+        ]
+
+    def __str__(self):
+        return f"SD-{str(self.pk)[:8]}"
+
+
+class SalesDispatchLine(ImmutableLedger):
+    dispatch = models.ForeignKey(
+        SalesDispatch, on_delete=models.PROTECT, related_name="lines"
+    )
+    invoice_line = models.ForeignKey(
+        "sales.InvoiceLine", on_delete=models.PROTECT, related_name="dispatch_lines"
+    )
+    item_name = models.CharField(max_length=200)
+    unit = models.CharField(max_length=40)
+    quantity = models.DecimalField(max_digits=14, decimal_places=4)
+
+    class Meta:
+        ordering = ["id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["dispatch", "invoice_line"],
+                name="stock_dispatch_line_unique",
+            ),
+            models.CheckConstraint(
+                condition=Q(quantity__gt=0, quantity__lte="9999999999.9999"),
+                name="stock_dispatch_quantity_valid",
+            ),
+        ]
+
+
+class SalesDispatchReversal(ImmutableLedger):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    tenant = models.ForeignKey("tenants.Tenant", on_delete=models.PROTECT)
+    dispatch = models.OneToOneField(
+        SalesDispatch, on_delete=models.PROTECT, related_name="reversal"
+    )
+    reason = models.TextField(max_length=1000)
+    goods_returned = models.BooleanField()
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(goods_returned=True) & ~Q(reason=""),
+                name="stock_dispatch_return_confirmed",
+            ),
+        ]
+
+
 class StockMovement(ImmutableLedger):
     class Kind(models.TextChoices):
         RECEIPT = "receipt", "Goods receipt"
         REVERSAL = "reversal", "Receipt reversal"
         TRANSFER_OUT = "transfer_out", "Transfer out"
         TRANSFER_IN = "transfer_in", "Transfer in"
+        OPENING = "opening", "Opening stock"
+        STOCKTAKE = "stocktake", "Stocktake adjustment"
+        DISPATCH = "dispatch", "Sales dispatch"
+        DISPATCH_REVERSE = "dispatch_reverse", "Dispatch reversal"
 
     tenant = models.ForeignKey("tenants.Tenant", on_delete=models.PROTECT)
     warehouse = models.ForeignKey(Warehouse, on_delete=models.PROTECT)
@@ -212,6 +341,12 @@ class StockMovement(ImmutableLedger):
     transfer = models.ForeignKey(
         StockTransfer, on_delete=models.PROTECT, null=True, blank=True
     )
+    adjustment = models.OneToOneField(
+        StockAdjustment, on_delete=models.PROTECT, null=True, blank=True
+    )
+    dispatch_line = models.ForeignKey(
+        SalesDispatchLine, on_delete=models.PROTECT, null=True, blank=True
+    )
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -223,6 +358,10 @@ class StockMovement(ImmutableLedger):
             )
         ]
         constraints = [
+            models.UniqueConstraint(
+                fields=["dispatch_line", "kind"],
+                name="stock_movement_dispatch_unique",
+            ),
             models.UniqueConstraint(
                 fields=["receipt_line", "kind"], name="stock_movement_receipt_unique"
             ),
@@ -237,30 +376,56 @@ class StockMovement(ImmutableLedger):
                 name="stock_movement_qty_valid",
             ),
             models.CheckConstraint(
-                condition=(
+                condition=Q(dispatch_line__isnull=True)
+                & (
+                    (
+                        Q(adjustment__isnull=True)
+                        & (
+                            Q(
+                                kind="receipt",
+                                quantity__gt=0,
+                                receipt_line__isnull=False,
+                                transfer__isnull=True,
+                            )
+                            | Q(
+                                kind="reversal",
+                                quantity__lt=0,
+                                receipt_line__isnull=False,
+                                transfer__isnull=True,
+                            )
+                            | Q(
+                                kind="transfer_in",
+                                quantity__gt=0,
+                                receipt_line__isnull=True,
+                                transfer__isnull=False,
+                            )
+                            | Q(
+                                kind="transfer_out",
+                                quantity__lt=0,
+                                receipt_line__isnull=True,
+                                transfer__isnull=False,
+                            )
+                        )
+                    )
+                    | (
+                        Q(
+                            adjustment__isnull=False,
+                            receipt_line__isnull=True,
+                            transfer__isnull=True,
+                        )
+                        & (Q(kind="opening", quantity__gt=0) | Q(kind="stocktake"))
+                    )
+                )
+                | (
                     Q(
-                        kind="receipt",
-                        quantity__gt=0,
-                        receipt_line__isnull=False,
-                        transfer__isnull=True,
-                    )
-                    | Q(
-                        kind="reversal",
-                        quantity__lt=0,
-                        receipt_line__isnull=False,
-                        transfer__isnull=True,
-                    )
-                    | Q(
-                        kind="transfer_in",
-                        quantity__gt=0,
+                        dispatch_line__isnull=False,
                         receipt_line__isnull=True,
-                        transfer__isnull=False,
+                        transfer__isnull=True,
+                        adjustment__isnull=True,
                     )
-                    | Q(
-                        kind="transfer_out",
-                        quantity__lt=0,
-                        receipt_line__isnull=True,
-                        transfer__isnull=False,
+                    & (
+                        Q(kind="dispatch", quantity__lt=0)
+                        | Q(kind="dispatch_reverse", quantity__gt=0)
                     )
                 ),
                 name="stock_movement_source_valid",

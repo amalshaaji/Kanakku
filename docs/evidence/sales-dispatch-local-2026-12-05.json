@@ -1,0 +1,55 @@
+{
+  "verification_date_local": "2026-12-05",
+  "timezone": "Asia/Kolkata",
+  "status": "implemented_locally_not_deployed",
+  "approved_stock_trigger": "Goods physically dispatched against an issued ordinary invoice; partial deliveries supported.",
+  "migration": "inventory.0004_salesdispatch_salesdispatchline_and_more",
+  "backend": {
+    "passed": 425,
+    "skipped": 1,
+    "subtests_passed": 153,
+    "focused_dispatch_tests_passed": 25,
+    "focused_dispatch_subtests_passed": 23,
+    "skipped_reason": "Optional boto3 SDK check; installed by the backup workflow.",
+    "database": "Disposable localhost PostgreSQL 16.16",
+    "logical_restore": "passed with nonempty dispatch, reversal and movement records",
+    "encrypted_restore": "passed with nonempty dispatch, reversal and movement records"
+  },
+  "browser": {
+    "passed": 33,
+    "viewport_specific_skips": 3,
+    "final_dispatch_recheck_passed": 2,
+    "automated_accessibility": "passed",
+    "responsive_reflow": "passed",
+    "covered": [
+      "partial and full invoice dispatch",
+      "excess invoice quantity rejection",
+      "returned-goods reversal",
+      "stock and invoice progress",
+      "read-only viewer access and write denial",
+      "existing invoice/PDF, purchasing, stocktake, stock transfer, report and checkout-controller regressions"
+    ],
+    "visually_inspected": [
+      "dispatch-detail-desktop.png",
+      "dispatch-detail-mobile.png",
+      "invoice-dispatch-mobile.png",
+      "sales-dispatch-mobile.png"
+    ]
+  },
+  "checks": {
+    "ruff": "passed",
+    "django": "passed",
+    "migration_consistency": "passed",
+    "frontend_build": "passed",
+    "production_configuration": "passed with synthetic configuration",
+    "diff_whitespace": "passed"
+  },
+  "deployment": "Not committed, pushed or deployed; no production mutations or provider payments performed.",
+  "limits": [
+    "Credit/debit notes themselves cannot be dispatched.",
+    "Credit notes do not automatically return goods to stock.",
+    "A reversal returns an entire dispatch to its original active warehouse.",
+    "Valuation, partial customer returns and fulfillment reservations remain separate scope.",
+    "Payment activation remains deferred."
+  ]
+}

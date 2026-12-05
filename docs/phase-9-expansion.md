@@ -21,7 +21,8 @@ also disables Standard Checkout. No Live provider action is part of this phase.
 2. Purchasing: draft purchase orders linked to suppliers and catalogue items,
    review/issue/cancel transitions, immutable issued terms and totals.
 3. Inventory: warehouses, goods receipts, quantity movements, transfers,
-   reorder alerts and reconciliation. Opening balances and valuation remain extensions.
+   reorder alerts and reconciliation. Opening stock and stocktakes extend the
+   quantity ledger; valuation remains separate.
 4. Advanced reports: purchase and inventory reports backed by verified movement
    and purchasing data, with controlled exports.
 5. Final payment phase: return to Phase 8, complete Test-mode recurring plans,
@@ -168,9 +169,10 @@ included in restore manifests. Local restore drills check nonzero balances,
 transfers, reversals, reconciliation and the restored database's history trigger.
 
 This is a received-quantity ledger, not a complete perpetual-inventory or costing
-system. Balances start at zero. Opening balances, stocktakes, supplier returns,
-reservations, lots/serials, unit conversions, stock valuation and automatic stock
-outflows from sales invoices are not implemented. No accounts-payable posting,
+system. Balances start at zero until opening stock, a receipt or a stocktake is
+posted. Supplier returns, reservations, lots/serials, unit conversions and stock
+valuation are not implemented. Explicit sales dispatches now provide stock
+outflows against issued invoices, as described below. No accounts-payable posting,
 shipping arrangement, supplier communication or payment is performed by stock
 posting. These extensions and advanced reporting retain their own release gates.
 
@@ -253,3 +255,175 @@ returned `Transport closed`. The live deploy status is confirmed; migration
 completion and absence of runtime errors were not separately verified from logs.
 No production write workflow or provider payment was performed. Payment setup
 remains deferred. See [release evidence](evidence/phase9-expansion-release-2026-12-04.json).
+
+
+## Opening stock and stocktake adjustments — 2026-12-05
+
+Inventory now provides **Opening stock**, **Stocktake** and **Stock adjustments**.
+Owners, Admins and Managers may post; Staff and Viewers may read the retained
+records. All choices, reads and services are scoped to the active business, and
+write services revalidate membership under the business lock.
+
+Enter an active warehouse, an active product with a defined unit, its total
+physical quantity and a required reason. Review the current balance, counted
+quantity and signed change before confirming. The review does not write stock.
+Confirmation validates the reviewed balance, revision and product unit inside
+the posting transaction. Receipts, reversals, transfers and counts advance the revision, so
+an intervening movement rejects an old review even if stock returns to the same
+quantity. Start a new review and recheck the physical count in that case. Pause
+physical movements while counting; the application does not lock the warehouse
+while a person counts.
+
+Opening stock must be positive and is permitted once per product/warehouse before
+any movement or count history, including a previous zero-change stocktake. Setting
+a reorder point alone does not prevent opening stock. Stocktakes can increase or
+decrease stock, including counting down to zero. Quantities use exact decimals,
+up to four places and the existing stock limit of 99999999999999.9999. Negative
+counts and overflow are rejected. A matching count retains its document and audit
+event without adding a zero-quantity movement.
+
+Every posting retains the product name/unit, before/after quantities, reason,
+actor and timestamp. Adjustments and linked movements are append-only in model
+APIs and protected by PostgreSQL triggers. Correct a mistake with a new reviewed
+stocktake; original records cannot be edited or deleted. Request keys prevent
+repeat submissions and reject a different payload under an existing key. Balances,
+revisions, documents, movements, audit events and request keys commit atomically.
+
+History and existing operation reports/CSV exports include the new movement kinds.
+Their business dates derive from the adjustment's posting timestamp. Zero-change
+counts appear in adjustment history but have no movement to export. The operator
+`check_stock` command validates each count's linked movement as well as balances.
+Adjustment records and revisions are included in restore manifests and synthetic
+logical/encrypted restore drills.
+
+Apply `inventory.0003_stockadjustment_and_more` before serving this code. This is
+an additive migration with a replacement movement-source constraint and an
+append-only trigger for adjustment documents; existing balances/history are
+preserved. After posting adjustments, use a forward fix rather than reversing
+this migration or serving older code that cannot interpret adjustment movements.
+Existing balance revisions begin at zero. Backdating, valuation,
+accounting entries, supplier returns and automatic sales stock deductions remain
+outside this slice. Payment setup remains deferred.
+
+
+### Local verification
+
+400 backend tests and 130 subtests passed; one optional SDK check was skipped.
+The run included real logical and encrypted PostgreSQL restore drills with opening
+stock, downward counts and a no-change count. The 17 focused adjustment tests cover
+bounds, immutable documents, tenant/role isolation, duplicate commands, competing
+counts/openings, stale balance revisions, unit changes after review and dated CSV
+reporting. The full browser suite passed 31 cases with three viewport-specific
+skips; the two new stock journeys passed again on desktop/mobile after the final
+unit-change safeguard. Accessibility and reflow checks passed, and the review
+screens were visually inspected at both sizes. Ruff, Django checks, migration
+consistency, synthetic production checks, frontend build and diff checks passed.
+See [local evidence](evidence/stock-adjustments-local-2026-12-05.json).
+These changes have not been committed, pushed or deployed.
+
+### Existing live release recheck — 2026-12-05
+
+Read-only checks confirmed the existing `c609546` deployment remains live. Startup
+logs now confirm deployment checks, migration application, cache-table setup and
+pending-migration verification completed. No error-level log entries were returned
+in the queried window. Initial HTTP requests timed out; repeat requests returned
+200 for both health endpoints and sign-in, and 302 for anonymous Inventory access.
+Authenticated production workflows remain unchecked; signed-in write journeys
+were tested only with synthetic local data. This closes the previously unavailable
+migration/log evidence for the existing release, not deployment of stock adjustments.
+See [release recheck evidence](evidence/phase9-release-recheck-2026-12-05.json).
+
+
+## Invoice-linked sales dispatches — 2026-12-05
+
+The product owner chose physical dispatch as the point where a sale reduces
+warehouse stock. Open an issued ordinary invoice and choose **Dispatch goods**.
+Owner/Admin/Manager may post and reverse; all active members may read invoice
+progress, dispatch records and **Inventory → Sales dispatches**. Permissions and
+current business membership are rechecked inside each write transaction.
+
+Each dispatch selects one active warehouse, a physical dispatch date, a required
+shipment reference, optional notes and up to 100 invoice product lines. Confirm
+that the entered goods have physically left that warehouse. Dispatch dates range
+from the invoice date through the business's current date. Lines use exact
+quantities with at most four decimal places, bounded by 9999999999.9999.
+Services are excluded. Products must be active, have defined units and match the
+issued invoice's saved units. Existing issued invoices are supported when those
+catalog and unit checks pass; there is no historical stock backfill or unit
+conversion. Credit/debit notes themselves cannot be dispatched in this slice.
+
+For each original invoice line, the remaining quantity is the original quantity
+minus issued credit-note quantities against that line, minus quantities on
+unreversed dispatches. Draft credits are ignored. Separate subqueries avoid
+multiplying credit/dispatch totals. Dispatches across different warehouses share
+that invoice-line limit. A negative remainder after a later credit displays zero
+and prevents further dispatch. Financial credits do not imply a physical return.
+Additional goods described only on debit notes need a separately scoped workflow.
+
+Posting locks the business before related records, rechecks remaining invoice
+quantities and stock, and deducts all lines atomically. Repeated product lines
+share the same live balance; any shortage rolls back the entire document. Every
+posting advances stock revisions, invalidating older stocktake reviews. Duplicate
+request keys replay the original result; changed payloads fail. A shipment
+reference is normalized uppercase and reserved per invoice even after reversal.
+No shipment booking, external notification or payment is performed.
+
+Dispatch headers and lines preserve the invoice relation, product name at posting,
+unit, quantity, actor and timestamps. Names and selling prices may change later;
+posted history stays unchanged. Catalog type/unit changes are blocked after any
+issued sales document, purchase order or stock setup. An unissued non-credit
+document with changed catalog units must be edited and reviewed before issue.
+Catalog changes, issuance and stock posting serialize under the business lock.
+
+A reversal restores **every** quantity on one dispatch to its original warehouse.
+It requires a reason and explicit confirmation that all goods are physically back.
+The original warehouse must be active; restore an archived warehouse first.
+Archived products can be returned with their original units. Stock overflow rolls
+back the whole reversal. One immutable reversal document and matching positive
+movements retain the original posting; retries cannot restore stock twice. The
+invoice's remaining quantity reopens only to the extent allowed by its credits.
+Partial customer returns, exchanges, fulfillment reservations and automatic
+credit-note stock returns remain outside this slice.
+
+PostgreSQL triggers reject updates/deletes on dispatches, dispatch lines and
+reversals, and validate invoice/warehouse/line ownership and linked movement
+quantities. The service layer enforces current permission, dates, aggregate
+invoice limits and stock availability. This remains shared-schema tenant scoping
+with integrity defenses, not row-level security.
+
+Invoices show product-level invoiced/credited/dispatched/remaining quantities and
+recent dispatch links. The paginated dispatch directory supports reference,
+invoice/customer and warehouse filters. Movement history, operational reports and
+CSV exports include dispatch and reversal entries, using each document's posting
+time in the business timezone. Invoice dates and physical dispatch dates do not
+backdate movement-report postings. Financial totals and PDF snapshots are unchanged.
+`check_stock` verifies dispatch/reversal legs, and restore manifests include all
+three new document tables.
+
+Apply `inventory.0004_salesdispatch_salesdispatchline_and_more` after the opening-
+stock migration, before serving this code. It adds the dispatch tables/relation,
+replaces the movement-source constraint and installs append-only/scope triggers;
+it preserves existing balances and movements. Once dispatches have been posted,
+retain this schema and use forward fixes; older code cannot interpret the new
+movement kinds. Payment setup remains deferred. No production deployment or
+stock posting has been performed for this local implementation.
+
+
+### Sales dispatch verification
+
+425 backend tests and 153 subtests passed, with one optional SDK check skipped.
+All 25 dispatch-focused tests passed, covering partial quantities, exact bounds,
+credit-aware limits, shared-product stock, duplicate keys/references, current
+permissions, cross-business reads/writes, stale catalog units, database ownership
+and immutability guards, audit rollback, concurrent dispatches/reversals and
+business-day report/export boundaries. Real logical and encrypted restore drills
+preserved active and reversed dispatches, quantities and append-only protection.
+
+The full desktop/mobile browser suite passed 33 cases, with three viewport-specific
+skips. Both new dispatch journeys passed again after the final timezone-display
+correction. Automated accessibility, narrow reflow and existing invoice/PDF,
+purchasing, stocktake, transfer and report journeys passed. Dispatch detail,
+progress and history screens were visually inspected. Ruff, Django checks,
+migration consistency, synthetic production checks, frontend build and diff checks
+passed. See [sales dispatch evidence](evidence/sales-dispatch-local-2026-12-05.json).
+The opening-stock and dispatch updates remain local and await a release.

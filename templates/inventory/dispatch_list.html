@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Sales dispatches | KanakkuPro{% endblock %}
+{% block breadcrumbs %}{% include "partials/breadcrumbs.html" with current_page="Sales dispatches" %}{% endblock %}
+{% block content %}{% include "partials/page_heading.html" with heading="Sales dispatches" description="Recorded deliveries and their reversal history. Open an issued invoice to dispatch goods." %}{% include "inventory/nav.html" %}
+<form method="get" class="card border border-base-300 bg-base-100 mb-6"><div class="card-body flex flex-wrap gap-3">
+<div><label class="label" for="dispatch-search">Search dispatches</label><input class="input input-bordered w-full" id="dispatch-search" type="search" name="q" value="{{ search }}" placeholder="Invoice, customer or reference"></div>
+<div><label class="label" for="dispatch-warehouse">Warehouse</label><select class="select select-bordered w-full" id="dispatch-warehouse" name="warehouse"><option value="">All warehouses</option>{% for wh in warehouses %}<option value="{{ wh.pk }}" {% if selected_warehouse == wh.pk|stringformat:'s' %}selected{% endif %}>{{ wh }}</option>{% endfor %}</select></div>
+<button class="btn btn-outline" type="submit">Apply filters</button></div></form>
+<div class="overflow-x-auto rounded-box border border-base-300 bg-base-100" tabindex="0" role="region" aria-label="Sales dispatches table"><table class="table table-zebra min-w-[48rem]"><thead><tr><th scope="col">Dispatch</th><th scope="col">Reference</th><th scope="col">Invoice</th><th scope="col">Warehouse</th><th scope="col">Dispatch date</th><th scope="col">Status</th></tr></thead><tbody>
+{% for row in page_obj %}<tr><th scope="row"><a class="link" href="{% url 'inventory:dispatch_detail' row.pk %}">{{ row }}</a></th><td>{{ row.reference }}</td><td><a class="link" href="{% url 'sales:detail' row.invoice_id %}">{{ row.invoice }}</a></td><td>{{ row.warehouse.code }}</td><td>{{ row.dispatched_on }}</td><td>{% if row.reversal %}Reversed{% else %}Posted{% endif %}</td></tr>{% empty %}<tr><td colspan="6">No sales dispatches match these filters.</td></tr>{% endfor %}
+</tbody></table></div>{% include "inventory/pagination.html" %}{% endblock %}

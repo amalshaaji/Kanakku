@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }} | KanakkuPro{% endblock %}
+{% block breadcrumbs %}{% include "partials/breadcrumbs.html" with current_page=heading %}{% endblock %}
+{% block content %}
+{% if review %}{% include "partials/page_heading.html" with heading="Review stock adjustment" %}{% else %}{% include "partials/page_heading.html" with heading=heading %}{% endif %}
+{% include "inventory/nav.html" %}
+<p class="mb-4">{% if kind == 'opening' %}Record existing stock once, before any stock history for this product and warehouse.{% else %}Count the physical stock, then review the change to the current balance. Pause physical movements while counting. If stock changes after review, start a new review.{% endif %} Quantities update now; no stock value or accounting entry is recorded.</p>
+<form method="post" class="card border border-base-300 bg-base-100 max-w-3xl"><div class="card-body">
+{% csrf_token %}
+{% if form.errors %}<div class="alert alert-error" role="alert">{{ form.errors }}</div>{% endif %}
+{% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
+{% if review %}
+<dl class="space-y-3">
+<div><dt class="font-semibold">Operation</dt><dd>{{ heading }}</dd></div>
+<div><dt class="font-semibold">Warehouse</dt><dd>{{ review.warehouse }}</dd></div>
+<div><dt class="font-semibold">Product</dt><dd>{{ review.item.name }}</dd></div>
+<div><dt class="font-semibold">Current quantity</dt><dd>{{ review.before|floatformat:'-4' }} {{ review.unit }}</dd></div>
+<div><dt class="font-semibold">Counted quantity</dt><dd>{{ review.quantity|floatformat:'-4' }} {{ review.unit }}</dd></div>
+<div><dt class="font-semibold">Change to stock</dt><dd>{% if review.difference > 0 %}+{% endif %}{{ review.difference|floatformat:'-4' }} {{ review.unit }}</dd></div>
+<div><dt class="font-semibold">Reason</dt><dd class="break-words whitespace-pre-line">{{ review.reason }}</dd></div>
+</dl>
+{% if review.difference == 0 %}<p>No quantity change. Confirmation will retain a record of this count.</p>{% endif %}
+<p>Confirm only after checking the product, warehouse and count. The record cannot be edited or deleted; corrections require a new stocktake.</p>
+<input type="hidden" name="stage" value="post">
+<button class="btn btn-primary" type="submit">Confirm stock adjustment</button>
+{% elif not form.fields.expected_revision %}
+{% for field in form.visible_fields %}{% include "partials/form_field.html" with field=field %}{% endfor %}
+<button class="btn btn-primary" type="submit">Review stock adjustment</button>
+{% endif %}
+<div class="flex flex-wrap gap-3"><a class="btn btn-outline" href="{% if kind == 'opening' %}{% url 'inventory:opening' %}{% else %}{% url 'inventory:stocktake' %}{% endif %}">Start a new review</a><a class="btn btn-ghost" href="{% url 'inventory:stock' %}">Back to stock</a></div>
+</div></form>
+{% endblock %}

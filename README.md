@@ -142,8 +142,12 @@ Payment integration is deferred to the final delivery phase by the product owner
 2026-12-03 decision. Phase 8 remains incomplete. Phase 9 currently includes
 **Purchasing → Suppliers**, **Purchase orders**, and quantity **Inventory** locally.
 Warehouses, partial goods receipts, stock transfers, history and in-app reorder
-alerts are implemented. Opening balances, valuation, automatic invoice stock
-deductions remain separate work. **Insights → Purchase & inventory reports** adds
+alerts are implemented. Opening stock and reviewed stocktake adjustments are
+implemented locally, with permanent count records and stale-review protection.
+Sales dispatches now deduct stock when goods are sent from a warehouse, with
+partial deliveries and audited returned-goods reversals. Valuation remains
+separate work.
+**Insights → Purchase & inventory reports** adds
 current purchase/stock summaries, dated movement reports and controlled CSV
 exports. Profitability, valuation and custom dashboards remain future work. Default login/business
 setup now reaches the workspace;

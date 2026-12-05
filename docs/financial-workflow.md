@@ -17,6 +17,10 @@ Create a draft with an active tenant-owned customer, issue/due dates, buyer GSTI
 
 Draft edits replace their lines atomically and increment a revision. A stale form cannot overwrite a newer revision or issue a newer draft without review. Saving drafts, issuing documents, posting payments, and reversing payments all use UUID request keys, persisted request fingerprints, and result references. Reusing a key with different data is rejected.
 
+Before issue, catalog units must still match the reviewed draft; otherwise edit
+and review the draft again. Catalog unit/type edits and issuance use the business
+lock, and issued sales documents freeze future catalog type/unit changes.
+
 On issue, one sequence per workspace and Indian financial year (April–March) allocates `KP/YY-YY/000001`. Invoices and correction notes share this series. Numbers are assigned only inside the issuance transaction, with tenant/number uniqueness enforced by PostgreSQL. Dates cannot precede a later issued document in the same financial year. Series exhaustion at 999999 requires a separate numbering decision; the system never silently changes the approved format.
 
 Every financial writer locks the tenant before membership/document/sequence rows. This deliberately serializes financial writes within a workspace, including the first sequence allocation and duplicate-request lookup. Cross-workspace writes remain independent. Finer-grained locking can be considered after measuring production contention.
@@ -43,6 +47,18 @@ The authoritative balance is:
 `original invoice + issued debit notes − issued credit notes − unreversed payments`
 
 Payment status (Issued, Partially paid, Paid, Credited) and overdue are derived. Issued document state and stored totals do not change as payments are posted. Dashboard/report summaries use independent aggregate subqueries to avoid multiplying sums when an invoice has several lines, notes, and payments. They show all-time net invoiced value, net receipts, receivables, and overdue balances. Overdue means a positive balance after the due date in the tenant time zone.
+
+## Physical fulfillment
+
+Issued ordinary invoices now link to warehouse sales dispatches. Owners, Admins
+and Managers can post partial deliveries after confirming the goods physically
+left the selected warehouse. Stock is deducted on dispatch; invoice issuance and
+payments retain their financial behavior. Issued credits reduce the remaining
+quantity available to dispatch but do not themselves bring goods back into stock.
+A full dispatch reversal requires a reason and confirmation that all its goods
+are physically back in its original active warehouse. It restores stock and
+retains the dispatch, reversal and movement history without modifying financial
+documents. See [Phase 9](phase-9-expansion.md) for the supported scope and rollout.
 
 ## Authorization and storage
 

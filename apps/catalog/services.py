@@ -5,6 +5,7 @@ from apps.audit.services import record_event
 from apps.catalog.models import CatalogItem
 from apps.inventory.models import StockBalance
 from apps.purchasing.models import PurchaseOrderLine
+from apps.sales.models import InvoiceLine
 from apps.tenants.models import Tenant, TenantMembership
 from apps.tenants.permissions import membership_has_permission
 
@@ -50,10 +51,14 @@ def update_catalog_item(*, tenant, actor, item_id, values, correlation_id=""):
             or PurchaseOrderLine.objects.filter(
                 item=item, order__tenant=tenant, order__status="issued"
             ).exists()
+            or InvoiceLine.objects.filter(
+                tenant=tenant, item=item, invoice__state="issued"
+            ).exists()
         ):
             raise ValidationError(
                 "Product type and unit cannot change after an issued purchase "
-                "order or stock setup. Create a separate catalog item for a "
+                "order, issued sales document or stock setup. "
+                "Create a separate catalog item for a "
                 "different unit."
             )
         for field, value in editable.items():
@@ -101,11 +106,24 @@ def _editable_values(values):
 
 
 def _require_catalog_permission(*, tenant, actor):
-    membership = TenantMembership.objects.filter(
-        tenant=tenant,
-        user=actor,
-        status=TenantMembership.Status.ACTIVE,
-        tenant__status=Tenant.Status.ACTIVE,
-    ).first()
+    # Serialize type/unit edits with invoice issuance and stock posting.
+    tenant = (
+        Tenant.objects.select_for_update()
+        .filter(pk=tenant.pk, status=Tenant.Status.ACTIVE)
+        .first()
+    )
+    if tenant is None:
+        raise PermissionDenied
+    membership = (
+        TenantMembership.objects.select_for_update()
+        .filter(
+            tenant=tenant,
+            user=actor,
+            user__is_active=True,
+            status=TenantMembership.Status.ACTIVE,
+            tenant__status=Tenant.Status.ACTIVE,
+        )
+        .first()
+    )
     if not membership_has_permission(membership, "catalog.manage"):
         raise PermissionDenied

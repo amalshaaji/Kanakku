@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Dispatch goods | KanakkuPro{% endblock %}
+{% block breadcrumbs %}<nav class="breadcrumbs mb-6 text-sm" aria-label="Breadcrumb"><ol><li><a href="{% url 'sales:detail' invoice.pk %}">{{ invoice }}</a></li><li aria-current="page">Dispatch goods</li></ol></nav>{% endblock %}
+{% block content %}{% include "partials/page_heading.html" with heading="Dispatch goods" description=invoice %}{% include "inventory/nav.html" %}
+<p class="mb-4">Record products physically sent from one warehouse. Quantities must fit the remaining uncredited invoice quantities and stock on hand. Partial deliveries can use separate dispatches. Services are excluded.</p>
+<form method="post">{% csrf_token %}
+{% for hidden in form.hidden_fields %}{{ hidden }}{% if hidden.errors %}<div class="alert alert-error" role="alert">{{ hidden.errors }}</div>{% endif %}{% endfor %}
+{% if form.non_field_errors %}<div class="alert alert-error mb-4" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+<section class="card border border-base-300 bg-base-100 mb-6"><div class="card-body grid gap-4 sm:grid-cols-2">{% for field in form.visible_fields %}<div>{% include "partials/form_field.html" with field=field %}</div>{% endfor %}</div></section>
+{{ line_formset.management_form }}{% if line_formset.non_form_errors %}<div class="alert alert-error" role="alert">{{ line_formset.non_form_errors }}</div>{% endif %}
+{% for line in line_formset %}<fieldset class="card border border-base-300 bg-base-100 mb-4"><legend class="px-3 font-semibold">{{ line.invoice_line.description|default:"Invoice line" }}</legend><div class="card-body">
+{% if line.invoice_line %}<p>Invoiced: {{ line.invoice_line.quantity|floatformat:'-4' }} · Credited: {{ line.invoice_line.credited_quantity|floatformat:'-4' }} · Dispatched: {{ line.invoice_line.dispatched_quantity|floatformat:'-4' }} · Remaining: {{ line.invoice_line.remaining_quantity|floatformat:'-4' }} {{ line.invoice_line.unit }}</p>{% endif %}
+{{ line.invoice_line_id }}{% if line.invoice_line_id.errors %}<div class="alert alert-error" role="alert">{{ line.invoice_line_id.errors }}</div>{% endif %}
+{% include "partials/form_field.html" with field=line.quantity %}</div></fieldset>{% empty %}<p class="alert">No product quantities remain to dispatch.</p>{% endfor %}
+<div class="flex flex-wrap gap-3">{% if has_remaining %}<button class="btn btn-primary" type="submit">Post sales dispatch</button>{% endif %}<a class="btn btn-ghost" href="{% url 'sales:detail' invoice.pk %}">Back to invoice</a></div></form>{% endblock %}

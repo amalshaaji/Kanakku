@@ -1,6 +1,6 @@
 from django.urls import path
 
-from apps.inventory import views
+from apps.inventory import dispatch_views, views
 
 app_name = "inventory"
 urlpatterns = [
@@ -25,4 +25,33 @@ urlpatterns = [
     ),
     path("reorder/", views.reorder, name="reorder"),
     path("movements/", views.movement_list, name="movements"),
+    path("dispatches/", dispatch_views.dispatch_list, name="dispatches"),
+    path(
+        "invoices/<uuid:invoice_id>/dispatch/",
+        dispatch_views.dispatch_create,
+        name="dispatch_create",
+    ),
+    path(
+        "dispatches/<uuid:dispatch_id>/",
+        dispatch_views.dispatch_detail,
+        name="dispatch_detail",
+    ),
+    path(
+        "dispatches/<uuid:dispatch_id>/reverse/",
+        dispatch_views.dispatch_reverse,
+        name="dispatch_reverse",
+    ),
+    path("opening/new/", views.adjustment_create, {"kind": "opening"}, name="opening"),
+    path(
+        "stocktakes/new/",
+        views.adjustment_create,
+        {"kind": "stocktake"},
+        name="stocktake",
+    ),
+    path("adjustments/", views.adjustment_list, name="adjustments"),
+    path(
+        "adjustments/<uuid:adjustment_id>/",
+        views.adjustment_detail,
+        name="adjustment_detail",
+    ),
 ]

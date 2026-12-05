@@ -149,7 +149,13 @@ def export_spec(kind, report):
                 row.get_kind_display(),
                 row.quantity,
                 row.unit,
-                row.transfer_id or row.receipt_line.receipt_id,
+                row.transfer_id
+                or row.adjustment_id
+                or (
+                    row.dispatch_line.dispatch_id
+                    if row.dispatch_line_id
+                    else row.receipt_line.receipt_id
+                ),
             ),
         ),
     }

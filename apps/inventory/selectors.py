@@ -6,6 +6,8 @@ from django.db.models.functions import Coalesce
 
 from apps.inventory.models import (
     GoodsReceiptLine,
+    SalesDispatchLine,
+    StockAdjustment,
     StockBalance,
     StockMovement,
     StockTransfer,
@@ -56,6 +58,49 @@ def stock_discrepancies(tenant):
             errors.append(f"Balance {balance.pk} differs from movement history.")
     if totals:
         errors.append("Movement history has missing stock balances.")
+    for line in (
+        SalesDispatchLine.objects.filter(dispatch__tenant=tenant)
+        .select_related("dispatch__reversal", "invoice_line")
+        .prefetch_related("stockmovement_set")
+        .iterator(chunk_size=200)
+    ):
+        expected = {"dispatch": -line.quantity}
+        if hasattr(line.dispatch, "reversal"):
+            expected["dispatch_reverse"] = line.quantity
+        legs = list(line.stockmovement_set.all())
+        if len(legs) != len(expected) or any(
+            leg.kind not in expected
+            or leg.quantity != expected[leg.kind]
+            or leg.tenant_id != tenant.pk
+            or leg.warehouse_id != line.dispatch.warehouse_id
+            or leg.item_id != line.invoice_line.item_id
+            or leg.item_name != line.item_name
+            or leg.unit != line.unit
+            for leg in legs
+        ):
+            errors.append(f"Dispatch line {line.pk} has inconsistent movement history.")
+    for adjustment in (
+        StockAdjustment.objects.filter(tenant=tenant)
+        .prefetch_related("stockmovement")
+        .iterator(chunk_size=200)
+    ):
+        leg = getattr(adjustment, "stockmovement", None)
+        if (not adjustment.difference and leg is not None) or (
+            adjustment.difference
+            and (
+                leg is None
+                or leg.kind != adjustment.kind
+                or leg.quantity != adjustment.difference
+                or leg.tenant_id != tenant.pk
+                or leg.warehouse_id != adjustment.warehouse_id
+                or leg.item_id != adjustment.item_id
+                or leg.unit != adjustment.unit
+                or leg.item_name != adjustment.item_name
+            )
+        ):
+            errors.append(
+                f"Adjustment {adjustment.pk} has inconsistent movement history."
+            )
     for transfer in (
         StockTransfer.objects.filter(tenant=tenant)
         .prefetch_related("stockmovement_set")

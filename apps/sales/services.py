@@ -557,6 +557,14 @@ def issue_invoice(*, tenant, actor, invoice_id, revision, key, correlation_id=""
             raise ValidationError(
                 "Correction tax treatment must match the original document."
             )
+    if invoice.kind != "credit_note":
+        for line in invoice.lines.select_related("item"):
+            unit = line.item.unit or ("service" if line.item.kind == "service" else "")
+            if line.unit != unit:
+                raise ValidationError(
+                    "Catalog units changed since this draft was prepared. "
+                    "Edit and review the draft before issuing."
+                )
     sequence, _ = InvoiceSequence.objects.get_or_create(
         tenant=tenant, financial_year=financial_year
     )

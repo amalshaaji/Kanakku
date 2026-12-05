@@ -10,6 +10,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from apps.catalog.permissions import tenant_permission_required
+from apps.inventory.dispatches import invoice_dispatch_lines
 from apps.payments.forms import PaymentForm
 from apps.sales.forms import InvoiceForm, IssueForm, LineFormSet, SellerProfileForm
 from apps.sales.models import Invoice, SellerProfile
@@ -67,12 +68,27 @@ def invoice_detail(request, invoice_id):
         with_balances(tenant_documents(request)).prefetch_related("lines"),
         pk=invoice_id,
     )
+    stock_lines = (
+        invoice_dispatch_lines(invoice)
+        if invoice.state == "issued" and invoice.kind == "invoice"
+        else []
+    )
     return render(
         request,
         "sales/invoice_detail.html",
         {
             "invoice": invoice,
             "financials": invoice.financials,
+            "dispatch_lines": stock_lines,
+            "has_dispatch_remaining": any(
+                row.remaining_quantity > 0 for row in stock_lines
+            ),
+            "can_dispatch": membership_has_permission(
+                request.tenant_membership, "inventory.manage"
+            ),
+            "dispatches": invoice.dispatches.filter(
+                tenant=request.tenant
+            ).select_related("warehouse", "reversal")[:5],
             "issue_form": IssueForm(initial={"revision": invoice.revision}),
             "payment_form": PaymentForm(initial={"date": today_for(request.tenant)}),
             "payments": invoice.payments.filter(tenant=request.tenant).select_related(

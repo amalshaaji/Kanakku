@@ -16,6 +16,7 @@ from apps.inventory.models import (
     MAX_STOCK,
     GoodsReceipt,
     GoodsReceiptLine,
+    StockAdjustment,
     StockBalance,
     StockMovement,
     StockTransfer,
@@ -82,8 +83,8 @@ def item_for_stock(tenant, item_id, active=False):
     )
     if item.kind != "product" or not item.unit.strip() or (active and not item.active):
         raise ValidationError(
-            "Choose a product with a defined unit; archived products cannot be "
-            "received."
+            "Choose a product with a defined unit. Restore archived products "
+            "before new stock postings."
         )
     return item
 
@@ -107,7 +108,8 @@ def change(row, quantity):
     if result > Decimal(MAX_STOCK):
         raise ValidationError("The stock balance exceeds the supported limit.")
     row.quantity = result
-    row.save(update_fields=["quantity"])
+    row.revision += 1
+    row.save(update_fields=["quantity", "revision"])
 
 
 def movement(tenant, wh, item, quantity, kind, actor, **source):
@@ -410,3 +412,90 @@ def set_reorder_point(
     row.save(update_fields=["reorder_point"])
     event(row, actor, "stock.reorder_point_set", correlation_id)
     return finish(tenant, "stock.reorder", key, fingerprint, row)
+
+
+@transaction.atomic
+def adjust_stock(
+    *,
+    tenant,
+    actor,
+    warehouse_id,
+    item_id,
+    kind,
+    quantity,
+    reason,
+    expected_revision,
+    expected_quantity,
+    expected_unit,
+    key,
+    correlation_id="",
+):
+    tenant = permission(tenant, actor)
+    key, fingerprint, replay = command_replay(
+        tenant=tenant,
+        operation="stock.adjust",
+        key=key,
+        payload={
+            "warehouse": warehouse_id,
+            "item": item_id,
+            "kind": kind,
+            "quantity": quantity,
+            "reason": reason,
+            "revision": expected_revision,
+            "before": expected_quantity,
+            "unit": expected_unit,
+        },
+    )
+    if replay:
+        return get_object_or_404(StockAdjustment, tenant=tenant, pk=replay)
+    if kind not in StockAdjustment.Kind.values:
+        raise ValidationError("Choose opening stock or a stocktake.")
+    wh = warehouse(tenant, warehouse_id)
+    item = item_for_stock(tenant, item_id, active=True)
+    if expected_unit != item.unit:
+        raise ValidationError(
+            "The product's unit changed since review. "
+            "Start a new review before posting."
+        )
+    qty = exact_decimal(
+        quantity, maximum=Decimal(MAX_STOCK), positive=kind == "opening"
+    )
+    before = exact_decimal(expected_quantity, maximum=Decimal(MAX_STOCK))
+    reason = text(reason, "stock adjustment reason", 1000, True)
+    row = balance(tenant, wh, item)
+    if (
+        type(expected_revision) is not int
+        or expected_revision != row.revision
+        or before != row.quantity
+    ):
+        raise ValidationError(
+            "Stock changed since review. Start a new review before posting."
+        )
+    if kind == "opening" and (
+        row.quantity != 0
+        or StockMovement.objects.filter(tenant=tenant, warehouse=wh, item=item).exists()
+        or StockAdjustment.objects.filter(
+            tenant=tenant, warehouse=wh, item=item
+        ).exists()
+    ):
+        raise ValidationError(
+            "Opening stock is only available before any stock history for this "
+            "product and warehouse. Use a stocktake to correct existing stock."
+        )
+    obj = StockAdjustment.objects.create(
+        tenant=tenant,
+        warehouse=wh,
+        item=item,
+        item_name=item.name,
+        unit=item.unit,
+        kind=kind,
+        quantity_before=row.quantity,
+        quantity_after=qty,
+        reason=reason,
+        created_by=actor,
+    )
+    change(row, obj.difference)
+    if obj.difference:
+        movement(tenant, wh, item, obj.difference, kind, actor, adjustment=obj)
+    event(obj, actor, "stock." + kind, correlation_id)
+    return finish(tenant, "stock.adjust", key, fingerprint, obj)

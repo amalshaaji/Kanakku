@@ -1,0 +1,44 @@
+{
+  "verification_date_local": "2026-12-05",
+  "timezone": "Asia/Kolkata",
+  "status": "implemented_locally_not_deployed",
+  "migration": "inventory.0003_stockadjustment_and_more",
+  "backend": {
+    "passed": 400,
+    "skipped": 1,
+    "subtests_passed": 130,
+    "skip_reason": "Optional boto3 SDK check; SDK is installed by the backup workflow.",
+    "database": "Disposable localhost PostgreSQL 16.16",
+    "logical_restore": "passed",
+    "encrypted_restore": "passed"
+  },
+  "browser": {
+    "passed": 31,
+    "viewport_specific_skips": 3,
+    "final_stock_journey_recheck_passed": 2,
+    "checks": [
+      "desktop and mobile opening/count/review/history",
+      "stale review rejection after a second browser session posts",
+      "WCAG automated checks",
+      "320/390/640/1024/1440px reflow checks",
+      "existing invoice/PDF, purchasing, inventory, reports and checkout-controller regressions"
+    ],
+    "screenshots_visually_inspected": [
+      "stocktake-review-desktop.png",
+      "stocktake-review-mobile.png"
+    ]
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "django": "passed",
+    "migration_consistency": "passed",
+    "production_configuration": "passed with synthetic TLS configuration",
+    "frontend_build": "passed",
+    "git_diff_whitespace": "passed"
+  },
+  "limits": [
+    "No deployment or production stock mutation performed.",
+    "Automatic sales stock deductions and valuation remain outside this slice.",
+    "Payment activation remains deferred."
+  ]
+}

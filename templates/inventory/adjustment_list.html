@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Stock adjustments | KanakkuPro{% endblock %}
+{% block breadcrumbs %}{% include "partials/breadcrumbs.html" with current_page="Stock adjustments" %}{% endblock %}
+{% block content %}{% include "partials/page_heading.html" with heading="Stock adjustments" description="Opening stock and physical counts retain their original quantities and reasons." %}
+{% include "inventory/nav.html" %}{% include "inventory/filters.html" %}
+<div class="overflow-x-auto rounded-box border border-base-300 bg-base-100" tabindex="0" role="region" aria-label="Stock adjustments table"><table class="table table-zebra min-w-[48rem]"><thead><tr><th scope="col">Document</th><th scope="col">Recorded</th><th scope="col">Warehouse</th><th scope="col">Product</th><th scope="col">Operation</th><th scope="col">Before</th><th scope="col">Counted</th><th scope="col">Change</th><th scope="col">Unit</th></tr></thead><tbody>
+{% for row in page_obj %}<tr><th scope="row"><a class="link" href="{% url 'inventory:adjustment_detail' row.pk %}">{{ row }}</a></th><td>{{ row.created_at }}</td><td>{{ row.warehouse.code }}</td><td>{{ row.item_name }}</td><td>{{ row.get_kind_display }}</td><td>{{ row.quantity_before|floatformat:'-4' }}</td><td>{{ row.quantity_after|floatformat:'-4' }}</td><td>{{ row.difference|floatformat:'-4' }}</td><td>{{ row.unit }}</td></tr>{% empty %}<tr><td colspan="9">No stock adjustments match these filters.</td></tr>{% endfor %}
+</tbody></table></div>{% include "inventory/pagination.html" %}{% endblock %}

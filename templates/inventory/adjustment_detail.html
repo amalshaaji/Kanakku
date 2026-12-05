@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ adjustment }} | KanakkuPro{% endblock %}
+{% block breadcrumbs %}{% include "partials/breadcrumbs.html" with current_page="Stock adjustment" %}{% endblock %}
+{% block content %}
+{% include "partials/page_heading.html" with heading=adjustment description=adjustment.get_kind_display %}{% include "inventory/nav.html" %}
+<section class="card border border-base-300 bg-base-100 max-w-3xl"><div class="card-body"><dl class="space-y-3">
+<div><dt class="font-semibold">Product</dt><dd>{{ adjustment.item_name }}</dd></div>
+<div><dt class="font-semibold">Warehouse</dt><dd>{{ adjustment.warehouse }}</dd></div>
+<div><dt class="font-semibold">Quantity before</dt><dd>{{ adjustment.quantity_before|floatformat:'-4' }} {{ adjustment.unit }}</dd></div>
+<div><dt class="font-semibold">Counted quantity</dt><dd>{{ adjustment.quantity_after|floatformat:'-4' }} {{ adjustment.unit }}</dd></div>
+<div><dt class="font-semibold">Change to stock</dt><dd>{% if adjustment.difference > 0 %}+{% endif %}{{ adjustment.difference|floatformat:'-4' }} {{ adjustment.unit }}</dd></div>
+<div><dt class="font-semibold">Reason</dt><dd class="break-words whitespace-pre-line">{{ adjustment.reason }}</dd></div>
+<div><dt class="font-semibold">Recorded by</dt><dd>{{ adjustment.created_by }}</dd></div>
+<div><dt class="font-semibold">Recorded</dt><dd>{{ adjustment.created_at }}</dd></div>
+</dl><p>This record is permanent. {% if adjustment.difference == 0 %}The count matched the balance, so no stock movement was needed. {% endif %}To correct a mistake, record a new stocktake with the correct physical quantity.</p></div></section>
+{% endblock %}

@@ -1,0 +1,267 @@
+"""Physical dispatches are independent of invoicing and payment transactions."""
+
+import uuid
+from datetime import date
+from decimal import Decimal
+
+from django.core.exceptions import ValidationError
+from django.db import transaction
+from django.db.models import DecimalField, OuterRef, Subquery, Sum
+from django.db.models.functions import Coalesce
+from django.shortcuts import get_object_or_404
+
+from apps.inventory.models import (
+    SalesDispatch,
+    SalesDispatchLine,
+    SalesDispatchReversal,
+    StockMovement,
+)
+from apps.inventory.services import (
+    balance,
+    change,
+    event,
+    finish,
+    item_for_stock,
+    movement,
+    permission,
+    text,
+    warehouse,
+)
+from apps.sales.models import Invoice, InvoiceLine
+from apps.sales.services import command_replay, today_for
+from apps.sales.validation import exact_decimal
+
+
+def invoice_dispatch_lines(invoice):
+    # Separate scalar subqueries prevent credit/dispatch joins multiplying sums.
+    dispatched = (
+        SalesDispatchLine.objects.filter(
+            invoice_line_id=OuterRef("pk"),
+            dispatch__tenant=invoice.tenant,
+            dispatch__reversal__isnull=True,
+        )
+        .values("invoice_line_id")
+        .annotate(total=Sum("quantity"))
+        .values("total")
+    )
+    credited = (
+        InvoiceLine.objects.filter(
+            source_line_id=OuterRef("pk"),
+            tenant=invoice.tenant,
+            invoice__state="issued",
+            invoice__kind="credit_note",
+            invoice__parent=invoice,
+        )
+        .values("source_line_id")
+        .annotate(total=Sum("quantity"))
+        .values("total")
+    )
+    quantity = DecimalField(max_digits=18, decimal_places=4)
+    rows = list(
+        invoice.lines.filter(
+            tenant=invoice.tenant,
+            item__tenant=invoice.tenant,
+            item__kind="product",
+        )
+        .select_related("item")
+        .annotate(
+            dispatched_quantity=Coalesce(
+                Subquery(dispatched[:1]), Decimal(0), output_field=quantity
+            ),
+            credited_quantity=Coalesce(
+                Subquery(credited[:1]), Decimal(0), output_field=quantity
+            ),
+        )
+    )
+    for row in rows:
+        row.remaining_quantity = max(
+            Decimal(0), row.quantity - row.credited_quantity - row.dispatched_quantity
+        )
+    return rows
+
+
+@transaction.atomic
+def dispatch_goods(
+    *,
+    tenant,
+    actor,
+    invoice_id,
+    warehouse_id,
+    dispatched_on,
+    reference,
+    goods_dispatched,
+    lines,
+    key,
+    notes="",
+    correlation_id="",
+):
+    tenant = permission(tenant, actor)
+    key, fingerprint, replay = command_replay(
+        tenant=tenant,
+        operation="stock.dispatch",
+        key=key,
+        payload={
+            "invoice": invoice_id,
+            "warehouse": warehouse_id,
+            "date": dispatched_on,
+            "reference": reference,
+            "lines": lines,
+            "notes": notes,
+            "goods_dispatched": goods_dispatched,
+        },
+    )
+    if replay:
+        return get_object_or_404(SalesDispatch, tenant=tenant, pk=replay)
+    if goods_dispatched is not True:
+        raise ValidationError("Confirm that the entered goods have left the warehouse.")
+    invoice = get_object_or_404(
+        Invoice.objects.select_for_update(),
+        tenant=tenant,
+        pk=invoice_id,
+        state="issued",
+        kind="invoice",
+    )
+    wh = warehouse(tenant, warehouse_id)
+    try:
+        day = (
+            dispatched_on
+            if type(dispatched_on) is date
+            else date.fromisoformat(str(dispatched_on))
+        )
+    except (ValueError, TypeError) as error:
+        raise ValidationError("Enter a valid dispatch date.") from error
+    if day < invoice.issue_date or day > today_for(tenant):
+        raise ValidationError(
+            "Dispatch date must be on or after the invoice date "
+            "and no later than today."
+        )
+    ref = text(
+        text(reference, "dispatch reference", 100, True).upper(),
+        "dispatch reference",
+        100,
+        True,
+    )
+    if SalesDispatch.objects.filter(
+        tenant=tenant, invoice=invoice, reference=ref
+    ).exists():
+        raise ValidationError(
+            "This dispatch reference was already used for this invoice, "
+            "including reversed dispatches."
+        )
+    if not isinstance(lines, list) or not 1 <= len(lines) <= 100:
+        raise ValidationError("Dispatch between 1 and 100 invoice lines.")
+    available = {str(row.pk): row for row in invoice_dispatch_lines(invoice)}
+    prepared, seen = [], set()
+    for raw in lines:
+        if not isinstance(raw, dict):
+            raise ValidationError("Invalid dispatch line.")
+        try:
+            line_id = str(uuid.UUID(str(raw.get("invoice_line_id"))))
+        except (ValueError, TypeError, AttributeError) as error:
+            raise ValidationError("Choose a valid invoice line.") from error
+        line = available.get(line_id)
+        if line is None:
+            raise ValidationError(
+                "Choose a product line from this invoice; "
+                "services cannot be dispatched."
+            )
+        if line_id in seen:
+            raise ValidationError("Choose each invoice line only once.")
+        seen.add(line_id)
+        item = item_for_stock(tenant, line.item_id, active=True)
+        if item.unit != line.unit:
+            raise ValidationError(
+                "The product's unit differs from the issued invoice. "
+                "Stock cannot be converted automatically."
+            )
+        qty = exact_decimal(raw.get("quantity"), positive=True)
+        if qty > line.remaining_quantity:
+            raise ValidationError(
+                "Dispatch exceeds the remaining uncredited quantity "
+                f"for {line.description}."
+            )
+        prepared.append((line, item, qty))
+    obj = SalesDispatch.objects.create(
+        tenant=tenant,
+        invoice=invoice,
+        warehouse=wh,
+        reference=ref,
+        dispatched_on=day,
+        notes=text(notes, "dispatch notes"),
+        created_by=actor,
+    )
+    for line, item, qty in prepared:
+        # Re-read after each posting: several invoice lines can share a product.
+        change(balance(tenant, wh, item), -qty)
+        saved = SalesDispatchLine.objects.create(
+            dispatch=obj,
+            invoice_line=line,
+            item_name=item.name,
+            unit=line.unit,
+            quantity=qty,
+        )
+        movement(tenant, wh, item, -qty, "dispatch", actor, dispatch_line=saved)
+    event(obj, actor, "stock.dispatched", correlation_id)
+    return finish(tenant, "stock.dispatch", key, fingerprint, obj)
+
+
+@transaction.atomic
+def reverse_dispatch(
+    *,
+    tenant,
+    actor,
+    dispatch_id,
+    reason,
+    goods_returned,
+    key,
+    correlation_id="",
+):
+    tenant = permission(tenant, actor)
+    key, fingerprint, replay = command_replay(
+        tenant=tenant,
+        operation="stock.dispatch_reverse",
+        key=key,
+        payload={"dispatch": dispatch_id, "reason": reason, "returned": goods_returned},
+    )
+    if replay:
+        return get_object_or_404(SalesDispatch, tenant=tenant, pk=replay)
+    obj = get_object_or_404(
+        SalesDispatch.objects.select_for_update(), tenant=tenant, pk=dispatch_id
+    )
+    if SalesDispatchReversal.objects.filter(dispatch=obj, tenant=tenant).exists():
+        raise ValidationError("This dispatch has already been reversed.")
+    if goods_returned is not True:
+        raise ValidationError(
+            "Confirm that all goods are back in the original warehouse "
+            "before reversing."
+        )
+    reason = text(reason, "dispatch reversal reason", 1000, True)
+    wh = warehouse(tenant, obj.warehouse_id)
+    SalesDispatchReversal.objects.create(
+        tenant=tenant,
+        dispatch=obj,
+        reason=reason,
+        goods_returned=True,
+        created_by=actor,
+    )
+    for line in obj.lines.select_related("invoice_line"):
+        item = item_for_stock(tenant, line.invoice_line.item_id)
+        if item.unit != line.unit:
+            raise ValidationError(
+                "The product's unit differs from the dispatch history."
+            )
+        change(balance(tenant, wh, item), line.quantity)
+        # Keep the dispatch-time name even when the catalog has been renamed.
+        StockMovement.objects.create(
+            tenant=tenant,
+            warehouse=wh,
+            item=item,
+            item_name=line.item_name,
+            unit=line.unit,
+            kind="dispatch_reverse",
+            quantity=line.quantity,
+            dispatch_line=line,
+            created_by=actor,
+        )
+    event(obj, actor, "stock.dispatch_reversed", correlation_id)
+    return finish(tenant, "stock.dispatch_reverse", key, fingerprint, obj)

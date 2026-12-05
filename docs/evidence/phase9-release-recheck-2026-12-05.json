@@ -1,0 +1,36 @@
+{
+  "verification_date_local": "2026-12-05",
+  "timezone": "Asia/Kolkata",
+  "source_commit": "c60954665af175213584e9a4d77606f314a7387a",
+  "deploy_id": "dep-dc8vgie7bikc739v3bpg",
+  "deploy_status": "live",
+  "release_commands_confirmed_from_logs": [
+    {
+      "command": "check",
+      "completed_at_utc": "2026-12-05T08:56:36.503295406Z"
+    },
+    {
+      "command": "migrate --noinput",
+      "completed_at_utc": "2026-12-05T08:56:46.700609410Z"
+    },
+    {
+      "command": "createcachetable",
+      "completed_at_utc": "2026-12-05T08:56:50.792854817Z"
+    },
+    {
+      "command": "migrate --check",
+      "completed_at_utc": "2026-12-05T08:56:56.598473260Z"
+    }
+  ],
+  "error_log_query": "No error-level entries returned in queried window.",
+  "public_http_checks": {
+    "/health/live/": 200,
+    "/health/ready/": 200,
+    "/accounts/login/": 200,
+    "/inventory/": 302
+  },
+  "http_note": "Initial concurrent requests timed out; repeat requests returned the recorded statuses.",
+  "authenticated_production_smoke": "Not performed; signed-in flows checked with synthetic local data.",
+  "new_feature_deployment": "Opening stock and stocktakes remain local; no deploy triggered.",
+  "provider_or_production_write_actions": "None."
+}
