@@ -400,7 +400,9 @@ the existing evidence file still refer to manual run 10, not this later object.
 - Measure representative authenticated deployed latency/cold starts and finish
   manual accessibility review. The 2026-12-06 anonymous GET baseline is recorded
   in [latency evidence](evidence/aws-anonymous-latency-2026-12-06.json); it does
-  not close the signed-in or cold-start gate.
+  not close the signed-in or cold-start gate. A live 320 CSS-pixel keyboard review
+  found the public `Create account` navigation button clipped. The source now uses
+  `Sign up` below 640 px; release and live responsive recheck remain pending.
 - Approve support/incident ownership, nonfinancial retention/deletion, privacy/terms
   and the consenting 3–5-business pilot cohort.
 
