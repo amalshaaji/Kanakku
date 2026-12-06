@@ -1,44 +1,44 @@
 # AWS hosting migration for kanakku.online
 
-Status: preparation only; no AWS resource, DNS change or cutover has been made.
-Target account: `374222724251`; selected console region: Sydney (`ap-southeast-2`).
-The owner has stated a US$100 credit balance. Credit eligibility, expiry and
-remaining balance must be checked in AWS Billing before provisioning.
+Status: the AWS app is live and database-ready. Name.com apex and `www` A records
+point to the AWS static IP, Caddy has issued HTTPS certificates, and public route
+checks pass. Render's Web Service remains suspended by the owner.
+Target account: `470693845147`; region: Sydney (`ap-southeast-2`).
 
-Read-only AWS verification on 2026-12-06 confirmed the intended account, a Free
-plan, US$100 remaining credit and expiry on 2027-06-06. However, its plan status
-is `NOT_STARTED`: Lightsail returned `SubscriptionRequiredException`, and EC2
-and Route 53 returned `OptInRequired`. The owner subsequently confirmed that
-the Blank Canvas project shows **Active** in AWS Settings. This does not resolve
-the hosting API errors: service enrollment must be investigated before
-provisioning can proceed. `NOT_STARTED` alone does not prove that project setup
-is incomplete. No plan upgrade or advanced-feature activation was requested.
+The `kanakkupro` Lightsail instance runs Ubuntu 24.04 on bundle `small_3_2`
+(2 GB RAM, currently listed at US$12/month before tax and extras) and has static
+IPv4 `3.24.79.35`. CloudFormation stack `KanakkuProHost` has termination
+protection. The old `kanakkupro-prod` instance was deleted during the reset.
+The separate `OpenClaw-1` instance was preserved because it is unrelated to this
+application migration.
 
-AWS's [supported-services list](https://docs.aws.amazon.com/accounts/latest/reference/supported-services-sign-up-new.html)
-includes Lightsail, EC2 and Route 53 in the new experience's Free Tier. Sydney
-is also one of its supported assigned project Regions. Do not upgrade the plan
-or change advanced features merely to work around an unexplained subscription
-error. If a service console provides no remaining setup step, the account owner
-can request AWS Account support with this diagnostic text:
+AWS plan and credit status have not been checked for account `470693845147`.
+The earlier US$100 credit and service-enrollment notes referred to a different
+account and do not apply here.
 
-> Project Blank Canvas / account 374222724251 shows Active. CLI sign-in and STS
-> work. In ap-southeast-2, Lightsail GetInstances/GetBundles return
-> SubscriptionRequiredException (access key needs a subscription), and EC2
-> DescribeVpcs returns OptInRequired (not subscribed). Route 53 also returns
-> OptInRequired. Please check account service enrollment. No resources were
-> created by this migration attempt.
+Docker Engine and Compose are installed. The image from commit `ffc748d` was
+built on the host and passed PDF rendering plus non-root, read-only, liveness,
+and static-asset smoke checks. Compose and Caddy are running in
+`/etc/kanakkupro`; `/etc/kanakkupro/app.env` is root-owned mode 0600. Startup
+completed the release checks and migrations; `/health/ready/` returns 200 against
+Neon. The one-time runtime alert probe ID was cleared for migration, and billing
+and subscription-enforcement flags remain off.
 
-## Proposed initial host
+Name.com now has apex and `www` A records pointing to `3.24.79.35` with a
+300-second TTL. Nameservers were left unchanged. Public DNS resolves both names
+to the AWS host; Caddy issued certificates for both domains.
 
-A Linux Lightsail instance with public IPv4 and 2 GB RAM is currently listed at
-US$12/month, before tax, snapshots and other extras. This is a single-server
-deployment; it does not provide automatic failover. Confirm the current bundle
-and pricing in the target account. See [AWS bundles](https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-bundles.html).
+## Provisioned host
+
+The 2 GB Lightsail bundle is listed at US$12/month, before tax, snapshots and
+other extras. This is a single-server deployment; it does not provide automatic
+failover. See [AWS bundles](https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-bundles.html).
 
 Keep the existing Neon PostgreSQL database for this application-host migration.
 Check its region before choosing the final instance region: Sydney adds latency
 if the database is elsewhere. A database migration is a separate operation.
-Keep Render available throughout verification and DNS propagation.
+Render remains suspended; keep it that way until the AWS HTTPS and authenticated
+checks pass, then handle any rollback deliberately.
 
 ## Account access
 
@@ -55,26 +55,23 @@ can use `aws configure sso` instead. Do not put AWS keys in the app's `.env`, im
 source, chat or Compose file. See [AWS login documentation](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sign-in.html).
 
 The operator completed temporary CLI sign-in during preparation. Production
-database credentials, MFA encryption keys and email settings are not present in
-the local workspace; transfer the existing deployment's settings privately to
-the AWS host before starting the application.
+settings were transferred from the Render environment directly to the AWS host;
+the downloaded export is restricted to owner-only access. Do not place secret
+values in Git or the shared workspace.
 
 ## Verification status
 
-The existing release/production-configuration suite passed 17 tests and 22
-subtests. Ruff and diff whitespace checks passed. The Compose and CI YAML parsed,
-and build-context exclusions were checked for environment files, AWS credentials,
-Git metadata, private keys and backups. Docker is unavailable on the preparation
-machine, so an image build and container runtime check have not run locally.
-The new `container-build` CI job builds the image (including PDF verification)
-and checks non-root, read-only startup, liveness and collected assets. Its smoke
-server uses build-only settings without deployment secrets; it does not establish
-production readiness or database connectivity. Record its actual result before
-deploying an image. The corrected container job on commit `bcb0f70` passed in
-[CI](https://github.com/amalshaaji/kanakkupro/actions/runs/47655002948), including
-image/PDF build and non-root, read-only liveness/static-asset checks. The first
-smoke test used a host rejected by its build-only settings; it was corrected to
-use the allowed `localhost` host without widening production host permissions.
+The existing release/production-configuration suite previously passed 17 tests
+and 22 subtests. The Compose file parsed successfully on the host. Image
+`kanakkupro:ffc748d` was built from source commit `ffc748d`; Docker reported
+image digest `sha256:2785c3e62e5059cf5e79edd3437a32a74ba48712ced3a39ee9f71e32f7661da9`.
+The host smoke check verified PDF rendering, non-root startup, a read-only
+container filesystem, liveness and collected static assets. Both Compose
+services are running; the app's database-backed readiness probe returned HTTP
+200. Public checks on 2026-12-06 returned HTTP 200 for `/`, `/accounts/login/`,
+`/health/live/`, `/health/ready/` and a static CSS asset over verified HTTPS.
+`www.kanakku.online` returns HTTP 301 to the apex over verified HTTPS. An
+authenticated user journey has not been tested.
 
 ## Container and runtime configuration
 
@@ -122,17 +119,14 @@ setup and pending-migration verification before Gunicorn serves traffic.
 
 ## DNS and cutover
 
-Public DNS observed on 2026-12-06 uses Name.com nameservers; the apex A record
-was `91.195.240.94`. AWS hosting does not require changing nameservers to Route 53.
-Manage records at the authoritative provider, preserving MX, TXT and other
-existing records. After the AWS instance is ready, point the apex A record at
-its static IPv4 and set `www` to a CNAME for `kanakku.online`. Check for conflicting
-A/AAAA records and certificate-authority restrictions before certificate issuance.
+Public DNS uses Name.com nameservers; AWS hosting does not require changing
+nameservers to Route 53. The apex and `www` A records now point to the static
+IPv4 `3.24.79.35`, each with a 300-second TTL. Other records and nameservers
+were left unchanged.
 
-Caddy obtains HTTPS certificates once DNS and ports 80/443 reach it. Verify both
-domains, HTTP-to-HTTPS redirects, liveness/readiness, sign-in, CSRF-protected forms,
-tenant switching and invoice PDF generation. Test the backend privately through
-the server before DNS cutover; then verify public HTTPS through the domain.
+Caddy obtains HTTPS certificates once DNS and ports 80/443 reach it. Both domains
+now pass public HTTPS checks. Before onboarding, verify sign-in, CSRF-protected
+forms, tenant switching and invoice PDF generation with an authenticated user.
 
 Update availability probes and authorised billing callbacks to the new domain
 only after HTTPS works. Retain one billing maintenance schedule and preserve
