@@ -1,0 +1,11 @@
+{
+  "verification_date_local": "2026-12-06",
+  "timezone": "Asia/Kolkata",
+  "host_region": "ap-southeast-2",
+  "database_region_from_endpoint_hostname": "us-east-2",
+  "query": "SELECT 1",
+  "warm_samples_ms": [187.19, 187.24, 187.29, 187.42, 187.22],
+  "initial_command_ms": 1966.34,
+  "initial_command_includes": "Django startup and initial database connection",
+  "records_read_or_changed": false
+}

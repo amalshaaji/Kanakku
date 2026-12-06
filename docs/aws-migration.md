@@ -37,8 +37,11 @@ other extras. This is a single-server deployment; it does not provide automatic
 failover. See [AWS bundles](https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-bundles.html).
 
 Keep the existing Neon PostgreSQL database for this application-host migration.
-Check its region before choosing the final instance region: Sydney adds latency
-if the database is elsewhere. A database migration is a separate operation.
+Its endpoint identifies region `us-east-2`, while the Lightsail host is in
+`ap-southeast-2`. Five warm `SELECT 1` samples from the app averaged about 187 ms;
+the first command, including Django startup and database connection, took 1.97 s.
+This is not a signed-in workflow benchmark. A database migration is a separate
+operation and has not been performed. See [round-trip evidence](evidence/aws-db-roundtrip-2026-12-06.json).
 Render remains suspended; keep it that way until the AWS HTTPS and authenticated
 checks pass, then handle any rollback deliberately.
 
