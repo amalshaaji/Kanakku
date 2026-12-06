@@ -402,7 +402,10 @@ the existing evidence file still refer to manual run 10, not this later object.
   in [latency evidence](evidence/aws-anonymous-latency-2026-12-06.json); it does
   not close the signed-in or cold-start gate. A live 320 CSS-pixel keyboard review
   found the public `Create account` navigation button clipped. The source now uses
-  `Sign up` below 640 px; release and live responsive recheck remain pending.
+  `Sign up` below 640 px; commit `a017599` is deployed on AWS. The live page has
+  no horizontal overflow at 320, 640 or 1024 CSS px. See [mobile review evidence](evidence/aws-mobile-header-review-2026-12-06.json).
+  Screen-reader, zoom and
+  physical-device review remain open.
 - Approve support/incident ownership, nonfinancial retention/deletion, privacy/terms
   and the consenting 3–5-business pilot cohort.
 

@@ -1,0 +1,36 @@
+{
+  "checked_at": "2026-12-06T17:36:31Z",
+  "url": "https://kanakku.online/accounts/login/#main-content",
+  "deployment_commit": "a017599",
+  "deployment_image": "kanakkupro:a017599",
+  "ci_run": "https://github.com/amalshaaji/kanakkupro/actions/runs/47678983514",
+  "checks": [
+    {
+      "viewport_css_px": 320,
+      "document_client_width": 320,
+      "document_scroll_width": 320,
+      "body_scroll_width": 320,
+      "horizontal_overflow": false,
+      "mobile_sign_up_link_count": 2,
+      "desktop_create_account_link_count": 0
+    },
+    {
+      "viewport_css_px": 640,
+      "document_client_width": 640,
+      "document_scroll_width": 640,
+      "body_scroll_width": 640,
+      "horizontal_overflow": false
+    },
+    {
+      "viewport_css_px": 1024,
+      "document_client_width": 1024,
+      "document_scroll_width": 1024,
+      "body_scroll_width": 1024,
+      "horizontal_overflow": false
+    }
+  ],
+  "limitations": [
+    "This check verifies page width and responsive sign-up label only.",
+    "It does not close screen-reader, zoom, physical-device or full manual accessibility review."
+  ]
+}
