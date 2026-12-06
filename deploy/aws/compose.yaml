@@ -1,0 +1,55 @@
+services:
+  app:
+    image: ${KANAKKUPRO_IMAGE:?Set an immutable KanakkuPro image tag or digest}
+    env_file:
+      - /etc/kanakkupro/app.env
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.production
+      ALLOWED_HOSTS: kanakku.online,www.kanakku.online
+      CSRF_TRUSTED_ORIGINS: https://kanakku.online,https://www.kanakku.online
+      TRUST_X_FORWARDED_PROTO: "true"
+      PORT: "10000"
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=256m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; r=urllib.request.Request('http://127.0.0.1:10000/health/ready/', headers={'Host':'kanakku.online','X-Forwarded-Proto':'https'}); urllib.request.urlopen(r, timeout=5)"
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 180s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+volumes:
+  caddy_data:
+  caddy_config:

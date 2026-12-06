@@ -57,5 +57,5 @@ jobs:
           python-version: '3.12'
       - name: Check public readiness
         env:
-          SERVICE_URL: ${{ vars.SERVICE_URL || 'https://kanakkupro.onrender.com' }}
+          SERVICE_URL: ${{ vars.SERVICE_URL || 'https://kanakku.online' }}
         run: python scripts/check_service.py

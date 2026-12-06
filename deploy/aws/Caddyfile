@@ -1,0 +1,7 @@
+kanakku.online {
+    reverse_proxy app:10000
+}
+
+www.kanakku.online {
+    redir https://kanakku.online{uri} permanent
+}

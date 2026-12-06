@@ -1,0 +1,12 @@
+{
+  "name": "kanakkupro-infrastructure",
+  "private": true,
+  "scripts": {
+    "synth": "cdk synth --strict",
+    "diff": "cdk diff",
+    "deploy": "cdk deploy"
+  },
+  "devDependencies": {
+    "aws-cdk": "2.1100.0"
+  }
+}
