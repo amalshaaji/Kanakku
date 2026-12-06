@@ -1,0 +1,30 @@
+{
+  "verified_at": "2026-12-06T18:01:59Z",
+  "commit": "5a8ceb63a89c1278231c9a96802ac9a90bb1efea",
+  "ci_run": "https://github.com/amalshaaji/kanakkupro/actions/runs/47681159000",
+  "ci_jobs": {
+    "checks": "success",
+    "container-build": "success",
+    "native-build": "success",
+    "pilot-review": "success"
+  },
+  "aws": {
+    "instance": "kanakkupro",
+    "region": "ap-southeast-2",
+    "image": "kanakkupro:5a8ceb6",
+    "image_id": "sha256:5f2db23ca8937019d2e1e14d0ec4d907dc6b460f5b81123f85e94ba716e28c57",
+    "container": "kanakkupro-app-1",
+    "container_state": "running",
+    "container_health": "healthy"
+  },
+  "public_checks": {
+    "url": "https://kanakku.online/health/ready/",
+    "result": {
+      "status": "ok"
+    },
+    "report_route": "https://kanakku.online/reports/operations/",
+    "anonymous_report_route_result": "302 to /accounts/login/?next=/reports/operations/"
+  },
+  "database_migration_required": false,
+  "authenticated_production_inventory_accessed": false
+}

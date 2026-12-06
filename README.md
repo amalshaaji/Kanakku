@@ -174,7 +174,7 @@ partial deliveries and audited returned-goods reversals. Valuation remains
 separate work.
 **Insights → Purchase & inventory reports** adds
 current purchase/stock summaries, FIFO-based stock-age buckets, dated movement
-reports and controlled CSV exports. Stock aging is implemented locally; valuation,
+reports and controlled CSV exports. Stock aging is deployed on AWS; valuation,
 profitability and custom dashboards remain future work. Default login/business
 setup now reaches the workspace;
 `BILLING_ONBOARDING_ENABLED` defaults false. Enable billing onboarding only when

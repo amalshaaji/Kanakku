@@ -34,9 +34,9 @@ also disables Standard Checkout. No Live provider action is part of this phase.
    end-to-end provider checks and the reviewed transition to Live payments.
 
 Supplier contacts, purchase orders and quantity inventory are implemented locally.
-Purchase/inventory operational reports are also implemented. Stock aging is now
-implemented locally and awaits CI/release checks. Custom dashboards, profitability,
-valuation and the remaining inventory extensions retain their own release gates.
+Purchase/inventory operational reports are also implemented. Stock aging is
+deployed to AWS in `5a8ceb6`; custom dashboards, profitability, valuation and the
+remaining inventory extensions retain their own release gates.
 Manufacturing and complex approval workflows still require separate scoping.
 
 ## Supplier directory
@@ -227,7 +227,7 @@ to the current business. Foreign warehouses or invalid dates return validation
 errors, without falling back to unfiltered data. Each main table is paginated at
 25 rows; pagination preserves filter and other page parameters.
 
-### Stock aging — local implementation
+### Stock aging — AWS release, 2026-12-06
 
 The current stock-age table replays the tenant's immutable movement ledger using
 FIFO quantity layers. Receipt layers begin on the entered physical `received_on`
@@ -243,8 +243,12 @@ shown as `Needs reconciliation` rather than presenting misleading age buckets.
 The report is a current snapshot; date filters do not reconstruct historical
 balances. It reports quantity age only and does not calculate cost, valuation,
 profitability, accounting entries or tax values. The slice uses the existing
-immutable ledger and requires no schema migration. It remains local pending CI
-and deployment; no production inventory was read or changed for this feature.
+immutable ledger and requires no schema migration. Commit `5a8ceb6` passed all
+four [CI jobs](https://github.com/amalshaaji/kanakkupro/actions/runs/47681159000)
+and is running in AWS image `kanakkupro:5a8ceb6`. The container is healthy;
+public readiness returned `status: ok`, and the report route redirected an
+anonymous request to sign-in. No authenticated production inventory was read or
+changed. See [AWS stock-aging release evidence](evidence/aws-stock-aging-release-2026-12-06.json).
 
 The reporting slice requires no schema migration. Local backend verification:
 383 tests passed, one SDK test skipped and 115 subtests passed. Eight focused
