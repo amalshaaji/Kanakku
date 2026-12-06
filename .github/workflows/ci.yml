@@ -99,6 +99,31 @@ jobs:
           curl --fail --silent http://localhost:10000/health/live/
           curl --fail --silent http://localhost:10000/static/css/app.css > /dev/null
 
+  container-build:
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build production container and verify PDF runtime
+        run: docker build -t kanakkupro:ci .
+      - name: Verify non-root container startup and collected assets
+        run: |
+          test "$(docker inspect --format '{{.Config.User}}' kanakkupro:ci)" = app
+          docker run --detach --rm --name kanakkupro-ci \
+            --read-only --tmpfs /tmp:rw,noexec,nosuid,size=256m \
+            --cap-drop ALL --security-opt no-new-privileges:true \
+            --publish 127.0.0.1:10000:10000 \
+            --env DJANGO_SETTINGS_MODULE=config.settings.build \
+            kanakkupro:ci python -m gunicorn config.wsgi:application --config gunicorn.conf.py
+          trap 'docker stop kanakkupro-ci' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:10000/health/live/; then break; fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:10000/health/live/
+          curl --fail --silent http://127.0.0.1:10000/static/css/app.css > /dev/null
+
   pilot-review:
     needs: checks
     runs-on: ubuntu-24.04
