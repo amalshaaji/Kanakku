@@ -3,10 +3,13 @@
 ## Current sequence
 
 On 2026-12-03, the product owner deferred payment integration to the final phase
-and requested that feature development move forward. Phase 9 is now the active
-feature workstream. Phase 8 remains deferred and incomplete; its implementation,
-verification notes and unfinished provider setup are retained. This changes the
-work sequence, not the original PRD phase numbering or production release gates.
+and requested that feature development move forward. Phase 9 expansion became
+the active feature workstream; supplier, purchasing, inventory, dispatch and
+operational-report slices were subsequently implemented. On 2026-12-06, Live
+billing preparation resumed after the expansion release. Phase 8 remains
+incomplete pending provider configuration and release gates; Phase 9 advanced
+reports and valuation also retain unimplemented scope. This records execution
+order without changing the original PRD phase numbering or release gates.
 
 Billing onboarding defaults off (`BILLING_ONBOARDING_ENABLED=false`): default
 login and new-business setup reach the dashboard. Explicit safe login destinations
