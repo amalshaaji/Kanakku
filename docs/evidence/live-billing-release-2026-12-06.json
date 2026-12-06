@@ -1,0 +1,36 @@
+{
+  "verification_date_local": "2026-12-06",
+  "timezone": "Asia/Kolkata",
+  "status": "deployed_and_ci_verified_activation_incomplete",
+  "commit": "6b0f2ec737008312254a743c196953b6b24622b1",
+  "ci": {
+    "url": "https://github.com/amalshaaji/kanakkupro/actions/runs/47634483617",
+    "conclusion": "success",
+    "jobs": {"checks": "success", "native-build": "success", "pilot-review": "success"}
+  },
+  "render": {
+    "deploy_id": "dep-dcaisat3rvls73a1499g",
+    "status": "live",
+    "release_commands": "check, migrate, createcachetable, pending-migration check completed",
+    "error_log_window_start_utc": "2026-12-06T09:43:26Z",
+    "error_log_entries_returned": 0
+  },
+  "public_probes": {
+    "initial_attempt": "Read timeout; retry succeeded",
+    "/health/live/": 200,
+    "/health/ready/": 200,
+    "/accounts/login/": 200,
+    "/billing/choose/": "302 to sign-in",
+    "/billing/cancel/": "302 to sign-in"
+  },
+  "remaining": [
+    "Rotate the API secret shared in chat and configure credentials privately.",
+    "Configure and verify the matching Live subscription webhook.",
+    "Provision, verify and publish the approved Live plans.",
+    "Configure and observe Live maintenance and alert delivery.",
+    "Run check_live_billing before opening customer checkout.",
+    "Real customer authorization, delivery and settlement remain unverified."
+  ],
+  "provider_writes_during_this_verification": false,
+  "production_writes_during_this_verification": false
+}

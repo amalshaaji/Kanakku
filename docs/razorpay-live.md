@@ -112,6 +112,26 @@ Ruff, migration consistency, Django and synthetic production configuration check
 frontend build, documentation links and diff whitespace passed. The additive
 migration applied successfully to the disposable review database. Preflight there
 correctly returned nonzero for missing configuration, unpublished Live plans and
-absent Live maintenance. New changes remain local pending release; Live merchant
-credentials, provider publication, webhook delivery and settlement remain unverified.
+absent Live maintenance. These changes were subsequently released as recorded
+below; provider publication, webhook delivery and settlement remain unverified.
 See [local verification evidence](evidence/live-billing-local-2026-12-06.json).
+
+## Release verification — 2026-12-06
+
+Commit `6b0f2ec737008312254a743c196953b6b24622b1` passed
+[all CI jobs](https://github.com/amalshaaji/kanakkupro/actions/runs/47634483617):
+backend checks, native build and desktop/mobile pilot review. Render configuration
+deploy `dep-dcaisat3rvls73a1499g` is live with that commit. Release logs confirm
+checks, migration application, cache-table setup and pending-migration verification
+completed; the queried error-log window returned no entries.
+
+The initial public requests timed out. On retry, liveness, readiness and sign-in
+returned HTTP 200; plan selection and cancellation redirected anonymous users to
+sign-in. These requests verify public availability and authentication redirects,
+not authenticated checkout or provider delivery.
+
+Payment activation remains incomplete. Rotate the secret previously shared in
+chat, configure the matching Live webhook privately, publish and verify the Live
+plans, then configure and observe Live maintenance before running
+`check_live_billing`. This release verification made no provider writes, mandates
+or charges. See [release evidence](evidence/live-billing-release-2026-12-06.json).
