@@ -1,11 +1,34 @@
 {
-  "verification_timestamp_utc": "2026-12-06T16:22:51Z",
+  "verification_timestamp_utc": "2026-12-06T16:59:30Z",
   "timezone": "Asia/Kolkata",
   "host": "AWS Lightsail production host",
   "command": "python manage.py check_email_transport",
   "result": {
-    "smtp": "authentication_rejected",
+    "smtp": "authenticated",
     "email_sent": false,
-    "delivery_verified": false
+    "delivery_verified": false,
+    "aws_source_ip_authorized_in_brevo": "3.24.79.35/32"
+  },
+  "observations": [
+    {
+      "verification_timestamp_utc": "2026-12-06T16:22:51Z",
+      "smtp": "authentication_rejected",
+      "email_sent": false
+    },
+    {
+      "verification_timestamp_utc": "2026-12-06T16:59:30Z",
+      "smtp": "authenticated",
+      "email_sent": false
+    }
+  ],
+  "mail_domain_setup": {
+    "domain": "mail.kanakku.online",
+    "status": "authenticated_and_branded",
+    "branded_subdomain": "em.mail.kanakku.online",
+    "dns_records_required": 7,
+    "dns_records_verified_by_brevo": 7,
+    "sender_address_changed": false,
+    "email_sent": false,
+    "verification_timestamp_utc": "2026-12-06T16:59:30Z"
   }
 }

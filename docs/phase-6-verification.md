@@ -355,6 +355,17 @@ account settings and Gmail's classification cause have not been verified.
 An operator-controlled sender domain is needed for the next authentication
 review; no domain purchase, DNS change or sender change was performed.
 
+### AWS SMTP and owned sender domain — 2026-12-06
+
+After authorizing the AWS host IP `3.24.79.35/32` in Brevo, the production
+`check_email_transport` probe authenticated successfully. The probe sent no email.
+Brevo had no authenticated sending domains and flagged the existing freemail sender
+as not recommended. The dedicated subdomain `mail.kanakku.online` is now authenticated
+and branded with `em.mail.kanakku.online`; all seven Brevo TXT/CNAME records were
+verified. The existing apex and `www` A records were left unchanged. No sender
+address was changed and no message was sent. Inbox placement and application sender
+verification remain open. See [AWS SMTP evidence](evidence/aws-smtp-transport-2026-12-06.json).
+
 The operator asked to move on from MFA setup, so live enrollment/recovery stays
 pending. A fresh reset delivery test must use an explicitly approved recipient;
 the signed-in application account differs from the earlier runtime-alert address.
