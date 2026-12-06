@@ -116,13 +116,13 @@ jobs:
             --publish 127.0.0.1:10000:10000 \
             --env DJANGO_SETTINGS_MODULE=config.settings.build \
             kanakkupro:ci python -m gunicorn config.wsgi:application --config gunicorn.conf.py
-          trap 'docker stop kanakkupro-ci' EXIT
+          trap 'docker logs kanakkupro-ci; docker stop kanakkupro-ci' EXIT
           for attempt in $(seq 1 30); do
-            if curl --fail --silent http://127.0.0.1:10000/health/live/; then break; fi
+            if curl --fail --silent http://localhost:10000/health/live/; then break; fi
             sleep 1
           done
-          curl --fail --silent http://127.0.0.1:10000/health/live/
-          curl --fail --silent http://127.0.0.1:10000/static/css/app.css > /dev/null
+          curl --fail --silent http://localhost:10000/health/live/
+          curl --fail --silent http://localhost:10000/static/css/app.css > /dev/null
 
   pilot-review:
     needs: checks
