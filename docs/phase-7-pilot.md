@@ -1,6 +1,16 @@
 # Phase 7 pilot preparation
 
-Status: pilot preparation tooling is implemented; pilot admission is blocked by the unchecked Phase 6 gates below. A live Render service does not demonstrate production readiness.
+Status: pilot preparation tooling is implemented; pilot admission is blocked by the unchecked Phase 6 gates below. The production app now runs on AWS, but a live host alone does not demonstrate pilot readiness.
+
+## AWS production status — 2026-12-06
+
+`kanakku.online` and `www.kanakku.online` point to the AWS Lightsail host;
+verified HTTPS checks returned 200 for the home, login, liveness and readiness
+routes, and `www` redirects to the apex. The app container is healthy and
+database readiness passed. Render remains suspended. An authenticated production
+journey, deployed MFA enrollment/recovery and representative signed-in latency
+have not been verified. See [AWS migration](aws-migration.md) for deployment
+details.
 
 Phase 7 execution preparation started on December 2, 2026. Use the
 [pilot execution kit](phase-7-pilot-execution.md) for the launch record, cohort
@@ -20,10 +30,12 @@ restore), 92 subtests and 13 desktop/mobile browser checks. One backend SDK chec
 and three viewport-specific browser checks were skipped. The password-reset link
 clickable-area fix and MFA recovery tests remain local and undeployed.
 
-Live Render deployment, recent scheduled encrypted upload, readiness and backup
-freshness have been rechecked. Public request timeouts still require investigation;
-provider recovery, dependable inbox delivery, deployed MFA, manual accessibility
-and operator policy decisions remain open. See [latest verification](phase-6-verification.md#live-operations-recheck--2026-12-02).
+The Render and scheduled-backup results below are historical checks from
+November/December 2026, not proof of AWS-host or provider recovery. Public request
+timeouts, provider recovery, dependable inbox delivery, deployed MFA, manual
+accessibility and operator policy decisions remain open. See [latest historical
+verification](phase-6-verification.md#live-operations-recheck--2026-12-02) and
+the current [AWS migration status](aws-migration.md).
 
 ## Phase 6 gate register
 
@@ -31,10 +43,10 @@ and operator policy decisions remain open. See [latest verification](phase-6-ver
 | --- | --- | --- |
 | Email outage handling | SMTP failures produce a private 503 recovery page. Approved reset and Viewer-invitation emails arrived on 2026-11-29 with SPF/DKIM/DMARC passing, but Gmail put them in Spam. The operator confirmed sign-in with the new password. The Viewer invitation remains pending and unaccepted; see [email evidence](evidence/phase6-email-delivery-2026-11-29.json) | Resolve dependable inbox placement through sender/provider review and verify live invitation acceptance separately if authorized |
 | Financial reporting | Dated issued documents, customer sales, receipts, reversals, bounded pages and role-protected CSV. [CI run 38](https://github.com/amalshaaji/kanakkupro/actions/runs/46025851685) passed the synthetic owner-to-payment/PDF journey, viewer denial and foreign-tenant denial on desktop and mobile | Reconcile each consenting pilot business's actual onboarding workflow after admission |
-| Availability monitoring | Scheduled readiness checks passed on 2026-11-27 at 03:44 and [09:58 Asia/Kolkata](https://github.com/amalshaaji/kanakkupro/actions/runs/45940107407). Existing CI/deployment-failure alert emails were confirmed on 2026-11-26. The [first backup-freshness job](https://github.com/amalshaaji/kanakkupro/actions/runs/46125877791) passed on 2026-11-28 alongside readiness; it requires an upload-verified backup within 24 hours and excludes storage-only checks | Verify missing-backup notification delivery and independent monitoring; both jobs share GitHub's best-effort scheduler, with no availability/RPO guarantee |
+| Availability monitoring | On 2026-12-06, [manual Actions run 47671003266](https://github.com/amalshaaji/kanakkupro/actions/runs/47671003266) passed public AWS readiness and backup freshness. The repository `SERVICE_URL` variable is `https://kanakku.online`; billing freshness was skipped because billing monitoring is disabled. The workflow fallback now also targets AWS | Verify failure and missing-backup notifications reach the operator, and configure independent monitoring; GitHub scheduling is best-effort |
 | External error alerts | Payload-free runtime email alerts are enabled. The approved probe arrived in Gmail at 15:39:09 UTC on 2026-11-27 and matched the Render log request ID. Gmail placed it in Spam | Resolve dependable inbox placement; retain independent availability monitoring |
 | Protected backup coverage | Live Neon Free coverage is 6 hours; the isolated point-in-time drill matched all 19 checked tables. See [drill evidence](recovery-drill-2026-11-26.md); financial tables were empty. The operator approved the transfer and confirmed separate key custody. Backups are enabled; [manual run 10](https://github.com/amalshaaji/kanakkupro/actions/runs/46057506524) verified encrypted upload, version, SHA-256 readback and 30-day COMPLIANCE retention. On 2026-11-28 the exact object passed strict local logical-archive recovery including the genuine Neon JWT extension, with no omissions. All 18 model digests matched the earlier restore, with 44 applied migrations and ten financial/audit guards; financial tables were empty. A [later scheduled upload](https://github.com/amalshaaji/kanakkupro/actions/runs/46134688009) also passed, verified on 2026-11-29. See [recovery limits](encrypted-backups.md) | Verify provider configuration, application/MFA secrets and incident-to-service recovery; measure end-to-end RPO/RTO |
-| Performance | Query-growth tests, the local four-client workload and the CI single-worker/PDF workload passed with 210 issued documents/1,010 lines and unchanged financial totals. Post-release public readiness returned 200 in 21.54 seconds after a prior 30-second timeout | Measure representative authenticated deployed latency and cold starts; choose hosting behavior acceptable for pilot |
+| Performance | Query-growth tests and synthetic workloads passed; AWS public routes returned 200 on 2026-12-06. Earlier Render readiness had a 21.54-second response after a timeout | Measure authenticated AWS latency and cold starts with representative tenant data; confirm the selected host meets the approved pilot target |
 | Security / access | Production configuration, admin MFA, tenant/permission tests implemented | Verify deployed admin enrollment/recovery and least-privilege database/operator access; confirm exposed keys were replaced |
 | Accessibility / support / privacy | CI desktop/mobile scans and keyboard journeys passed after contrast, skip-target and scroll-region fixes. Local review confirmed keyboard focus on report/team table regions. Operator runbooks exist | Complete screen-reader/device/zoom review and approve support, incident, retention/deletion, privacy and terms procedures |
 

@@ -27,6 +27,8 @@ and subscription-enforcement flags remain off.
 Name.com now has apex and `www` A records pointing to `3.24.79.35` with a
 300-second TTL. Nameservers were left unchanged. Public DNS resolves both names
 to the AWS host; Caddy issued certificates for both domains.
+GitHub Actions `SERVICE_URL` now targets `https://kanakku.online`; manual public
+readiness and backup-freshness checks passed on 2026-12-06.
 
 ## Provisioned host
 
