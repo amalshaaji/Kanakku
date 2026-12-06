@@ -8,8 +8,25 @@ remaining balance must be checked in AWS Billing before provisioning.
 Read-only AWS verification on 2026-12-06 confirmed the intended account, a Free
 plan, US$100 remaining credit and expiry on 2027-06-06. However, its plan status
 is `NOT_STARTED`: Lightsail returned `SubscriptionRequiredException`, and EC2
-and Route 53 returned `OptInRequired`. Account activation must be completed by
-the account owner before provisioning can proceed. No plan upgrade was requested.
+and Route 53 returned `OptInRequired`. The owner subsequently confirmed that
+the Blank Canvas project shows **Active** in AWS Settings. This does not resolve
+the hosting API errors: service enrollment must be investigated before
+provisioning can proceed. `NOT_STARTED` alone does not prove that project setup
+is incomplete. No plan upgrade or advanced-feature activation was requested.
+
+AWS's [supported-services list](https://docs.aws.amazon.com/accounts/latest/reference/supported-services-sign-up-new.html)
+includes Lightsail, EC2 and Route 53 in the new experience's Free Tier. Sydney
+is also one of its supported assigned project Regions. Do not upgrade the plan
+or change advanced features merely to work around an unexplained subscription
+error. If a service console provides no remaining setup step, the account owner
+can request AWS Account support with this diagnostic text:
+
+> Project Blank Canvas / account 374222724251 shows Active. CLI sign-in and STS
+> work. In ap-southeast-2, Lightsail GetInstances/GetBundles return
+> SubscriptionRequiredException (access key needs a subscription), and EC2
+> DescribeVpcs returns OptInRequired (not subscribed). Route 53 also returns
+> OptInRequired. Please check account service enrollment. No resources were
+> created by this migration attempt.
 
 ## Proposed initial host
 
@@ -48,12 +65,16 @@ The existing release/production-configuration suite passed 17 tests and 22
 subtests. Ruff and diff whitespace checks passed. The Compose and CI YAML parsed,
 and build-context exclusions were checked for environment files, AWS credentials,
 Git metadata, private keys and backups. Docker is unavailable on the preparation
-machine, so an image build and container runtime check have not yet run locally.
+machine, so an image build and container runtime check have not run locally.
 The new `container-build` CI job builds the image (including PDF verification)
 and checks non-root, read-only startup, liveness and collected assets. Its smoke
 server uses build-only settings without deployment secrets; it does not establish
 production readiness or database connectivity. Record its actual result before
-deploying an image.
+deploying an image. The corrected container job on commit `bcb0f70` passed in
+[CI](https://github.com/amalshaaji/kanakkupro/actions/runs/47655002948), including
+image/PDF build and non-root, read-only liveness/static-asset checks. The first
+smoke test used a host rejected by its build-only settings; it was corrected to
+use the allowed `localhost` host without widening production host permissions.
 
 ## Container and runtime configuration
 
