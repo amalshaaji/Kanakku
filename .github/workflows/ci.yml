@@ -148,7 +148,7 @@ jobs:
       - name: Verify HTTP workload and desktop/mobile browser journeys
         run: |
           mkdir -p phase6-artifacts
-          python -m gunicorn config.wsgi:application --bind 127.0.0.1:8765 --workers 1 > phase6-artifacts/review-server.log 2>&1 &
+          python -m scripts.billing_review > phase6-artifacts/review-server.log 2>&1 &
           review_pid=$!
           trap 'kill "$review_pid"' EXIT
           for attempt in $(seq 1 30); do

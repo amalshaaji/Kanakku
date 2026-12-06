@@ -1,0 +1,59 @@
+{
+  "verification_date_local": "2026-12-06",
+  "timezone": "Asia/Kolkata",
+  "status": "implemented_locally_not_deployed",
+  "approved_policy": "Stop renewals at the end of the current paid period.",
+  "migration": "billing.0010_billing_lifecycle",
+  "backend": {
+    "passed": 453,
+    "skipped": 1,
+    "subtests_passed": 160,
+    "skipped_reason": "Optional boto3 SDK check; installed by the backup workflow.",
+    "database": "Disposable localhost PostgreSQL 18.6",
+    "logical_restore": "passed with nonempty billing history and maintenance heartbeat",
+    "encrypted_restore": "passed with nonempty billing history and maintenance heartbeat",
+    "provider_responses": "mocked; credentials cleared from test environment"
+  },
+  "browser": {
+    "passed": 37,
+    "viewport_specific_skips": 3,
+    "billing_recheck_after_css_build_passed": 4,
+    "automated_accessibility": "passed",
+    "responsive_reflow": "passed",
+    "covered": [
+      "owner confirms period-end cancellation and retains current paid access",
+      "uncertain cancellation cannot be resubmitted",
+      "existing invoice, PDF, purchasing, inventory, reports and checkout-controller journeys"
+    ],
+    "visually_inspected": [
+      "billing-cancel-desktop.png",
+      "billing-cancel-mobile.png"
+    ]
+  },
+  "checks": {
+    "ruff": "passed",
+    "django": "passed",
+    "migration_consistency_and_review_schema": "passed",
+    "frontend_build": "passed using temporary Node.js 22 runtime",
+    "production_configuration": "passed with synthetic configuration",
+    "billing_worker_configuration": "passed with synthetic configuration",
+    "diff_whitespace": "passed"
+  },
+  "local_workload": {
+    "concurrent_clients": 4,
+    "tenants": 2,
+    "http_samples": 84,
+    "http_p95_ms": 45.57,
+    "pdf_ms": 62.84,
+    "cross_tenant_invoice_denied": true,
+    "financial_totals_unchanged": true,
+    "production_latency_verified": false
+  },
+  "deployment": "Not committed, pushed or deployed by this verification; no production data or real provider payments changed.",
+  "remaining": [
+    "Rotate the previously shared Razorpay API secret and configure the webhook secret.",
+    "Complete real Test-mode subscription, payment-failure, webhook, cancellation and order-recovery checks.",
+    "Configure and observe scheduled maintenance and independent alert delivery before activation.",
+    "Complete commercial and prior release gates before paid launch."
+  ]
+}

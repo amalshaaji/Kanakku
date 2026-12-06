@@ -136,10 +136,20 @@ enforcement default off; provider creation and checkout require configuration. S
 provider configuration, plan publication, durable webhook processing, periodic
 reconciliation and the remaining paid-launch checks.
 
-### Current phase: expansion; payments deferred
+### Current phase: billing lifecycle verification
 
-Payment integration is deferred to the final delivery phase by the product owner's
-2026-12-03 decision. Phase 8 remains incomplete. Phase 9 currently includes
+Payment work resumed locally on 2026-12-06 after the expansion release. Owner-only
+period-end cancellation, scheduled billing maintenance and one-time payment
+recovery are implemented for local verification. Provider testing waits for API
+secret rotation and webhook configuration; billing and enforcement default off.
+See [billing operations](docs/phase-8-subscriptions.md#billing-lifecycle-and-maintenance--2026-12-06)
+for migration, scheduler setup and recovery commands. Phase 8 and paid launch
+remain incomplete until real provider and operational checks pass.
+
+### Expansion delivery
+
+Payment integration was deferred by the product owner's 2026-12-03 decision and
+resumed locally on 2026-12-06. Phase 8 remains incomplete. Phase 9 currently includes
 **Purchasing → Suppliers**, **Purchase orders**, and quantity **Inventory** locally.
 Warehouses, partial goods receipts, stock transfers, history and in-app reorder
 alerts are implemented. Opening stock and reviewed stocktake adjustments are

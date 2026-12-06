@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load tz %}
+{% block title %}Stop subscription renewals | KanakkuPro{% endblock %}
+{% block breadcrumbs %}{% include "partials/breadcrumbs.html" with current_page="Stop renewals" %}{% endblock %}
+{% block content %}
+{% include "partials/page_heading.html" with eyebrow=request.tenant.name heading="Stop subscription renewals" description="Review when your subscription will end before confirming." %}
+{% if test_mode %}<div class="alert mb-6" role="status"><span>Test billing. No live subscription will be changed.</span></div>{% endif %}
+<section class="card border border-base-300 bg-base-100 max-w-2xl" aria-labelledby="cancellation-heading"><div class="card-body">
+  <h2 id="cancellation-heading" class="card-title">{{ subscription.plan.name }}</h2>
+  <p>Current status: {{ subscription.get_status_display }}.</p>
+  {% if subscription.cancellation_confirmed_at %}
+    <p role="status">Renewals will stop. Your paid period ends {{ subscription.cancellation_effective_at|timezone:request.tenant.timezone|date:"M j, Y H:i T" }}.</p>
+  {% elif subscription.cancellation_requested_at %}
+    <p role="status">Your cancellation needs verification. Contact support to confirm that renewals have stopped. Do not submit another request.</p>
+  {% else %}
+    {% if subscription.current_end %}<p>Your current paid period ends {{ subscription.current_end|timezone:request.tenant.timezone|date:"M j, Y H:i T" }}. Verified access continues until that time.</p>{% endif %}
+    <p>This stops future renewals after the current paid period. It does not request a refund. Your existing invoices, PDFs, payments, corrections and exports remain accessible.</p>
+    <p>If there is no active paid cycle, or this is the final cycle, contact support to review the subscription.</p>
+    <form method="post" action="{% url 'billing:cancel' %}" class="space-y-4">
+      {% csrf_token %}<input type="hidden" name="subscription" value="{{ subscription.pk }}">
+      <label class="flex items-start gap-3"><input class="checkbox mt-1" type="checkbox" name="confirm" value="yes" required><span>I want renewals to stop at the end of this paid period.</span></label>
+      <button class="btn btn-error" type="submit">Confirm stop renewals</button>
+    </form>
+  {% endif %}
+  <a class="btn btn-outline mt-3" href="{% url 'billing:overview' %}">Back to subscription</a>
+</div></section>
+{% endblock %}

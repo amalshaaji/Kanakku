@@ -87,6 +87,7 @@ class CheckoutOrder(models.Model):
     payment_id = models.CharField(max_length=80, unique=True, null=True)
     signature_verified_at = models.DateTimeField(null=True)
     paid_at = models.DateTimeField(null=True)
+    last_checked_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -123,10 +124,23 @@ class Subscription(models.Model):
     current_start = models.DateTimeField(null=True, blank=True)
     current_end = models.DateTimeField(null=True, blank=True)
     last_synced_at = models.DateTimeField(null=True, blank=True)
+    last_attempted_at = models.DateTimeField(null=True, blank=True)
+    paid_cycles = models.PositiveSmallIntegerField(default=0)
+    cancellation_requested_at = models.DateTimeField(null=True, blank=True)
+    cancellation_confirmed_at = models.DateTimeField(null=True, blank=True)
+    cancellation_effective_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         constraints = [
+            models.CheckConstraint(
+                condition=Q(cancellation_confirmed_at__isnull=True)
+                | Q(
+                    cancellation_requested_at__isnull=False,
+                    cancellation_effective_at__isnull=False,
+                ),
+                name="billing_cancellation_has_request",
+            ),
             models.CheckConstraint(
                 condition=Q(
                     status__in=[
@@ -176,4 +190,22 @@ class BillingEvent(models.Model):
             models.Index(
                 fields=["processed_at", "received_at"], name="billing_event_pending_idx"
             )
+        ]
+
+
+class BillingMaintenance(models.Model):
+    """A small per-mode heartbeat; never stores provider responses or secrets."""
+
+    mode = models.CharField(max_length=4, choices=Mode.choices, primary_key=True)
+    started_at = models.DateTimeField(null=True, blank=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+    succeeded_at = models.DateTimeField(null=True, blank=True)
+    failures = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(mode__in=["test", "live"]),
+                name="billing_maintenance_mode_valid",
+            ),
         ]

@@ -78,7 +78,25 @@ Configure payment capture in the merchant dashboard and complete a real Test-mod
 end-to-end check after rotating the exposed credentials. Test the returned capture
 status and database row, not only the browser success message. No Live-mode keys,
 real charges, subscription plan publication or entitlement activation are included.
-For unattended confirmation/recovery, add an Orders/Payments-specific signed webhook
-or reconciliation process; the existing webhook processes subscriptions only.
+Unattended confirmation is now included in `run_billing_maintenance` when
+`RAZORPAY_STANDARD_ENABLED=true`. It checks the stored order receipt, amount,
+currency and captured payment against provider state, then records payment and
+audit history atomically. Recovery does not claim that a browser signature was
+received and does not activate a recurring subscription. The webhook continues
+to process subscriptions only.
+
+An uncertain creation with no provider order reference requires explicit operator
+recovery. Find the matching UUID receipt in the merchant dashboard, then run:
+
+```bash
+python manage.py reconcile_checkout_orders --order LOCAL_ORDER_UUID \
+  --provider-id PROVIDER_ORDER_ID --actor OPERATOR_UUID
+```
+
+The actor must be active, email-verified, a superuser and enrolled in MFA. The
+command verifies provider binding before storing the reference. A mismatched,
+uncaptured or ambiguous payment never becomes paid automatically. Configure and
+observe the [billing scheduler](phase-8-subscriptions.md#billing-lifecycle-and-maintenance--2026-12-06)
+before relying on unattended recovery.
 
 Reference: [Razorpay Standard Checkout integration](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/integration-steps/).

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load tz %}
 {% block title %}Subscription | KanakkuPro{% endblock %}
 {% block breadcrumbs %}{% include "partials/breadcrumbs.html" with current_page="Subscription" %}{% endblock %}
 {% block content %}
@@ -11,9 +12,12 @@
       <p class="text-xl font-semibold">{{ subscription.plan.name }}</p>
       <p>₹{{ subscription.plan.monthly_price|floatformat:2 }} per month</p>
       <p>Status: <strong>{{ subscription.get_status_display }}</strong></p>
-      {% if subscription.current_end %}<p>Current period ends {{ subscription.current_end|date:"M j, Y H:i T" }}.</p>{% endif %}
-      {% if subscription.last_synced_at %}<p class="text-sm">Last verified {{ subscription.last_synced_at|date:"M j, Y H:i T" }}.</p>{% endif %}
+      {% if subscription.current_end %}<p>Current period ends {{ subscription.current_end|timezone:request.tenant.timezone|date:"M j, Y H:i T" }}.</p>{% endif %}
+      {% if subscription.last_synced_at %}<p class="text-sm">Last verified {{ subscription.last_synced_at|timezone:request.tenant.timezone|date:"M j, Y H:i T" }}.</p>{% endif %}
       {% if access_current %}<p>Subscription access is current.</p>{% else %}<p role="status">Subscription access has not been verified for the current period.</p>{% endif %}
+      {% if subscription.cancellation_confirmed_at %}<p role="status">Renewals stop at the end of your paid period: {{ subscription.cancellation_effective_at|timezone:request.tenant.timezone|date:"M j, Y H:i T" }}.</p>
+      {% elif subscription.cancellation_requested_at %}<p role="status">Cancellation needs verification. Contact support to confirm renewals have stopped.</p>
+      {% elif can_subscribe and checkout_available and subscription.status == 'active' %}<a class="btn btn-outline" href="{% url 'billing:cancellation_review' %}">Stop renewals</a>{% endif %}
     {% else %}<p>No subscription has been set up for this business.</p>{% endif %}
     {% if not enforced %}<p class="text-sm text-base-content/70">Subscription limits are not currently applied to this workspace.</p>{% endif %}
   </div></section>
@@ -37,7 +41,7 @@
   {% if can_subscribe and not subscription %}<form method="post" action="{% url 'billing:select' %}">{% csrf_token %}<input type="hidden" name="plan" value="{{ plan.code }}"><button class="btn btn-primary" type="submit">Choose {{ plan.name }}</button></form>{% elif not can_subscribe %}<p>Only a business Owner can choose a plan.</p>{% endif %}
   {% if not plan.published %}<p>Payments for this plan are not enabled yet.</p>{% endif %}
 </div></article>{% empty %}<div class="card border border-base-300 bg-base-100"><div class="card-body"><strong>Monthly plan coming soon.</strong><p>Pricing is being finalised. Your business owner will be able to review the plan here before subscribing.</p></div></div>{% endfor %}</div>
-<p class="mt-4 text-sm text-base-content/70">A checkout completion screen does not activate access. Billing is verified with Razorpay. Contact support for plan changes or cancellation; those actions are not available on this page yet.</p>
+<p class="mt-4 text-sm text-base-content/70">A checkout completion screen does not activate access. Billing is verified with Razorpay. Owners can stop renewals after the current paid period. Contact support for plan changes, refunds or cancellation of a subscription without an active paid period.</p>
 </section>
 <section class="mt-8" aria-labelledby="comparison-heading">
   <h2 id="comparison-heading" class="text-xl font-semibold mb-4">Compare Basic and Pro</h2>

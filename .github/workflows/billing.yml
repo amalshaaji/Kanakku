@@ -1,0 +1,48 @@
+name: Billing maintenance
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '*/15 * * * *'
+permissions:
+  contents: read
+concurrency:
+  group: billing-maintenance
+  cancel-in-progress: false
+jobs:
+  maintain:
+    if: github.ref == 'refs/heads/main' && vars.BILLING_JOBS_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: billing
+    env:
+      DJANGO_SETTINGS_MODULE: config.settings.billing_worker
+      DATABASE_URL: ${{ secrets.BILLING_DATABASE_URL }}
+      SECRET_KEY: ${{ secrets.BILLING_DJANGO_SECRET_KEY }}
+      RAZORPAY_ENABLED: 'true'
+      RAZORPAY_STANDARD_ENABLED: ${{ vars.BILLING_STANDARD_ENABLED || 'false' }}
+      RAZORPAY_MODE: ${{ vars.BILLING_MODE || 'test' }}
+      RAZORPAY_KEY_ID: ${{ secrets.BILLING_RAZORPAY_KEY_ID }}
+      RAZORPAY_KEY_SECRET: ${{ secrets.BILLING_RAZORPAY_KEY_SECRET }}
+      RAZORPAY_WEBHOOK_SECRETS: ${{ secrets.BILLING_RAZORPAY_WEBHOOK_SECRETS }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install application dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0
+          python -m pip install -r requirements.runtime.lock
+      - name: Verify configuration and schema
+        run: |
+          python manage.py check
+          python manage.py migrate --check
+      - name: Process and reconcile billing
+        run: python manage.py run_billing_maintenance --limit 25
+      - name: Check billing freshness and uncertain requests
+        if: '!cancelled()'
+        run: python manage.py check_billing_health --max-age-minutes 60

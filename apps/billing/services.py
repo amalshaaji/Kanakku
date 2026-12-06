@@ -101,7 +101,21 @@ def access_is_current(subscription, now=None):
     return bool(
         subscription
         and subscription.plan.mode == settings.RAZORPAY_MODE
-        and subscription.status == Subscription.Status.ACTIVE
+        and (
+            subscription.status == Subscription.Status.ACTIVE
+            or (
+                subscription.status == Subscription.Status.COMPLETED
+                and subscription.paid_cycles == subscription.plan.billing_cycles
+            )
+            or (
+                subscription.status == Subscription.Status.CANCELLED
+                and subscription.cancellation_confirmed_at
+            )
+        )
+        and (
+            not subscription.cancellation_effective_at
+            or now < subscription.cancellation_effective_at
+        )
         and subscription.current_start
         and subscription.current_start <= now
         and subscription.current_end
@@ -371,6 +385,12 @@ def reconcile(subscription_id):
         if entity["status"] == "active":
             raise BillingUnavailable
         start, end = None, None
+    paid_cycles = entity.get("paid_count", 0)
+    if (
+        type(paid_cycles) is not int
+        or not 0 <= paid_cycles <= subscription.plan.billing_cycles
+    ):
+        raise BillingUnavailable
     if entity["status"] == "active" and (
         not start
         or not end
@@ -390,8 +410,20 @@ def reconcile(subscription_id):
         end,
     )
     subscription.last_synced_at = timezone.now()
+    subscription.paid_cycles = paid_cycles
+    if subscription.cancellation_requested_at and entity["status"] == "cancelled":
+        subscription.cancellation_confirmed_at = (
+            subscription.cancellation_confirmed_at or subscription.last_synced_at
+        )
     subscription.save(
-        update_fields=["status", "current_start", "current_end", "last_synced_at"]
+        update_fields=[
+            "status",
+            "current_start",
+            "current_end",
+            "last_synced_at",
+            "paid_cycles",
+            "cancellation_confirmed_at",
+        ]
     )
     if changed:
         record_event(
@@ -401,6 +433,85 @@ def reconcile(subscription_id):
             entity_type="subscription",
             entity_id=subscription.pk,
             metadata={"from": previous, "to": subscription.status},
+        )
+    return subscription
+
+
+def cancel_subscription(*, tenant, actor, subscription_id, confirmed, request_id=""):
+    """Persist the intent before POST; uncertain requests require operator review."""
+    with transaction.atomic():
+        require_billing_access(tenant, actor, owner_only=True, lock=True)
+        if confirmed is not True:
+            raise ValidationError("Confirm that renewals should stop.")
+        subscription = (
+            Subscription.objects.select_related("plan")
+            .filter(pk=subscription_id, tenant=tenant)
+            .first()
+        )
+        if subscription is None:
+            raise Http404
+        if not configured() or subscription.plan.mode != settings.RAZORPAY_MODE:
+            raise BillingUnavailable
+        if subscription.cancellation_confirmed_at:
+            return subscription
+        if subscription.cancellation_requested_at:
+            raise ValidationError(
+                "A cancellation request already needs verification. "
+                "Contact support before retrying."
+            )
+        subscription = reconcile(subscription.pk)
+        if not access_is_current(subscription) or subscription.status != "active":
+            raise ValidationError(
+                "End-of-period cancellation requires a verified active paid period. "
+                "Contact support for this subscription."
+            )
+        if subscription.paid_cycles >= subscription.plan.billing_cycles:
+            raise ValidationError(
+                "This subscription is in its final paid cycle and completes "
+                "automatically. No further renewal needs cancelling."
+            )
+        # Razorpay rejects cycle-end cancellation in the final billing cycle.
+        # Do not silently fall back to an immediate cancellation.
+        subscription.cancellation_requested_at = timezone.now()
+        subscription.cancellation_effective_at = subscription.current_end
+        subscription.save(
+            update_fields=["cancellation_requested_at", "cancellation_effective_at"]
+        )
+        record_event(
+            tenant=tenant,
+            actor=actor,
+            action="billing.cancellation_requested",
+            entity_type="subscription",
+            entity_id=subscription.pk,
+            correlation_id=request_id,
+        )
+    entity = api(
+        "POST",
+        f"subscriptions/{subscription.provider_id}/cancel",
+        {"cancel_at_cycle_end": True},
+    )
+    _validate_entity(subscription, entity)
+    if entity["status"] not in {"active", "cancelled"}:
+        raise BillingUnavailable
+    if (
+        _provider_time(entity.get("current_end"))
+        != subscription.cancellation_effective_at
+    ):
+        raise BillingUnavailable
+    with transaction.atomic():
+        Tenant.objects.select_for_update().get(pk=tenant.pk)
+        subscription = Subscription.objects.select_related("plan").get(
+            pk=subscription.pk
+        )
+        subscription.cancellation_confirmed_at = timezone.now()
+        subscription.save(update_fields=["cancellation_confirmed_at"])
+        record_event(
+            tenant=tenant,
+            actor=actor,
+            action="billing.cancellation_confirmed",
+            entity_type="subscription",
+            entity_id=subscription.pk,
+            correlation_id=request_id,
         )
     return subscription
 

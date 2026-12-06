@@ -2,6 +2,8 @@ import uuid
 
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
+from django.db.models import F
+from django.utils import timezone
 
 from apps.billing.models import Subscription
 from apps.billing.provider import BillingUnavailable
@@ -38,12 +40,13 @@ class Command(BaseCommand):
         if options["subscription"]:
             query = query.filter(pk=options["subscription"])
         ids = list(
-            query.order_by("last_synced_at", "pk").values_list("pk", flat=True)[
-                : options["limit"]
-            ]
+            query.order_by(
+                F("last_attempted_at").asc(nulls_first=True), "pk"
+            ).values_list("pk", flat=True)[: options["limit"]]
         )
         failed = 0
         for pk in ids:
+            Subscription.objects.filter(pk=pk).update(last_attempted_at=timezone.now())
             try:
                 reconcile(pk)
             except BillingUnavailable:

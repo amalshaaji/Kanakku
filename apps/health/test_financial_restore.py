@@ -16,6 +16,7 @@ from scripts.restore_drill import drill, run
 
 from apps.billing.models import (
     BillingEvent,
+    BillingMaintenance,
     BillingPlan,
     CheckoutOrder,
     PlanSelection,
@@ -196,7 +197,19 @@ def seed_billing_history(tenant, actor):
         razorpay_plan_id="plan_Restore",
     )
     Subscription.objects.create(
-        tenant=tenant, plan=plan, provider_id="sub_Restore", status="created"
+        tenant=tenant,
+        plan=plan,
+        provider_id="sub_Restore",
+        status="created",
+        cancellation_requested_at=timezone.now(),
+        cancellation_confirmed_at=timezone.now(),
+        cancellation_effective_at=timezone.now(),
+    )
+    BillingMaintenance.objects.create(
+        mode="test",
+        started_at=timezone.now(),
+        finished_at=timezone.now(),
+        succeeded_at=timezone.now(),
     )
     PlanSelection.objects.create(tenant=tenant, plan=plan, selected_by=actor)
     CheckoutOrder.objects.create(
@@ -294,6 +307,7 @@ class FinancialRestoreTests(FinancialFixtures, TransactionTestCase):
                     "inventory.SalesDispatchReversal": 1,
                     "billing.CheckoutOrder": 1,
                     "billing.BillingEvent": 1,
+                    "billing.BillingMaintenance": 1,
                 }.items():
                     self.assertEqual(tables[label]["count"], count)
                 self.assertGreater(tables["audit.AuditEvent"]["count"], 0)

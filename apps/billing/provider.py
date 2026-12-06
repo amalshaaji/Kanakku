@@ -32,7 +32,8 @@ def configured():
 
 def api(method, path, data=None):
     if not configured() or not re.fullmatch(
-        r"(?:plans|subscriptions)(?:/[A-Za-z0-9_]+)?", path
+        r"(?:plans(?:/plan_[A-Za-z0-9]+)?|subscriptions"
+        r"(?:/sub_[A-Za-z0-9]+(?:/cancel)?)?)", path
     ):
         raise BillingUnavailable
     credential = base64.b64encode(

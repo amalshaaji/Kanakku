@@ -14,6 +14,7 @@ from apps.billing.provider import BillingUnavailable, configured
 from apps.billing.services import (
     accept_webhook,
     access_is_current,
+    cancel_subscription,
     invoice_usage,
     require_billing_access,
     select_plan,
@@ -203,6 +204,57 @@ def checkout(request):
         )
         return redirect("billing:review")
     return HttpResponseRedirect(url)
+
+
+@login_required
+@require_GET
+def cancellation_review(request):
+    require_billing_access(request.tenant, request.user, owner_only=True)
+    subscription = (
+        Subscription.objects.filter(tenant=request.tenant)
+        .select_related("plan")
+        .first()
+    )
+    if subscription is None:
+        return redirect("billing:overview")
+    return render(
+        request,
+        "billing/cancel.html",
+        {"subscription": subscription, "test_mode": subscription.plan.mode == "test"},
+    )
+
+
+@login_required
+@require_POST
+def cancel(request):
+    import uuid
+
+    require_billing_access(request.tenant, request.user, owner_only=True)
+    try:
+        subscription_id = uuid.UUID(request.POST.get("subscription", ""))
+        cancel_subscription(
+            tenant=request.tenant,
+            actor=request.user,
+            subscription_id=subscription_id,
+            confirmed=request.POST.get("confirm") == "yes",
+            request_id=request.request_id,
+        )
+    except (ValueError, ValidationError) as error:
+        messages.error(
+            request,
+            " ".join(error.messages)
+            if isinstance(error, ValidationError)
+            else "Review the current subscription before cancelling.",
+        )
+    except BillingUnavailable:
+        messages.error(
+            request,
+            "Cancellation could not be confirmed. It may need operator review; "
+            "renewals are not confirmed stopped until verification succeeds.",
+        )
+    else:
+        messages.success(request, "Renewals will stop at the end of your paid period.")
+    return redirect("billing:overview")
 
 
 @csrf_exempt

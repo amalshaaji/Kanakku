@@ -21,6 +21,7 @@ MODELS = (
     "billing.PlanSelection",
     "billing.CheckoutOrder",
     "billing.BillingEvent",
+    "billing.BillingMaintenance",
     "customers.Customer",
     "purchasing.Supplier",
     "purchasing.PurchaseOrder",

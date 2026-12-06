@@ -2,6 +2,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from unittest.mock import patch
+from zoneinfo import ZoneInfo
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -9,6 +10,7 @@ from django.db import DatabaseError, IntegrityError, connection, transaction
 from django.http import Http404
 from django.test import Client, TestCase, TransactionTestCase
 from django.urls import reverse
+from django.utils.formats import date_format
 
 from apps.audit.models import AuditEvent
 from apps.catalog.models import CatalogItem
@@ -584,7 +586,9 @@ class SalesDispatchTests(DispatchFixtures, TestCase):
         self.assertFalse(SalesDispatchReversal.objects.exists())
 
     def test_dated_reports_csv_and_reconciliation_include_dispatch_and_return(self):
-        stamp = datetime(2026, 12, 4, 18, 45, tzinfo=UTC)
+        stamp = datetime.combine(
+            self.today, datetime.min.time(), ZoneInfo(self.tenant.timezone)
+        ).astimezone(UTC) + timedelta(minutes=15)
         with patch("django.utils.timezone.now", return_value=stamp):
             obj = self.dispatch()
         with patch("django.utils.timezone.now", return_value=stamp + timedelta(days=1)):
@@ -593,7 +597,10 @@ class SalesDispatchTests(DispatchFixtures, TestCase):
         legs = list(report["movements"].filter(dispatch_line__isnull=False))
         self.assertEqual(
             {row.kind: str(row.business_date) for row in legs},
-            {"dispatch": "2026-12-05", "dispatch_reverse": "2026-12-06"},
+            {
+                "dispatch": str(self.today),
+                "dispatch_reverse": str(self.today + timedelta(days=1)),
+            },
         )
         export = self.client.get(
             reverse("reports:export_operations", args=["stock-movements"])
@@ -604,7 +611,7 @@ class SalesDispatchTests(DispatchFixtures, TestCase):
         self.assertContains(export, "-4.0000")
         detail = self.client.get(reverse("inventory:dispatch_detail", args=[obj.pk]))
         self.assertContains(detail, "Recorded (Asia/Kolkata)")
-        self.assertContains(detail, "Dec. 5, 2026")
+        self.assertContains(detail, date_format(self.today, "N j, Y"))
         self.assertEqual(stock_discrepancies(self.tenant), [])
 
     def test_changed_catalog_unit_requires_draft_review_before_issuance(self):

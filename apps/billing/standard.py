@@ -61,6 +61,95 @@ def provider_call(operation, *args, **kwargs):
         raise RuntimeError("Payment provider unavailable") from None
 
 
+@transaction.atomic
+def reconcile_order(order_id, *, provider_id=None, actor=None):
+    """Recover capture without a browser callback; never grants subscription access."""
+    from apps.billing.plans import require_plan_operator
+    from apps.tenants.models import Tenant
+
+    if not configured():
+        raise RuntimeError("Payment provider unavailable")
+    reference = CheckoutOrder.objects.get(pk=order_id)
+    Tenant.objects.select_for_update().get(pk=reference.tenant_id)
+    order = CheckoutOrder.objects.select_for_update().get(pk=order_id)
+    if order.mode != settings.RAZORPAY_MODE:
+        raise ValidationError("Order belongs to a different billing environment.")
+    if provider_id is not None:
+        require_plan_operator(actor)
+        if order.provider_id and order.provider_id != provider_id:
+            raise ValidationError("Order already has a different provider reference.")
+    else:
+        provider_id = order.provider_id
+    if not isinstance(provider_id, str) or not re.fullmatch(
+        r"order_[A-Za-z0-9]{1,74}", provider_id
+    ):
+        raise ValidationError("Order creation needs operator recovery.")
+    sdk = client()
+    remote = provider_call(sdk.order.fetch, provider_id)
+    if (
+        remote.get("id") != provider_id
+        or type(remote.get("amount")) is not int
+        or remote["amount"] != order.amount
+        or remote.get("currency") != order.currency
+        or remote.get("receipt") != order.id.hex
+        or remote.get("status") not in {"created", "attempted", "paid"}
+    ):
+        raise ValidationError("Provider order does not match the local attempt.")
+    if provider_id != order.provider_id:
+        order.provider_id = provider_id
+        order.save(update_fields=["provider_id"])
+        record_event(
+            tenant=order.tenant,
+            actor=actor,
+            action="billing.order_reference_recovered",
+            entity_type="billing.CheckoutOrder",
+            entity_id=order.pk,
+        )
+    payments = provider_call(sdk.order.payments, provider_id)
+    rows = payments.get("items")
+    if not isinstance(rows, list) or len(rows) > 100:
+        raise ValidationError("Invalid provider payment list.")
+    captured = []
+    for payment in rows:
+        if not isinstance(payment, dict):
+            raise ValidationError("Invalid provider payment.")
+        if payment.get("status") != "captured":
+            continue
+        if (
+            not re.fullmatch(r"pay_[A-Za-z0-9]{1,76}", str(payment.get("id", "")))
+            or payment.get("order_id") != provider_id
+            or type(payment.get("amount")) is not int
+            or payment["amount"] != order.amount
+            or payment.get("currency") != order.currency
+            or payment.get("captured") is not True
+        ):
+            raise ValidationError("Captured payment does not match the order.")
+        captured.append(payment)
+    if len(captured) > 1 or (remote["status"] == "paid" and len(captured) != 1):
+        raise ValidationError("Provider payment state needs operator review.")
+    if captured:
+        payment = captured[0]
+        if remote["status"] != "paid" or (
+            order.payment_id and order.payment_id != payment["id"]
+        ):
+            raise ValidationError("Provider payment state needs operator review.")
+        if not order.paid_at:
+            order.payment_id = payment["id"]
+            order.paid_at = timezone.now()
+            order.save(update_fields=["payment_id", "paid_at"])
+            record_event(
+                tenant=order.tenant,
+                actor=actor,
+                action="billing.order_payment_reconciled",
+                entity_type="billing.CheckoutOrder",
+                entity_id=order.pk,
+                metadata={"captured": True, "mode": order.mode},
+            )
+    order.last_checked_at = timezone.now()
+    order.save(update_fields=["last_checked_at"])
+    return order
+
+
 def error(message, status=400):
     return JsonResponse({"error": message}, status=status)
 

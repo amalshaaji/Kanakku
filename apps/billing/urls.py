@@ -11,5 +11,7 @@ urlpatterns = [
     path("review/", views.review, name="review"),
     path("", views.overview, name="overview"),
     path("checkout/", views.checkout, name="checkout"),
+    path("cancel/", views.cancellation_review, name="cancellation_review"),
+    path("cancel/confirm/", views.cancel, name="cancel"),
     path("webhooks/razorpay/", views.webhook, name="webhook"),
 ]

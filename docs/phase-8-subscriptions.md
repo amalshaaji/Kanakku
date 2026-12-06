@@ -74,8 +74,10 @@ challenge. Duplicate codes/provider plans are rejected. `--publish` additionally
 checks the provider plan. No business member can publish a plan through HTTP.
 
 The product owner approved ₹299/month, 12 monthly cycles and no invoice cap.
-Recurring mandate wording, tax treatment, support, cancellation/refund, trial,
+Recurring mandate wording, tax treatment, support, refund, trial,
 payment-retry and grace policies still need approval and provider testing.
+Period-end cancellation was approved on 2026-12-06; its implementation and
+operational setup are described below.
 There is no trial grant or configurable payment-failure grace period in this slice.
 
 ## Create and publish the approved plan
@@ -126,7 +128,8 @@ subscription well before the 24-hour verification bound. Commands process at mos
 100 records per invocation and print counts, not provider payloads. Monitor command
 failures, oldest pending event, oldest subscription verification and unbound
 creation attempts. Reconciliation prioritises least-recently-verified records.
-No scheduler or paid worker was provisioned by this implementation.
+A disabled-by-default GitHub Actions scheduler is now included; see the billing
+lifecycle setup below. No external worker has been activated by local verification.
 
 For an ambiguous checkout creation, find the corresponding provider subscription
 in the authorised merchant console. Verify the single local attempt and its
@@ -134,8 +137,8 @@ internal UUID note, then use `reconcile_billing --subscription LOCAL_UUID
 --provider-id PROVIDER_SUBSCRIPTION_ID` on the trusted host. The command fetches
 and independently validates the provider record before binding/reconciling it.
 Never retry creation just because a request timed out. Plan changes, replacement
-subscriptions, cancellation and refunds require a separately approved operator
-workflow; they have no self-service action yet.
+subscriptions and refunds require a separately approved operator workflow.
+Owners can now request period-end cancellation as described below.
 
 ## Verification before paid launch
 
@@ -327,3 +330,109 @@ No Live activation is recorded. Continue feature expansion under
 `BILLING_ONBOARDING_ENABLED` defaults false so default login and business creation
 reach the dashboard during expansion. Existing explicit safe login destinations
 remain supported. Previously implemented billing code is retained.
+
+## Billing lifecycle and maintenance — 2026-12-06
+
+Payment integration resumed for local development after the expansion release.
+Real provider testing remains deferred until the previously shared API secret is
+rotated and the webhook secret is configured. Local tests use synthetic responses.
+
+Apply migration `0010_billing_lifecycle` before running the updated web app or
+maintenance commands. It adds cancellation timestamps, paid-cycle tracking,
+reconciliation attempt times and a per-mode maintenance heartbeat. Existing
+subscriptions are refreshed by reconciliation; the migration contacts no provider.
+The encrypted restore manifest includes the heartbeat and new billing fields.
+
+### Owner cancellation
+
+An active business Owner can choose **Settings → Subscription → Stop renewals**,
+review the paid-period end and confirm via a CSRF-protected POST. The service
+rechecks membership, ownership, tenant binding, provider mode and the current paid
+period before requesting cancellation. Admins and other roles cannot cancel.
+
+The approved policy stops renewals at the end of the current paid period. Access
+remains subject to provider verification and expires at the recorded period end;
+reconciliation cannot extend it past the cancellation date. Existing invoices,
+PDFs, corrections, recorded payments and exports remain accessible. Cancellation
+does not initiate a refund. A final paid cycle completes naturally without sending
+a cancellation request; see [Razorpay's cancellation API](https://razorpay.com/docs/api/payments/subscriptions/cancel-subscription/).
+
+The intent and audit event are committed before contacting the provider. A lost,
+invalid or uncertain response leaves a visible review state and blocks another
+cancellation POST. Reconciliation confirms a provider `cancelled` status. If the
+provider still reports `active`, an authorised operator must first verify the
+scheduled cancellation and date in the merchant dashboard, then run:
+
+```bash
+python manage.py confirm_billing_cancellation --subscription LOCAL_UUID \
+  --actor OPERATOR_UUID --provider-confirmed
+```
+
+The operator must be active, email-verified, a superuser and enrolled in MFA. This
+command records the operator's reviewed evidence and independently refreshes the
+provider state and period. It does not send a second cancellation request. A
+changed period requires investigation before confirmation.
+
+### Scheduler setup
+
+`.github/workflows/billing.yml` runs every 15 minutes on `main` only when repository
+variable `BILLING_JOBS_ENABLED=true`. It uses the GitHub environment `billing`.
+Configure its protection rules and these secrets/variables before activation:
+
+| Setting | Purpose |
+| --- | --- |
+| Secret `BILLING_DATABASE_URL` | Direct PostgreSQL endpoint with TLS; pooled URLs are rejected |
+| Secret `BILLING_DJANGO_SECRET_KEY` | Separate generated key, at least 50 characters |
+| Secrets `BILLING_RAZORPAY_KEY_ID`, `BILLING_RAZORPAY_KEY_SECRET` | Rotated credentials for the selected mode |
+| Secret `BILLING_RAZORPAY_WEBHOOK_SECRETS` | Comma-separated current/rotation webhook secrets |
+| Variable `BILLING_MODE` | Defaults to `test`; match the web app and plans |
+| Variable `BILLING_STANDARD_ENABLED` | Defaults to `false`; enable one-time order reconciliation when configured |
+
+The headless settings module `config.settings.billing_worker` is for management
+commands only. Never use it to serve HTTP. The job verifies configuration and
+migration state, runs maintenance with a limit of 25 records per category, then
+checks freshness. Webhook events, subscriptions and unpaid bound one-time orders
+rotate by their last attempt so a failing record cannot block the whole queue.
+A per-mode PostgreSQL session advisory lock rejects overlapping maintenance runs,
+including runs outside GitHub Actions. Manual commands use the same logic:
+
+```bash
+python manage.py run_billing_maintenance --limit 25
+python manage.py check_billing_health --max-age-minutes 60
+```
+
+Use the same mode/credentials as the web application. Size the batch and frequency
+for the entire catalogue of subscriptions and unpaid orders; historical terminal
+subscriptions are also refreshed. A batch of 25 every 15 minutes processes at most
+100 records of each category per hour. Keep successful subscription verification
+well inside the 24-hour access bound and monitor backlog as usage grows. GitHub
+schedules can be delayed; the configured interval is not an activation guarantee.
+
+Maintenance failures return a nonzero exit code. The health command prints only
+aggregate counts and issue names for stale/incomplete maintenance, old pending
+events, stale subscriptions/orders, unbound creation attempts, uncertain
+cancellations and cancellation dates passed while still active. It also returns
+nonzero on unhealthy state. Configure GitHub Actions failure notifications and an
+independent check of scheduler freshness, then demonstrate alert receipt before
+activation. A failed workflow alone cannot detect a scheduler that never starts.
+The worker's dummy email backend does not send alerts.
+
+One-time captured-payment recovery is documented in the
+[Standard Checkout guide](razorpay-standard-checkout.md). No provider credentials,
+external schedules, plan publication or enforcement were activated by this change.
+
+### Local verification
+
+The full PostgreSQL suite passed **453 tests and 160 subtests**, including logical
+and encrypted restoration of nonempty billing history. One optional boto3 SDK
+check was skipped; the backup workflow installs that SDK. Desktop/mobile browser
+checks passed **37 cases**, with three viewport-specific skips. All four billing
+journeys passed again after rebuilding CSS, including accessibility and reflow
+checks. Cancellation screens were visually inspected at 1440px and 390px.
+
+Ruff, Django checks, migration consistency/applied-schema checks, the frontend
+build, production configuration and worker configuration checks passed. The
+synthetic four-client HTTP/PDF benchmark preserved financial totals and denied
+cross-tenant invoice access. These results verify local behavior only. Real
+provider charges, delivery, cancellation and scheduler operation remain pending.
+See [verification evidence](evidence/billing-lifecycle-local-2026-12-06.json).
