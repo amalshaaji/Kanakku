@@ -325,6 +325,24 @@ class BillingTests(BillingFixtures, TestCase):
             accept_webhook(other_body, self.signature(other_body), "evt_synthetic")
         self.assertIsNone(BillingEvent.objects.get().processed_at)
 
+    @override_settings(RAZORPAY_ENABLED=False, RAZORPAY_WEBHOOKS_ENABLED=True)
+    def test_webhook_only_accepts_signed_events_without_enabling_checkout(self):
+        body = self.event_body()
+        url = reverse("billing:webhook")
+        args = {
+            "content_type": "application/json",
+            "HTTP_X_RAZORPAY_EVENT_ID": "evt_one",
+        }
+        self.assertEqual(self.client.post(url, body, **args).status_code, 403)
+        self.assertFalse(BillingEvent.objects.exists())
+        response = self.client.post(
+            url, body, HTTP_X_RAZORPAY_SIGNATURE=self.signature(body), **args
+        )
+        self.assertEqual(response.status_code, 202)
+        self.assertEqual(BillingEvent.objects.count(), 1)
+        self.assertFalse(Subscription.objects.exists())
+        self.assertFalse(configured())
+
     def test_bad_webhook_signature_json_and_size_never_mutate_billing(self):
         body = self.event_body()
         for content, signature, status in [

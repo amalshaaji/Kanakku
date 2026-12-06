@@ -10,7 +10,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from apps.billing.features import PLAN_COMPARISON
 from apps.billing.models import BillingPlan, PlanSelection, Subscription
-from apps.billing.provider import BillingUnavailable, configured
+from apps.billing.provider import BillingUnavailable, configured, webhooks_configured
 from apps.billing.services import (
     accept_webhook,
     access_is_current,
@@ -265,7 +265,7 @@ def cancel(request):
 @csrf_exempt
 @require_POST
 def webhook(request):
-    if not configured():
+    if not webhooks_configured():
         return HttpResponse(status=503)
     try:
         if int(request.META.get("CONTENT_LENGTH") or 0) > 65536:

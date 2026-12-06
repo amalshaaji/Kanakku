@@ -61,8 +61,16 @@ def api(method, path, data=None):
         raise BillingUnavailable from None
 
 
+def webhooks_configured():
+    return configured() or bool(
+        settings.RAZORPAY_WEBHOOKS_ENABLED
+        and settings.RAZORPAY_MODE in {"test", "live"}
+        and settings.RAZORPAY_WEBHOOK_SECRETS
+    )
+
+
 def valid_signature(body, signature):
-    if not configured() or not re.fullmatch(r"[a-f0-9]{64}", signature):
+    if not webhooks_configured() or not re.fullmatch(r"[a-f0-9]{64}", signature):
         return False
     return any(
         hmac.compare_digest(

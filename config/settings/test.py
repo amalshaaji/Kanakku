@@ -15,6 +15,7 @@ BILLING_ONBOARDING_ENABLED = True
 # tests opt in explicitly with synthetic values and mocked provider responses.
 RAZORPAY_MODE = "test"
 RAZORPAY_ENABLED = False
+RAZORPAY_WEBHOOKS_ENABLED = False
 RAZORPAY_STANDARD_ENABLED = False
 RAZORPAY_KEY_ID = ""
 RAZORPAY_KEY_SECRET = ""

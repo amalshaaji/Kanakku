@@ -96,6 +96,9 @@ INSTALLED_APPS = [
 ]
 
 RAZORPAY_ENABLED = os.environ.get("RAZORPAY_ENABLED", "false").lower() == "true"
+RAZORPAY_WEBHOOKS_ENABLED = (
+    os.environ.get("RAZORPAY_WEBHOOKS_ENABLED", "false").lower() == "true"
+)
 RAZORPAY_MODE = os.environ.get("RAZORPAY_MODE", "test")
 RAZORPAY_KEY_ID = os.environ.get("RAZORPAY_KEY_ID", "")
 RAZORPAY_KEY_SECRET = os.environ.get("RAZORPAY_KEY_SECRET", "")
