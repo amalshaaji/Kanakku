@@ -12,6 +12,7 @@ from apps.inventory.models import (
     StockMovement,
     StockTransfer,
 )
+from apps.inventory.services import average_cost, extended_value
 from apps.tenants.models import Tenant
 
 
@@ -56,6 +57,12 @@ def stock_discrepancies(tenant):
             (balance.warehouse_id, balance.item_id, balance.unit), Decimal(0)
         ):
             errors.append(f"Balance {balance.pk} differs from movement history.")
+        if (
+            balance.inventory_value is not None
+            and balance.average_unit_cost
+            != average_cost(balance.inventory_value, balance.quantity)
+        ):
+            errors.append(f"Balance {balance.pk} has inconsistent valuation.")
     if totals:
         errors.append("Movement history has missing stock balances.")
     for line in (
@@ -79,6 +86,21 @@ def stock_discrepancies(tenant):
             for leg in legs
         ):
             errors.append(f"Dispatch line {line.pk} has inconsistent movement history.")
+        if len(legs) == 2:
+            sent = next((leg for leg in legs if leg.kind == "dispatch"), None)
+            returned = next(
+                (leg for leg in legs if leg.kind == "dispatch_reverse"), None
+            )
+            if (
+                sent
+                and returned
+                and (
+                    returned.unit_cost != sent.unit_cost
+                    or returned.value_delta
+                    != (-sent.value_delta if sent.value_delta is not None else None)
+                )
+            ):
+                errors.append(f"Dispatch line {line.pk} has inconsistent return value.")
     for adjustment in (
         StockAdjustment.objects.filter(tenant=tenant)
         .prefetch_related("stockmovement")
@@ -120,6 +142,12 @@ def stock_discrepancies(tenant):
             for leg in legs
         ):
             errors.append(f"Transfer {transfer.pk} has inconsistent movement history.")
+        if len(legs) == 2 and (
+            legs[0].unit_cost != legs[1].unit_cost
+            or legs[0].value_delta
+            != (-legs[1].value_delta if legs[1].value_delta is not None else None)
+        ):
+            errors.append(f"Transfer {transfer.pk} has inconsistent carrying value.")
     for line in (
         GoodsReceiptLine.objects.filter(receipt__tenant=tenant)
         .select_related("receipt", "order_line")
@@ -140,4 +168,14 @@ def stock_discrepancies(tenant):
             for leg in legs
         ):
             errors.append(f"Receipt line {line.pk} has inconsistent movement history.")
+        incoming = next((leg for leg in legs if leg.kind == "receipt"), None)
+        if (
+            incoming
+            and line.unit_cost is not None
+            and (
+                incoming.unit_cost != line.unit_cost
+                or incoming.value_delta != extended_value(line.quantity, line.unit_cost)
+            )
+        ):
+            errors.append(f"Receipt line {line.pk} has inconsistent purchase cost.")
     return errors

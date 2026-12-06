@@ -2,7 +2,7 @@
 
 import re
 from datetime import date
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_HALF_UP, Decimal, localcontext
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -109,33 +109,52 @@ def change(row, quantity):
         raise ValidationError("The stock balance exceeds the supported limit.")
     row.quantity = result
     row.revision += 1
-    row.save(update_fields=["quantity", "revision"])
+
+
+def persist_balance(row):
+    # Quantity and valuation must satisfy their database invariant in one write.
+    row.save(
+        update_fields=["quantity", "revision", "inventory_value", "average_unit_cost"]
+    )
 
 
 def money(value):
-    return Decimal(value).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    with localcontext() as context:
+        context.prec = 60
+        return Decimal(value).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def extended_value(quantity, unit_cost):
+    # The supported quantity and cost can exceed Decimal's default precision
+    # before rounding to paise. Preserve the full product until that boundary.
+    with localcontext() as context:
+        context.prec = 60
+        return money(quantity * unit_cost)
 
 
 def average_cost(value, quantity):
-    if quantity <= 0:
+    if quantity <= 0 or value is None:
         return None
-    return (value / quantity).quantize(Decimal("0.000001"), rounding=ROUND_HALF_UP)
+    with localcontext() as context:
+        context.prec = 60
+        return (value / quantity).quantize(Decimal("0.000001"), rounding=ROUND_HALF_UP)
 
 
 def remove_valuation(row, quantity):
     """Return moving-average cost and value removed, or unknown for legacy stock."""
+    if quantity > row.quantity:
+        raise ValidationError("There is not enough stock in the source warehouse.")
     if row.inventory_value is None or row.average_unit_cost is None:
         return None, None
     unit_cost = row.average_unit_cost
     if quantity == row.quantity:
         value = row.inventory_value
     else:
-        value = money(quantity * row.average_unit_cost)
+        value = extended_value(quantity, row.average_unit_cost)
     if value > row.inventory_value:
         value = row.inventory_value
     row.inventory_value -= value
     row.average_unit_cost = average_cost(row.inventory_value, row.quantity - quantity)
-    row.save(update_fields=["inventory_value", "average_unit_cost"])
     return unit_cost, value
 
 
@@ -145,28 +164,28 @@ def add_valuation(row, quantity, unit_cost, value_delta=None):
         if row.average_unit_cost is not None or row.inventory_value is not None:
             row.average_unit_cost = None
             row.inventory_value = None
-            row.save(update_fields=["inventory_value", "average_unit_cost"])
         return None, None
     unit_cost = Decimal(unit_cost)
-    value = money(quantity * unit_cost) if value_delta is None else money(value_delta)
+    value = (
+        extended_value(quantity, unit_cost)
+        if value_delta is None
+        else money(value_delta)
+    )
     prior_quantity = row.quantity - quantity
     if prior_quantity == 0:
         row.inventory_value = value
         row.average_unit_cost = average_cost(value, quantity)
-        row.save(update_fields=["inventory_value", "average_unit_cost"])
         return unit_cost, value
     if row.inventory_value is None or row.average_unit_cost is None:
         return unit_cost, value
     row.inventory_value += value
     row.average_unit_cost = average_cost(row.inventory_value, row.quantity)
-    row.save(update_fields=["inventory_value", "average_unit_cost"])
     return unit_cost, value
 
 
 def assign_valuation(row, value_after):
     row.inventory_value = value_after
     row.average_unit_cost = average_cost(value_after, row.quantity)
-    row.save(update_fields=["inventory_value", "average_unit_cost"])
 
 
 def movement(tenant, wh, item, quantity, kind, actor, **source):
@@ -356,6 +375,7 @@ def receive_goods(
         row.refresh_from_db()
         change(row, qty)
         unit_cost, value_delta = add_valuation(row, qty, line.unit_price)
+        persist_balance(row)
         movement(
             tenant,
             wh,
@@ -393,6 +413,7 @@ def reverse_receipt(*, tenant, actor, receipt_id, reason, key, correlation_id=""
         row = balance(tenant, obj.warehouse, item)
         unit_cost, value = remove_valuation(row, line.quantity)
         change(row, -line.quantity)
+        persist_balance(row)
         movement(
             tenant,
             obj.warehouse,
@@ -454,6 +475,8 @@ def transfer_stock(
     target_cost, target_value = add_valuation(
         target, qty, source_cost, value_delta=moved_value
     )
+    persist_balance(origin)
+    persist_balance(target)
     obj = StockTransfer.objects.create(
         tenant=tenant,
         source=source,
@@ -597,12 +620,18 @@ def adjust_stock(
         requested_cost if requested_cost is not None else row.average_unit_cost
     )
     if requested_cost is not None:
-        target_value = money(qty * requested_cost)
+        target_value = extended_value(qty, requested_cost)
     elif row.average_unit_cost is not None and row.inventory_value is not None:
-        if qty == 0:
+        if qty == row.quantity:
+            target_value = prior_value
+        elif qty == 0:
             target_value = Decimal("0.00")
+        elif qty < row.quantity:
+            target_value = prior_value - min(
+                prior_value, extended_value(row.quantity - qty, target_cost)
+            )
         else:
-            target_value = money(qty * row.average_unit_cost)
+            target_value = prior_value + extended_value(qty - row.quantity, target_cost)
     else:
         target_value = Decimal("0.00") if qty == 0 and prior_value is not None else None
     value_delta = (
@@ -626,6 +655,7 @@ def adjust_stock(
     )
     change(row, obj.difference)
     assign_valuation(row, target_value)
+    persist_balance(row)
     if obj.difference:
         movement(
             tenant,

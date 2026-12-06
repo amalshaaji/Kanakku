@@ -166,7 +166,7 @@ def export_spec(kind, report):
                 row.item.name,
                 row.quantity,
                 row.unit,
-                row.average_unit_cost if row.inventory_value is not None else "",
+                row.average_unit_cost if row.average_unit_cost is not None else "",
                 row.inventory_value if row.inventory_value is not None else "",
                 "valued" if row.inventory_value is not None else "unvalued",
             ),

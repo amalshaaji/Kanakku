@@ -461,9 +461,7 @@ def adjustment_create(request, kind):
                 "before": before,
                 "difference": data["quantity"] - before,
                 "unit": data["item"].unit,
-                "current_average_cost": (
-                    row.average_unit_cost if row else None
-                ),
+                "current_average_cost": (row.average_unit_cost if row else None),
                 "has_unit_cost": data.get("unit_cost") is not None,
             }
             form = AdjustmentReviewForm(

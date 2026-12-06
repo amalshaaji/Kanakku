@@ -9,7 +9,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from apps.catalog.models import CatalogItem
-from apps.inventory.models import GoodsReceipt, StockMovement, Warehouse
+from apps.inventory.models import GoodsReceipt, StockBalance, StockMovement, Warehouse
 from apps.inventory.services import set_reorder_point
 from apps.inventory.tests import InventoryFixtures
 from apps.reports.operations import operations_report
@@ -226,3 +226,37 @@ class PurchaseInventoryReportTests(InventoryFixtures, TestCase):
         self.assertContains(response, "start=2026-12-03")
         self.assertContains(response, "opage=1")
         self.assertEqual(response.context["orders"].paginator.count, 28)
+
+    def test_stock_age_and_valuation_pagination_preserve_each_other(self):
+        items = CatalogItem.objects.bulk_create(
+            [
+                CatalogItem(
+                    tenant=self.tenant,
+                    created_by=self.owner,
+                    name=f"Unreconciled position {index}",
+                    kind="product",
+                    unit="pcs",
+                )
+                for index in range(26)
+            ]
+        )
+        StockBalance.objects.bulk_create(
+            [
+                StockBalance(
+                    tenant=self.tenant,
+                    warehouse=self.main,
+                    item=item,
+                    unit="pcs",
+                    quantity=1,
+                )
+                for item in items
+            ]
+        )
+        response = self.client.get(
+            reverse("reports:operations"), {"apage": 2, "vpage": 2}
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["stock_aging"].number, 2)
+        self.assertEqual(response.context["stock_valuation"].number, 2)
+        self.assertContains(response, "apage=1&amp;vpage=2")
+        self.assertContains(response, "apage=2&amp;vpage=1")

@@ -8,8 +8,9 @@ the active feature workstream; supplier, purchasing, inventory, dispatch and
 operational-report slices were subsequently implemented. On 2026-12-06, Live
 billing preparation resumed after the expansion release. Phase 8 remains
 incomplete pending provider configuration and release gates; inventory valuation
-is now being implemented locally after stock aging shipped. Profitability and
-custom dashboards remain unimplemented. This records execution
+is implemented and verified locally after stock aging shipped. Invoice gross-margin
+estimates are now implemented locally; custom dashboards and broader profitability
+remain unimplemented. This records execution
 order without changing the original PRD phase numbering or release gates.
 
 Billing onboarding defaults off (`BILLING_ONBOARDING_ENABLED=false`): default
@@ -27,17 +28,17 @@ also disables Standard Checkout. No Live provider action is part of this phase.
 3. Inventory: warehouses, goods receipts, quantity movements, transfers,
    reorder alerts and reconciliation. Opening stock and stocktakes extend the
    quantity ledger; moving-average valuation accompanies costed movements.
-4. Advanced reports: purchase and inventory reports backed by verified movement
-   and purchasing data, with controlled exports.
+4. Advanced reports: purchase, inventory and current invoice gross-margin reports
+   backed by issued documents and recorded stock costs, with controlled exports.
 5. Final payment phase: return to Phase 8, complete Test-mode recurring plans,
    webhook verification, scheduled processing/reconciliation, billing lifecycle,
    end-to-end provider checks and the reviewed transition to Live payments.
 
 Supplier contacts, purchase orders and quantity inventory are implemented locally.
 Purchase/inventory operational reports and stock aging are deployed to AWS in
-`5a8ceb6`. Moving-average valuation is in local implementation; profitability,
-custom dashboards and the remaining inventory extensions retain their own
-release gates.
+`5a8ceb6`. Moving-average valuation and invoice gross-margin reporting are implemented
+and verified locally. Custom dashboards and the remaining inventory extensions
+retain their own release gates.
 Manufacturing and complex approval workflows still require separate scoping.
 
 ## Supplier directory
@@ -259,7 +260,7 @@ including owner CSV downloads, viewer export denial, pagination, accessibility
 and narrow-screen checks. Ruff, Django checks, migration consistency and the
 stylesheet build passed.
 
-### Moving-average valuation — local implementation
+### Moving-average valuation — locally verified, 2026-12-07
 
 The selected valuation method is per-warehouse moving weighted-average cost in
 INR. Purchase receipts capture the issued purchase-order unit price; transfers
@@ -280,9 +281,130 @@ instead of presenting partial values as complete.
 The operations page and controlled CSV add current warehouse/product quantity,
 average cost, extended value and valued/unvalued status. This is an operational
 estimate, not a general-ledger entry, tax calculation, statutory financial
-statement or profitability report. The inventory migration changes no existing
-quantity or financial record. Local lint and Django checks are pending before CI
-and deployment.
+statement or profitability report.
+
+Apply `inventory.0005_moving_average_valuation` and
+`inventory.0006_valuation_integrity` before serving this update. These migrations
+add cost fields, widen stored average costs to accommodate paise rounding on tiny
+quantities, and reject incomplete balance valuations. They change no existing
+quantities or financial records and do not backfill historical costs. Once costed
+postings exist, retain their schema and use forward fixes. Older application code
+does not maintain these values and must not post inventory against this schema.
+
+Quantities retain four decimal places, explicit unit costs accept six places up
+to `999999999999.999999`, and extended values round half-up to two places. The
+computed average is derived from the remaining carrying value. Outflows round
+their removed value, with the final outflow consuming the exact remainder.
+Transfers and dispatch returns retain that exact value rather than multiplying
+the rounded average again. Receipt reversals remove current moving-average value;
+they do not recreate a historical supplier-cost layer. A stocktake with no new
+cost retains the carrying value of unchanged quantities and values quantity
+differences at the current average. Entering a new cost explicitly revalues the
+whole counted position, even when the quantity is unchanged. The permanent count
+detail retains its unit cost and resulting value.
+
+`check_stock` now checks balance average/value consistency, purchase receipt costs,
+paired transfer values and exact dispatch-return values alongside its quantity
+checks. It does not reconstruct a historical valuation or provide a general-ledger
+reconciliation. Cost and quantity updates use one database write under the tenant
+posting lock. Cost history remains append-only, and unknown stock mixed with
+valued stock remains explicitly unvalued until a reviewed recosting.
+
+Local verification and remaining release steps are recorded in
+[valuation evidence](evidence/inventory-valuation-local-2026-12-07.json). This
+update has not been pushed, checked in hosted CI or deployed to AWS.
+
+The full PostgreSQL suite passed 510 tests and 170 subtests, with one optional
+boto3 SDK check skipped. Both real logical and encrypted restore drills preserved
+costed stock history. Twenty valuation tests cover value conservation, unknown
+costs, rounding limits, recosting, audit rollback, current permissions, tenant
+isolation, immutable costs and competing reviews. The desktop/mobile suite passed
+37 cases, with three viewport-specific skips, including the cost-review/report/CSV
+journey, automated accessibility and responsive checks. Both valuation screenshots
+were visually inspected. Ruff, Django checks, migration consistency, applied review
+schema, frontend build and diff whitespace checks passed.
+
+## Invoice gross-margin reporting — locally verified, 2026-12-07
+
+Open **Insights → Invoice gross margin** at `/reports/profitability/`. The page
+provides original-invoice date, customer and item filters, current line detail and
+a controlled CSV at `/reports/exports/profitability.csv`. Current active members
+may read; Owner/Admin/Manager may export. Both views revalidate membership and
+permissions under the existing tenant posting lock. Reads, filter choices,
+corrections, dispatches and costs remain tenant-scoped. HTML and CSV disable shared
+caching, exports materialize under the lock, and rows are capped at 10,000 before
+download. Text cells receive spreadsheet-formula protection; signed numeric
+margins remain numeric. Detail pages contain 25 rows and preserve filters.
+
+Dates include both endpoints and select the **original invoice's issue date**.
+All currently issued corrections and unreversed dispatches for those invoices are
+included, even when their dates fall outside the selected period. This is a
+current invoice-cohort estimate, not a posting-period or historical profit report.
+Drafts and draft corrections are excluded. Payments do not affect this estimate.
+Archived customers/items retain their history; detail/CSV names use issued snapshots.
+
+Each original or debit-note line starts from its saved `taxable_amount`: revenue
+after discounts and before GST. Issued credit lines subtract their saved amounts
+and quantities from the exact source line, including credits against debit notes.
+Separate subqueries prevent multiple credits/dispatches from multiplying sums.
+Revenue and cost remain in INR; quantities in different units are never combined.
+
+Product costs come from the immutable value removed by each active dispatch, not
+current catalog prices, current stock averages or inferred historical costs. A
+reversed dispatch contributes neither quantity nor cost. Missing movement legs,
+unknown costs and quantity mismatches withhold margin. Zero recorded cost is valid;
+negative margins and rounding residuals are retained. A fully credited, undispatched
+product line may show zero revenue/cost/margin. A credit after dispatch does not
+return goods automatically; the mismatch stays visible until the recorded physical
+quantity agrees with the net invoice quantity. The existing whole-dispatch return
+workflow remains unchanged; partial customer returns are still outside scope.
+
+Margin is shown only for original product lines whose current net invoice quantity
+exactly equals their unreversed dispatched quantity and whose cost records are
+complete. Service costs are unavailable. Debit-note lines have revenue but no
+supported linked dispatch workflow, so their margin is withheld. Summary totals
+show selected revenue, covered revenue/cost/margin, and the count and revenue of
+excluded lines. No covered lines means margin is **Unavailable**, not an assumed
+zero. No operating expense, service/job cost, general-ledger or net-profit
+calculation is introduced.
+
+This reporting slice adds no migration or new dependency. Apply the preceding
+valuation migrations `inventory.0005` and `inventory.0006` before serving the combined
+update. Existing age/valuation pagination keys are now accepted by the shared URL
+helper, alongside the new gross-margin pagination key.
+
+Local verification and pending release steps are recorded in
+[profitability evidence](evidence/invoice-gross-margin-local-2026-12-07.json).
+Hosted CI and AWS release verification remain pending. No production record or
+provider configuration was changed.
+
+The full PostgreSQL suite passed 532 tests and 175 subtests, with one optional
+boto3 SDK check skipped. All 21 profitability tests passed, covering corrections,
+cost/quantity gaps, discount/rounding behavior, snapshot history, tenant isolation,
+current permissions, CSV controls and bounded pagination/query counts. A separate
+regression test verifies the existing stock age/valuation pagination keys. Real
+logical and encrypted restore drills passed. The full desktop/mobile suite passed
+37 cases with three viewport-specific skips, and both margin journeys passed again
+after the final wording changes. Automated accessibility and reflow checks passed;
+desktop/mobile screenshots were visually inspected. Ruff, Django, migration/schema,
+frontend-build and diff checks passed.
+
+## Personal business dashboards
+
+Open **Insights → My dashboard** to choose cards for sales and receivables,
+low stock, and invoice gross margin. Sales and low stock are shown by default.
+Choices are saved for each member and business, including an empty selection.
+Each card links to its underlying report or inventory view.
+
+Apply `dashboard.0001_initial` before serving this update. The restore manifest
+includes dashboard preferences. The platform overview remains in Django admin
+for superadmins with a current MFA session.
+
+The combined release candidate passed 536 PostgreSQL tests and 175 subtests,
+including logical and encrypted restore drills. One optional boto3 test was
+skipped. The dashboard migration applied to the populated local review database,
+and desktop and mobile checks verified that card choices persisted after signing
+in again. Hosted CI and the AWS release remain pending.
 
 ## Publication status
 

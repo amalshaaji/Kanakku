@@ -1,10 +1,16 @@
 from django.urls import path
 
-from apps.reports import operation_views, views
+from apps.reports import operation_views, profitability_views, views
 
 app_name = "reports"
 
 urlpatterns = [
+    path("profitability/", profitability_views.report_page, name="profitability"),
+    path(
+        "exports/profitability.csv",
+        profitability_views.export_report,
+        name="export_profitability",
+    ),
     path("operations/", operation_views.report_page, name="operations"),
     path(
         "exports/operations/<str:kind>.csv",

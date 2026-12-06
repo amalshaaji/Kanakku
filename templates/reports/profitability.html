@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Invoice gross margin | KanakkuPro{% endblock %}
+{% block breadcrumbs %}{% include "partials/breadcrumbs.html" with current_page="Invoice gross margin" %}{% endblock %}
+{% block content %}
+{% include "partials/page_heading.html" with eyebrow=request.tenant.name heading="Invoice gross margin" description="Compare invoice revenue with recorded dispatch costs, and see which lines still need complete cost information." %}
+<form method="get" class="card border border-base-300 bg-base-100 mb-6">
+  <div class="card-body">
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{% for field in period_form %}<div>{% include "partials/form_field.html" with field=field %}</div>{% endfor %}</div>
+    {% if period_form.non_field_errors %}<div class="alert alert-error" role="alert">{{ period_form.non_field_errors }}</div>{% endif %}
+    <div class="card-actions mt-2"><button class="btn btn-primary" type="submit">Apply margin filters</button><a class="btn btn-ghost" href="{% url 'reports:profitability' %}">Clear filters</a></div>
+  </div>
+</form>
+<p class="mb-6 text-sm leading-6">Dates select original invoices and include both endpoints. Their currently issued credit/debit notes and unreversed dispatches are included even when dated outside this range. Revenue is after discounts and before tax. This is a current gross-margin estimate; it excludes operating expenses and service costs and is not a historical profit statement.</p>
+{% if not period_form.errors %}
+<section class="grid gap-4 mb-6 sm:grid-cols-2 xl:grid-cols-4" aria-label="Gross margin summary">
+  <article class="card border border-base-300 bg-base-100"><div class="card-body"><h2 class="font-semibold">Selected net revenue</h2><p class="text-xl break-words">INR {{ summary.net_revenue|floatformat:2 }}</p><p class="text-sm">All selected lines, including incomplete costs</p></div></article>
+  <article class="card border border-base-300 bg-base-100"><div class="card-body"><h2 class="font-semibold">Covered revenue</h2><p class="text-xl break-words">INR {{ summary.covered_revenue|floatformat:2 }}</p><p class="text-sm">Fully dispatched product lines with known costs</p></div></article>
+  <article class="card border border-base-300 bg-base-100"><div class="card-body"><h2 class="font-semibold">Covered dispatch cost</h2><p class="text-xl break-words">INR {{ summary.covered_cost|floatformat:2 }}</p><p class="text-sm">Recorded cost for the same covered lines</p></div></article>
+  <article class="card border border-base-300 bg-base-100"><div class="card-body"><h2 class="font-semibold">Covered gross margin</h2><p class="text-xl break-words">{% if summary.covered_margin != None %}INR {{ summary.covered_margin|floatformat:2 }}{% else %}Unavailable{% endif %}</p><p class="text-sm">Covered revenue less covered dispatch cost</p></div></article>
+</section>
+<section class="card border border-base-300 bg-base-100 mb-6" aria-labelledby="coverage-heading"><div class="card-body">
+  <h2 class="card-title" id="coverage-heading">Cost coverage</h2>
+  <p>{{ summary.covered_lines }} of {{ summary.line_count }} invoice line{{ summary.line_count|pluralize }} {{ summary.line_count|pluralize:'has,have' }} a margin estimate. {{ summary.incomplete_lines }} line{{ summary.incomplete_lines|pluralize }} {{ summary.incomplete_lines|pluralize:'is,are' }} excluded, representing INR {{ summary.incomplete_revenue|floatformat:2 }} in net revenue.</p>
+  <p class="text-sm leading-6">Partial dispatches, missing costs, service lines and debit-note lines remain visible below. A financial credit does not itself return stock. Dispatch quantities must match the net invoiced quantities before a margin is shown.</p>
+</div></section>
+<div class="flex flex-wrap items-center justify-between gap-3 mb-3"><h2 class="text-xl font-semibold">Invoice line detail</h2>{% if can_export %}<a class="btn btn-outline btn-sm" href="{% url 'reports:export_profitability' %}?{{ filter_query }}">Export gross margin CSV</a>{% endif %}</div>
+<p class="text-sm mb-3">Current snapshot generated {{ generated_at|date:"Y-m-d H:i:s T" }}. Item and customer names use issued document snapshots. Dispatch cost is blank when any active dispatch lacks a supported cost. Margin is blank until the line has complete cost and quantity coverage.</p>
+<div class="overflow-x-auto rounded-box border border-base-300 bg-base-100" tabindex="0" role="region" aria-label="Invoice gross margin detail">
+<table class="table min-w-[64rem]">
+  <thead><tr><th scope="col">Document / customer</th><th scope="col">Line snapshot</th><th scope="col">Net quantity</th><th scope="col">Net revenue (INR)</th><th scope="col">Dispatched quantity</th><th scope="col">Dispatch cost (INR)</th><th scope="col">Gross margin (INR)</th><th scope="col">Coverage</th></tr></thead>
+  <tbody>{% for line in page_obj %}<tr>
+    <th scope="row"><a class="link" href="{% url 'sales:detail' line.invoice_id %}">{{ line.invoice.number }}</a><div class="font-normal text-sm">{{ line.invoice.buyer_snapshot.name }}</div>{% if line.invoice.parent_id %}<div class="font-normal text-sm">Debit note for <a class="link" href="{% url 'sales:detail' line.invoice.parent_id %}">{{ line.invoice.parent.number }}</a></div>{% endif %}</th>
+    <td><span class="break-words">{{ line.description }}</span><div class="text-sm">Line {{ line.position }}</div></td>
+    <td>{{ line.net_quantity|floatformat:'-4' }} {{ line.unit }}</td><td>{{ line.net_revenue|floatformat:2 }}</td><td>{{ line.dispatched_quantity|floatformat:'-4' }} {{ line.unit }}</td>
+    <td>{% if line.dispatch_cost != None %}{{ line.dispatch_cost|floatformat:2 }}{% else %}—{% endif %}</td><td>{% if line.gross_margin != None %}{{ line.gross_margin|floatformat:2 }}{% else %}—{% endif %}</td><td>{{ line.coverage_label }}</td>
+  </tr>{% empty %}<tr><td colspan="8" class="py-10 text-center">No issued invoice lines match these filters.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% include "reports/pagination.html" with page=page_obj parameter="gpage" %}
+{% endif %}
+{% endblock %}

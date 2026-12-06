@@ -93,6 +93,16 @@ class AdminSecurityTests(TransactionTestCase):
         self.assertIsNone(event.tenant_id)
         self.assertEqual(event.correlation_id, response["X-Request-ID"])
 
+    def test_platform_overview_requires_superuser_after_mfa(self):
+        self.activate()
+        self.reauthenticate()
+        url = reverse("admin:index")
+        self.assertContains(self.client.get(url), "Platform overview")
+        get_user_model().objects.filter(pk=self.user.pk).update(is_superuser=False)
+        response = self.client.get(url)
+        self.assertNotContains(response, "Platform overview")
+        self.assertNotIn("platform_workspaces", response.context)
+
     def test_password_login_does_not_complete_before_mfa_challenge(self):
         self.activate()
         self.client.logout()

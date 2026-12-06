@@ -1,0 +1,70 @@
+{
+  "verification_date_local": "2026-12-07",
+  "timezone": "Asia/Kolkata",
+  "status": "implemented_and_verified_locally_not_deployed",
+  "base_commit": "3ed0e55312e07b22807c2951b8cafd42ad7cf048",
+  "scope": "Finish and verify the moving-average inventory valuation slice before profitability reporting.",
+  "migrations": [
+    "inventory.0005_moving_average_valuation",
+    "inventory.0006_valuation_integrity"
+  ],
+  "fixes": [
+    "Unknown-cost opening stock retains an explicit unvalued state without crashing.",
+    "Quantity, revision, average cost and carrying value persist in one balance write.",
+    "No-change stocktakes preserve exact carrying value unless a new cost is entered.",
+    "Stocktake quantity differences preserve paise residuals instead of repricing the whole position.",
+    "Full-precision multiplication and wider stored costs support maximum inputs and tiny quantities.",
+    "Stock reconciliation checks average/value consistency, receipt costs, transfer value pairs and dispatch-return values.",
+    "Permanent stocktake details show the recorded cost and resulting value."
+  ],
+  "backend": {
+    "passed": 510,
+    "skipped": 1,
+    "subtests_passed": 170,
+    "skipped_reason": "Optional boto3 SDK check; the backup workflow installs that SDK.",
+    "database": "Isolated localhost PostgreSQL on port 55438",
+    "new_valuation_tests": 20,
+    "logical_restore": "Passed with nonzero warehouse values, costed counts, transfers, dispatches and reversals.",
+    "encrypted_restore": "Passed with the costed synthetic history and whole-record manifest comparison.",
+    "coverage": [
+      "Weighted purchase costs, rounding and final-outflow value conservation",
+      "Known and unknown stock mixing and explicit recosting",
+      "Exact dispatch returns after subsequent cost changes",
+      "Maximum quantity/cost, tiny quantity, zero cost and invalid inputs",
+      "Idempotency, audit rollback and concurrent cost-review rejection",
+      "Current role checks and foreign-tenant denial",
+      "Database valuation consistency and append-only cost history",
+      "Report/CSV filters, private caching, export denial, tenant isolation, row limits and formula safety"
+    ]
+  },
+  "browser": {
+    "passed": 37,
+    "viewport_specific_skips": 3,
+    "viewports": ["1440x1000", "390x844"],
+    "automated_accessibility": "Passed",
+    "responsive_reflow": "Passed",
+    "valuation_journey": "Reviewed costed opening, stale stocktake rejection, same-quantity recost, permanent history, matching current valuation and CSV.",
+    "visually_inspected": [
+      "phase6-artifacts/inventory-valuation-desktop.png",
+      "phase6-artifacts/inventory-valuation-mobile.png"
+    ],
+    "provider_requests": "Mocked in the synthetic localhost review server."
+  },
+  "checks": {
+    "ruff": "Passed",
+    "django": "Passed",
+    "migration_consistency": "Passed against the isolated review database",
+    "applied_review_schema": "Passed",
+    "frontend_build": "Passed using the existing temporary Node runtime",
+    "diff_whitespace": "Passed"
+  },
+  "limitations": [
+    "Historical costs are not inferred or backfilled; existing stock remains unvalued until reviewed recosting.",
+    "Valuation is a current operational estimate; no historical valuation, general-ledger posting or profitability calculation is provided.",
+    "The reconciliation command checks cost consistency and linked values, not a full historical valuation replay.",
+    "Hosted CI, AWS migration/deployment and production release verification remain pending."
+  ],
+  "production_data_changed": false,
+  "real_provider_payments_performed": false,
+  "next_feature_slice": "Profitability reporting, with separate revenue/cost recognition scope."
+}

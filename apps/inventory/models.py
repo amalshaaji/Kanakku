@@ -41,7 +41,7 @@ class StockBalance(models.Model):
     revision = models.PositiveBigIntegerField(default=0)
     reorder_point = models.DecimalField(max_digits=18, decimal_places=4, default=0)
     average_unit_cost = models.DecimalField(
-        max_digits=18, decimal_places=6, null=True, blank=True
+        max_digits=20, decimal_places=6, null=True, blank=True
     )
     inventory_value = models.DecimalField(
         max_digits=32, decimal_places=2, null=True, blank=True
@@ -68,6 +68,18 @@ class StockBalance(models.Model):
             models.CheckConstraint(
                 condition=Q(inventory_value__isnull=True) | Q(inventory_value__gte=0),
                 name="stock_inventory_value_nonnegative",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    Q(inventory_value__isnull=True, average_unit_cost__isnull=True)
+                    | Q(quantity=0, inventory_value=0, average_unit_cost__isnull=True)
+                    | Q(
+                        quantity__gt=0,
+                        inventory_value__isnull=False,
+                        average_unit_cost__isnull=False,
+                    )
+                ),
+                name="stock_balance_valuation_consistent",
             ),
         ]
         indexes = [
@@ -161,7 +173,7 @@ class GoodsReceiptLine(ImmutableLedger):
     quantity = models.DecimalField(max_digits=10, decimal_places=4)
     unit = models.CharField(max_length=40)
     unit_cost = models.DecimalField(
-        max_digits=18, decimal_places=6, null=True, blank=True
+        max_digits=20, decimal_places=6, null=True, blank=True
     )
 
     class Meta:
@@ -231,7 +243,7 @@ class StockAdjustment(ImmutableLedger):
     quantity_after = models.DecimalField(max_digits=18, decimal_places=4)
     reason = models.TextField(max_length=1000)
     unit_cost = models.DecimalField(
-        max_digits=18, decimal_places=6, null=True, blank=True
+        max_digits=20, decimal_places=6, null=True, blank=True
     )
     value_after = models.DecimalField(
         max_digits=32, decimal_places=2, null=True, blank=True
@@ -372,7 +384,7 @@ class StockMovement(ImmutableLedger):
     kind = models.CharField(max_length=16, choices=Kind.choices)
     quantity = models.DecimalField(max_digits=18, decimal_places=4)
     unit_cost = models.DecimalField(
-        max_digits=18, decimal_places=6, null=True, blank=True
+        max_digits=20, decimal_places=6, null=True, blank=True
     )
     value_delta = models.DecimalField(
         max_digits=32, decimal_places=2, null=True, blank=True

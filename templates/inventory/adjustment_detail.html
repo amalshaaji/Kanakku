@@ -9,6 +9,8 @@
 <div><dt class="font-semibold">Quantity before</dt><dd>{{ adjustment.quantity_before|floatformat:'-4' }} {{ adjustment.unit }}</dd></div>
 <div><dt class="font-semibold">Counted quantity</dt><dd>{{ adjustment.quantity_after|floatformat:'-4' }} {{ adjustment.unit }}</dd></div>
 <div><dt class="font-semibold">Change to stock</dt><dd>{% if adjustment.difference > 0 %}+{% endif %}{{ adjustment.difference|floatformat:'-4' }} {{ adjustment.unit }}</dd></div>
+<div><dt class="font-semibold">Recorded unit cost (INR)</dt><dd>{% if adjustment.unit_cost != None %}{{ adjustment.unit_cost|floatformat:6 }}{% else %}Unknown{% endif %}</dd></div>
+<div><dt class="font-semibold">Inventory value after count (INR)</dt><dd>{% if adjustment.value_after != None %}{{ adjustment.value_after|floatformat:2 }}{% else %}Unvalued{% endif %}</dd></div>
 <div><dt class="font-semibold">Reason</dt><dd class="break-words whitespace-pre-line">{{ adjustment.reason }}</dd></div>
 <div><dt class="font-semibold">Recorded by</dt><dd>{{ adjustment.created_by }}</dd></div>
 <div><dt class="font-semibold">Recorded</dt><dd>{{ adjustment.created_at }}</dd></div>

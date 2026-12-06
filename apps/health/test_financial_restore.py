@@ -141,6 +141,7 @@ def seed_billing_history(tenant, actor):
             expected_revision=row.revision if row else 0,
             expected_quantity=row.quantity if row else "0",
             expected_unit=extra.unit,
+            unit_cost="2.25" if kind == "opening" else None,
             key=uuid.uuid4(),
         )
     source = Invoice.objects.filter(
@@ -344,6 +345,9 @@ from apps.inventory.selectors import stock_discrepancies
 main = StockBalance.objects.get(warehouse__code='MAIN', item__unit='box')
 assert main.quantity == Decimal('2')
 assert StockBalance.objects.get(warehouse__code='SHOP').quantity == Decimal('1')
+shop = StockBalance.objects.get(warehouse__code='SHOP')
+assert shop.inventory_value == Decimal('12.35')
+assert main.inventory_value == Decimal('24.69')
 assert StockMovement.objects.count() == 14
 assert SalesDispatch.objects.count() == 2
 assert SalesDispatchLine.objects.count() == 2
@@ -351,6 +355,8 @@ assert SalesDispatchReversal.objects.count() == 1
 assert StockAdjustment.objects.count() == 3
 opening = StockBalance.objects.get(item__name='Opening restore item')
 assert opening.quantity == Decimal('2') and opening.revision == 6
+assert opening.inventory_value == Decimal('4.50')
+assert opening.average_unit_cost == Decimal('2.250000')
 assert stock_discrepancies(Tenant.objects.get()) == []
 from django.db import connection, transaction, DatabaseError
 try:

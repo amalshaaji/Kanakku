@@ -144,9 +144,9 @@ enforcement default off; provider creation and checkout require configuration. S
 provider configuration, plan publication, durable webhook processing, periodic
 reconciliation and the remaining paid-launch checks.
 
-### Current phase: billing lifecycle verification
+### Billing lifecycle verification
 
-Live integration preparation is now the active scope following the owner's
+Live integration preparation remains a pending workstream following the owner's
 2026-12-06 request to stop Test-mode provider setup. Separate Basic/Pro Live
 catalogue drafts, publication guards and the read-only `check_live_billing`
 command are implemented locally. See [Live billing setup](docs/razorpay-live.md).
@@ -171,12 +171,20 @@ alerts are implemented. Opening stock and reviewed stocktake adjustments are
 implemented locally, with permanent count records and stale-review protection.
 Sales dispatches now deduct stock when goods are sent from a warehouse, with
 partial deliveries and audited returned-goods reversals. Moving-average stock
-valuation is in local implementation; existing balances remain explicitly
+valuation is implemented and verified locally; existing balances remain explicitly
 unvalued until an operator enters reviewed cost data.
+Apply inventory migrations `0005` and `0006` before serving the valuation update;
+it remains pending CI and AWS release.
 **Insights → Purchase & inventory reports** adds
 current purchase/stock summaries, FIFO-based stock-age buckets, dated movement
-reports and controlled CSV exports. Stock aging is deployed on AWS; profitability
-and custom dashboards remain future work. Default login/business
+reports and controlled CSV exports. Stock aging is deployed on AWS.
+**Insights → Invoice gross margin** is implemented locally with original-invoice
+date, customer and item filters, covered-margin totals, visible cost gaps and a
+controlled CSV. It compares revenue after discounts and before tax with recorded
+unreversed dispatch costs. Partial dispatches, unknown costs, services and debit
+notes do not produce unsupported margins. It is a current operational estimate;
+historical/net-profit statements and custom dashboards remain future work.
+Default login/business
 setup now reaches the workspace;
 `BILLING_ONBOARDING_ENABLED` defaults false. Enable billing onboarding only when
 resuming the payment phase. See [Phase 9 scope and sequence](docs/phase-9-expansion.md).

@@ -46,3 +46,25 @@ class OperationsReportForm(ReportPeriodForm):
 
         super().__init__(*args, **kwargs)
         self.fields["warehouse"].queryset = Warehouse.objects.filter(tenant=tenant)
+
+
+class ProfitabilityReportForm(ReportPeriodForm):
+    customer = forms.ModelChoiceField(
+        queryset=None,
+        required=False,
+        widget=forms.Select(attrs={"class": "select select-bordered w-full"}),
+    )
+    item = forms.ModelChoiceField(
+        queryset=None,
+        required=False,
+        label="Item",
+        widget=forms.Select(attrs={"class": "select select-bordered w-full"}),
+    )
+
+    def __init__(self, *args, tenant, **kwargs):
+        from apps.catalog.models import CatalogItem
+        from apps.customers.models import Customer
+
+        super().__init__(*args, **kwargs)
+        self.fields["customer"].queryset = Customer.objects.filter(tenant=tenant)
+        self.fields["item"].queryset = CatalogItem.objects.filter(tenant=tenant)

@@ -25,6 +25,7 @@ from apps.inventory.services import (
     item_for_stock,
     movement,
     permission,
+    persist_balance,
     remove_valuation,
     text,
     warehouse,
@@ -197,6 +198,7 @@ def dispatch_goods(
         row = balance(tenant, wh, item)
         unit_cost, value = remove_valuation(row, qty)
         change(row, -qty)
+        persist_balance(row)
         saved = SalesDispatchLine.objects.create(
             dispatch=obj,
             invoice_line=line,
@@ -277,6 +279,7 @@ def reverse_dispatch(
                 -original.value_delta if original.value_delta is not None else None
             ),
         )
+        persist_balance(row)
         # Keep the dispatch-time name even when the catalog has been renamed.
         StockMovement.objects.create(
             tenant=tenant,

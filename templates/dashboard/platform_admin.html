@@ -1,0 +1,30 @@
+{% extends "admin/index.html" %}
+{% block content %}
+{% if platform_workspaces %}
+<section aria-labelledby="platform-overview" class="mb-8">
+  <h2 id="platform-overview" class="mb-4 text-xl font-semibold">Platform overview</h2>
+  <dl class="mb-6 grid gap-4 sm:grid-cols-3">
+    <div><dt>Workspaces</dt><dd>{{ platform_workspaces.total }}</dd></div>
+    <div><dt>Active workspaces</dt><dd>{{ platform_workspaces.active }}</dd></div>
+    <div><dt>Suspended workspaces</dt><dd>{{ platform_workspaces.suspended }}</dd></div>
+  </dl>
+  <h3 class="mb-2 font-semibold">Recorded subscription status</h3>
+  <ul class="mb-6">
+    {% for row in platform_subscriptions %}
+      <li>{{ row.plan__mode|title }} · {{ row.status|capfirst }} · {{ row.count }}</li>
+    {% empty %}
+      <li>No subscriptions recorded.</li>
+    {% endfor %}
+  </ul>
+  <h3 class="mb-2 font-semibold">Billing maintenance</h3>
+  <ul>
+    {% for run in platform_maintenance %}
+      <li>{{ run.get_mode_display }} · Last successful run: {{ run.succeeded_at|date:"Y-m-d H:i T"|default:"Never" }} · Recorded failures: {{ run.failures }}</li>
+    {% empty %}
+      <li>No maintenance runs recorded.</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{{ block.super }}
+{% endblock %}

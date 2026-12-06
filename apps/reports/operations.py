@@ -1,4 +1,4 @@
-"""Current purchase/stock state and dated operation postings; no valuation claims."""
+"""Current purchase/stock estimates and dated operational postings."""
 
 from decimal import Decimal
 from zoneinfo import ZoneInfo

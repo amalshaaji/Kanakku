@@ -1,10 +1,13 @@
 from allauth.account.decorators import secure_admin_login
 from allauth.mfa.models import Authenticator
 from apps.billing import standard
+from apps.dashboard.platform import with_platform_overview
 from apps.dashboard.views import home
 from django.contrib import admin
 from django.urls import include, path
 
+admin.site.index_template = "dashboard/platform_admin.html"
+admin.site.index = with_platform_overview(admin.site.index)
 admin.site.login = secure_admin_login(admin.site.login)
 if admin.site.is_registered(Authenticator):
     admin.site.unregister(Authenticator)

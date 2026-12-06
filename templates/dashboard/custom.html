@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}My dashboard | KanakkuPro{% endblock %}
+{% block breadcrumbs %}{% include "partials/breadcrumbs.html" with current_page="My dashboard" %}{% endblock %}
+{% block content %}
+{% include "partials/page_heading.html" with eyebrow=request.tenant.name heading="My dashboard" %}
+<section aria-label="Selected dashboard cards" class="mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+  {% if "sales" in selected %}
+  <article class="card border border-base-300 bg-base-100"><div class="card-body">
+    <h2 class="card-title">Sales and receivables</h2>
+    <dl><dt>Net invoiced</dt><dd>INR {{ sales.invoiced|floatformat:2 }}</dd><dt>Outstanding</dt><dd>INR {{ sales.receivables|floatformat:2 }}</dd></dl>
+    <a class="link" href="{% url 'reports:financial' %}">Financial reports</a>
+  </div></article>
+  {% endif %}
+  {% if "stock" in selected %}
+  <article class="card border border-base-300 bg-base-100"><div class="card-body">
+    <h2 class="card-title">Low stock</h2>
+    <p>{{ low_stock }} stock position{{ low_stock|pluralize }} at or below reorder point</p>
+    <a class="link" href="{% url 'inventory:stock' %}?low=1">View low stock</a>
+  </div></article>
+  {% endif %}
+  {% if "margin" in selected %}
+  <article class="card border border-base-300 bg-base-100"><div class="card-body">
+    <h2 class="card-title">Invoice gross margin</h2>
+    <p>{% if margin.covered_margin != None %}INR {{ margin.covered_margin|floatformat:2 }}{% else %}Unavailable{% endif %}</p>
+    <p>{{ margin.covered_lines }} of {{ margin.line_count }} invoice lines have a margin estimate.</p>
+    <a class="link" href="{% url 'reports:profitability' %}">Review gross margin</a>
+  </div></article>
+  {% endif %}
+  {% if not selected %}<p>Choose the cards you want to see below.</p>{% endif %}
+</section>
+<form method="post" class="card border border-base-300 bg-base-100 max-w-lg">
+  <div class="card-body">
+    {% csrf_token %}
+    <fieldset>
+      <legend class="font-semibold mb-2">Choose dashboard cards</legend>
+      {{ form.widgets.errors }}
+      {% for option in form.widgets %}<div class="mb-2">{{ option }}</div>{% endfor %}
+    </fieldset>
+    <div class="card-actions"><button class="btn btn-primary" type="submit">Save dashboard</button></div>
+  </div>
+</form>
+{% endblock %}

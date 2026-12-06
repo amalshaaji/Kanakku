@@ -16,6 +16,9 @@ def report_page_url(context, parameter, number):
         "spage",
         "mpage",
         "supage",
+        "apage",
+        "vpage",
+        "gpage",
     }:
         raise ValueError("Unknown report page.")
     query[parameter] = str(number)

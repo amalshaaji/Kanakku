@@ -1,0 +1,80 @@
+{
+  "verification_date_local": "2026-12-07",
+  "timezone": "Asia/Kolkata",
+  "status": "implemented_and_verified_locally_not_deployed",
+  "scope": "Current invoice gross-margin estimates with visible cost and dispatch coverage gaps.",
+  "routes": {
+    "page": "/reports/profitability/",
+    "export": "/reports/exports/profitability.csv"
+  },
+  "calculation": {
+    "period_basis": "Original invoice issue date selects the cohort; all current issued corrections and unreversed dispatches are included regardless of their dates.",
+    "revenue": "Saved taxable amounts after discounts and before tax, less issued credits against each original or debit-note source line.",
+    "cost": "Recorded immutable value removed by unreversed invoice-linked dispatches.",
+    "margin": "Net revenue less recorded cost, only for original product lines with complete costs and matching net invoiced/dispatched quantities.",
+    "unavailable": "Services, debit-note costs, partial dispatches, quantity mismatches and missing/unknown dispatch costs remain visible without margin estimates.",
+    "rounding": "Use issued paise amounts and recorded removed values; do not reprice from current catalog prices or stock averages."
+  },
+  "backend": {
+    "passed": 532,
+    "skipped": 1,
+    "subtests_passed": 175,
+    "skipped_reason": "Optional boto3 SDK check; installed by the backup workflow.",
+    "profitability_tests": 21,
+    "additional_pagination_regression_tests": 1,
+    "database": "Disposable localhost PostgreSQL on port 55438",
+    "logical_restore": "Passed",
+    "encrypted_restore": "Passed",
+    "covered": [
+      "Before-tax discounted/rounded revenue and recorded dispatch costs",
+      "Multiple credits and dispatches without multiplying sums",
+      "Credits on debit notes, draft exclusion and cash-payment independence",
+      "Current invoice-cohort semantics for later corrections and dispatches",
+      "Missing movement legs, unknown costs, physical returns and quantity mismatches",
+      "Zero costs, negative margins and fully credited undispatched products",
+      "Archived items, snapshot names and independence from current prices/costs",
+      "Real foreign-business invoice isolation, forged tenant identifiers and foreign filters",
+      "Current read/export permissions, GET-only requests and private caching",
+      "CSV formula safety, signed numbers, row limits and blank unavailable margins",
+      "Bounded query counts and filter-preserving pagination",
+      "Existing stock age/valuation pagination keys"
+    ]
+  },
+  "browser": {
+    "passed": 37,
+    "viewport_specific_skips": 3,
+    "final_report_recheck_passed": 2,
+    "viewports": ["1440x1000", "390x844"],
+    "automated_accessibility": "Passed",
+    "responsive_reflow": "Passed",
+    "journey": "Costed opening stock, partial/full dispatch, margin and CSV agreement, returned goods causing incomplete coverage, viewer read access and export denial.",
+    "visually_inspected": [
+      "phase6-artifacts/invoice-gross-margin-desktop.png",
+      "phase6-artifacts/invoice-gross-margin-mobile.png"
+    ],
+    "real_provider_requests": false
+  },
+  "checks": {
+    "ruff": "Passed",
+    "django": "Passed",
+    "migration_consistency": "Passed",
+    "applied_review_schema": "Passed",
+    "frontend_build": "Passed using the existing temporary Node runtime",
+    "diff_whitespace": "Passed"
+  },
+  "schema": {
+    "new_migrations": false,
+    "requires_prior_valuation_migrations": [
+      "inventory.0005_moving_average_valuation",
+      "inventory.0006_valuation_integrity"
+    ]
+  },
+  "limitations": [
+    "Current operational gross margin only; no historical posting-period profit, operating expense, service/job-cost or net-profit calculation.",
+    "Partial customer returns and debit-note dispatches retain their separate scope gates.",
+    "No new billing entitlement or payment-provider activation.",
+    "Hosted CI, AWS deployment and authenticated production release checks remain pending."
+  ],
+  "production_data_changed": false,
+  "next_feature_slice": "Custom dashboards."
+}

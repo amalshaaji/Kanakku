@@ -23,6 +23,7 @@ MODELS = (
     "billing.BillingEvent",
     "billing.BillingMaintenance",
     "customers.Customer",
+    "dashboard.DashboardPreference",
     "purchasing.Supplier",
     "purchasing.PurchaseOrder",
     "purchasing.PurchaseOrderLine",

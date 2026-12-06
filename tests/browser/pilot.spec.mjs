@@ -7,7 +7,7 @@ if (!password || password.length < 16) throw new Error('Set an ephemeral review 
 
 const ownerPaths = [
   '/dashboard/', '/customers/', '/customers/new/', '/catalog/', '/catalog/new/',
-  '/invoices/', '/invoices/new/', '/invoices/settings/', '/reports/', '/reports/financial/', '/reports/operations/',
+  '/invoices/', '/invoices/new/', '/invoices/settings/', '/reports/', '/reports/financial/', '/reports/operations/', '/reports/profitability/',
   '/dashboard/pilot/', '/tenants/team/', '/billing/', '/billing/choose/', '/suppliers/', '/suppliers/new/', '/purchase-orders/', '/purchase-orders/new/', '/inventory/', '/inventory/warehouses/', '/inventory/warehouses/new/', '/inventory/movements/', '/inventory/transfers/new/', '/inventory/reorder/', '/inventory/opening/new/', '/inventory/stocktakes/new/', '/inventory/adjustments/', '/inventory/dispatches/',
 ];
 
@@ -416,18 +416,21 @@ test('owner reviews opening stock and physical stocktakes with permanent history
   await page.locator('#id_tax_treatment').selectOption('taxable');
   await page.locator('#id_tax_rate').fill('18');
   await page.getByRole('button', {name:'Save item', exact:true}).click();
-  async function review(path, quantity, reason) {
+  async function review(path, quantity, reason, cost = '') {
     await page.goto(path);
     await page.getByRole('combobox', {name:'Warehouse', exact:true}).selectOption({label:`${code} — Count warehouse`});
     await page.getByRole('combobox', {name:'Product', exact:true}).selectOption({label:product});
     await page.getByRole('spinbutton', {name:'Counted quantity', exact:true}).fill(quantity);
     await page.getByRole('textbox', {name:'Reason', exact:true}).fill(reason);
+    await page.getByRole('spinbutton', {name:'Average unit cost (INR)', exact:true}).fill(cost);
     await page.getByRole('button', {name:'Review stock adjustment', exact:true}).click();
     await expect(page.getByRole('heading', {name:'Review stock adjustment', exact:true})).toBeVisible();
   }
   await page.goto('/inventory/opening/new/');
   await audit(page, info, 'opening-stock-form');
-  await review('/inventory/opening/new/', '12.3456', 'Initial physical count');
+  await review('/inventory/opening/new/', '12.3456', 'Initial physical count', '2.25');
+  const warehouseId = await page.locator('#id_warehouse').inputValue();
+  await expect(page.getByText('INR 2.25 (sets the value of all counted stock)', {exact:true})).toBeVisible();
   await expect(page.getByText('+12.3456 pcs', {exact:true})).toBeVisible();
   await audit(page, info, 'opening-stock-review');
   await expect(page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).resolves.toBe(true);
@@ -455,7 +458,7 @@ test('owner reviews opening stock and physical stocktakes with permanent history
   await page.screenshot({path:`phase6-artifacts/stocktake-review-${info.project.name}.png`,fullPage:true});
   await page.getByRole('button', {name:'Confirm stock adjustment', exact:true}).click();
   await expect(page.getByRole('heading', {name:/^ADJ-/})).toBeVisible();
-  await review('/inventory/stocktakes/new/', '8', 'Count matches');
+  await review('/inventory/stocktakes/new/', '8', 'Count matches', '4.50');
   await expect(page.getByText('No quantity change. Confirmation will retain a record of this count.', {exact:true})).toBeVisible();
   await page.getByRole('button', {name:'Confirm stock adjustment', exact:true}).click();
   await expect(page.getByText(/The count matched the balance/)).toBeVisible();
@@ -466,6 +469,19 @@ test('owner reviews opening stock and physical stocktakes with permanent history
   await expect(page.getByText('12.3456 pcs', {exact:true})).toBeVisible();
   await page.goto('/inventory/?q='+encodeURIComponent(product));
   await expect(page.getByRole('row').filter({hasText:product}).getByRole('cell').nth(1)).toHaveText('8');
+  await page.goto('/reports/operations/?warehouse='+warehouseId);
+  const valuation = page.getByRole('region', {name:'Current inventory valuation report'});
+  const valuedRow = valuation.getByRole('row').filter({hasText:product});
+  await expect(valuedRow).toContainText('4.500000');
+  await expect(valuedRow).toContainText('36.00');
+  await expect(valuedRow).toContainText('Valued');
+  await audit(page, info, 'inventory-valuation');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({path:`phase6-artifacts/inventory-valuation-${info.project.name}.png`,fullPage:true});
+  const download = page.waitForEvent('download');
+  await page.getByRole('link', {name:'Export inventory valuation CSV', exact:true}).click();
+  const csv = await readFile(await (await download).path(), 'utf8');
+  expect(csv).toContain('4.500000,36.00,valued');
 });
 
 test('owner dispatches partial invoice goods, rejects excess quantities and reverses returned goods', async ({ page }, info) => {
@@ -490,6 +506,8 @@ test('owner dispatches partial invoice goods, rejects excess quantities and reve
   await page.locator('#id_warehouse').selectOption({label:`${code} — Dispatch warehouse`});
   await page.locator('#id_item').selectOption({label:product});
   await page.locator('#id_quantity').fill('12');
+  await page.locator('#id_unit_cost').fill('2');
+  const itemId = await page.locator('#id_item').inputValue();
   await page.locator('#id_reason').fill('Physical opening count');
   await page.getByRole('button', {name:'Review stock adjustment', exact:true}).click();
   await page.getByRole('button', {name:'Confirm stock adjustment', exact:true}).click();
@@ -539,6 +557,20 @@ test('owner dispatches partial invoice goods, rejects excess quantities and reve
   await page.goto(invoiceUrl);
   await expect(progress().getByRole('cell').nth(3)).toHaveText('0');
   await expect(page.getByRole('link', {name:'Dispatch goods', exact:true})).toHaveCount(0);
+  const marginUrl = '/reports/profitability/?item='+itemId;
+  await page.goto(marginUrl);
+  await expect(page.getByRole('heading', {name:'Invoice gross margin', exact:true})).toBeVisible();
+  const marginRow = () => page.getByRole('region', {name:'Invoice gross margin detail'}).getByRole('row').filter({hasText:product});
+  await expect(marginRow()).toContainText('Costed and fully dispatched');
+  await expect(marginRow().getByRole('cell').nth(4)).toHaveText('20.00');
+  await expect(marginRow().getByRole('cell').nth(5)).toHaveText('30.00');
+  await audit(page, info, 'invoice-gross-margin');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({path:`phase6-artifacts/invoice-gross-margin-${info.project.name}.png`,fullPage:true});
+  const marginDownload = page.waitForEvent('download');
+  await page.getByRole('link', {name:'Export gross margin CSV', exact:true}).click();
+  const marginCsv = await readFile(await (await marginDownload).path(), 'utf8');
+  expect(marginCsv).toContain('50.00,10.0000,20.00,30.00,Costed and fully dispatched');
   await page.goto(firstDispatch);
   await page.locator('#id_reason').fill('All four goods physically returned');
   await page.locator('#id_goods_returned').check();
@@ -548,6 +580,10 @@ test('owner dispatches partial invoice goods, rejects excess quantities and reve
   await expect(progress().getByRole('cell').nth(2)).toHaveText('6');
   await expect(progress().getByRole('cell').nth(3)).toHaveText('4');
   await expect(page.getByRole('link', {name:'Dispatch goods', exact:true})).toBeVisible();
+  await page.goto(marginUrl);
+  await expect(marginRow()).toContainText('Awaiting full dispatch');
+  await expect(marginRow().getByRole('cell').nth(4)).toHaveText('12.00');
+  await expect(marginRow().getByRole('cell').nth(5)).toHaveText('—');
   await page.goto('/inventory/?q='+encodeURIComponent(product));
   await expect(page.getByRole('row').filter({hasText:product}).getByRole('cell').nth(1)).toHaveText('6');
   await page.goto('/inventory/movements/?q='+encodeURIComponent(product));
@@ -564,4 +600,31 @@ test('owner dispatches partial invoice goods, rejects excess quantities and reve
   await expect(page.getByRole('heading', {name:/^SD-/})).toBeVisible();
   await expect(page.getByRole('button', {name:'Reverse sales dispatch', exact:true})).toHaveCount(0);
   expect((await page.goto(createUrl)).status()).toBe(403);
+  await page.goto(marginUrl);
+  await expect(marginRow()).toContainText('Awaiting full dispatch');
+  await expect(page.getByRole('link', {name:'Export gross margin CSV', exact:true})).toHaveCount(0);
+  expect((await page.goto('/reports/exports/profitability.csv')).status()).toBe(403);
+});
+
+test('member saves dashboard cards and sees the selection after signing in again', async ({ page }, info) => {
+  await login(page, 'viewer@pilot.example.test');
+  await page.goto('/dashboard/custom/');
+  const cards = page.getByRole('region', {name: 'Selected dashboard cards'});
+  await page.getByRole('checkbox', {name: 'Sales and receivables', exact: true}).uncheck();
+  await page.getByRole('checkbox', {name: 'Low stock', exact: true}).uncheck();
+  await page.getByRole('checkbox', {name: 'Invoice gross margin', exact: true}).check();
+  await page.getByRole('button', {name: 'Save dashboard', exact: true}).click();
+  await expect(cards.getByRole('heading', {name: 'Invoice gross margin'})).toBeVisible();
+  await page.context().clearCookies();
+  await login(page, 'viewer@pilot.example.test');
+  await page.goto('/dashboard/custom/');
+  await expect(cards.getByRole('heading', {name: 'Invoice gross margin'})).toBeVisible();
+  await expect(cards.getByRole('heading', {name: 'Sales and receivables'})).toHaveCount(0);
+  await audit(page, info, 'custom-dashboard');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole('checkbox', {name: 'Sales and receivables', exact: true}).check();
+  await page.getByRole('checkbox', {name: 'Low stock', exact: true}).check();
+  await page.getByRole('checkbox', {name: 'Invoice gross margin', exact: true}).uncheck();
+  await page.getByRole('button', {name: 'Save dashboard', exact: true}).click();
+  await expect(cards.getByRole('heading', {name: 'Low stock'})).toBeVisible();
 });
