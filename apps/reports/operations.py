@@ -20,6 +20,7 @@ from django.db.models.functions import Coalesce, TruncDate
 from apps.inventory.models import GoodsReceiptLine, StockBalance, StockMovement
 from apps.purchasing.models import PurchaseOrder, PurchaseOrderLine
 from apps.reports.financial import in_period
+from apps.reports.stock_aging import stock_aging_report
 
 QUANTITY = DecimalField(max_digits=18, decimal_places=4)
 MONEY = DecimalField(max_digits=18, decimal_places=2)
@@ -123,6 +124,7 @@ def operations_report(tenant, filters):
         .annotate(quantity=Sum("remaining_quantity"))
         .order_by("unit"),
         "stocks": stocks.order_by("warehouse__code", "item__name", "id"),
+        "stock_aging": stock_aging_report(tenant, warehouse=wh),
         "stock_units": stocks.order_by()
         .values("unit")
         .annotate(quantity=Sum("quantity"))

@@ -40,6 +40,7 @@ def report_page(request):
             ("orders", "opage"),
             ("outstanding", "lpage"),
             ("stocks", "spage"),
+            ("stock_aging", "apage"),
             ("movements", "mpage"),
             ("supplier_totals", "supage"),
         ]:
@@ -127,6 +128,25 @@ def export_spec(kind, report):
                     and row.reorder_point > 0
                     and row.quantity <= row.reorder_point
                 ),
+            ),
+        ),
+        "stock-aging": (
+            "stock_aging",
+            (
+                "warehouse_code",
+                "product",
+                "age_bucket",
+                "quantity",
+                "unit",
+                "reconciliation_required",
+            ),
+            lambda row: (
+                row["warehouse"].code,
+                row["item"].name,
+                row["age_bucket"],
+                row["quantity"],
+                row["unit"],
+                row["reconciliation_required"],
             ),
         ),
         "stock-movements": (

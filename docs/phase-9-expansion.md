@@ -7,8 +7,9 @@ and requested that feature development move forward. Phase 9 expansion became
 the active feature workstream; supplier, purchasing, inventory, dispatch and
 operational-report slices were subsequently implemented. On 2026-12-06, Live
 billing preparation resumed after the expansion release. Phase 8 remains
-incomplete pending provider configuration and release gates; Phase 9 advanced
-reports and valuation also retain unimplemented scope. This records execution
+incomplete pending provider configuration and release gates; stock aging is now
+implemented locally while valuation, profitability and custom dashboards remain
+unimplemented. This records execution
 order without changing the original PRD phase numbering or release gates.
 
 Billing onboarding defaults off (`BILLING_ONBOARDING_ENABLED=false`): default
@@ -33,9 +34,9 @@ also disables Standard Checkout. No Live provider action is part of this phase.
    end-to-end provider checks and the reviewed transition to Live payments.
 
 Supplier contacts, purchase orders and quantity inventory are implemented locally.
-Purchase/inventory operational reports are also implemented. Custom dashboards,
-profitability, stock aging and the remaining inventory extensions retain their
-own release gates.
+Purchase/inventory operational reports are also implemented. Stock aging is now
+implemented locally and awaits CI/release checks. Custom dashboards, profitability,
+valuation and the remaining inventory extensions retain their own release gates.
 Manufacturing and complex approval workflows still require separate scoping.
 
 ## Supplier directory
@@ -197,8 +198,9 @@ after adding coverage for searches following a catalog rename.
 Open **Insights → Purchase & inventory reports** at `/reports/operations/`.
 Reports show purchase-order states and issued value before tax, issued totals by
 supplier, current outstanding product quantities, current warehouse stock, active
-low-stock positions, and movement quantities grouped by type and unit. Quantities
-in different units are never combined or converted.
+low-stock positions, movement quantities grouped by type and unit, and the stock
+age snapshot described below. Quantities in different units are never combined or
+converted.
 
 Date filters include both endpoints. Orders are selected by their order dates and
 show their current status; drafts/cancelled orders are excluded from issued-value
@@ -211,12 +213,12 @@ Movement dates use the business timezone and the posting operation timestamp:
 receipt creation, receipt reversal or transfer creation. Both transfer legs use
 the same timestamp, including at midnight boundaries. Reversal activity is shown
 on its own posting date, not moved back onto the original receipt's date. These
-are operational reports, not historical stock valuation, financial statements,
+are operational reports, not stock valuation, financial statements,
 accounts-payable balances or profitability calculations.
 
-Active business members can read reports. Owner/Admin/Manager can export one of
-four datasets: purchase orders, outstanding goods, stock balances and stock
-movements. Exports preserve filters, contain an `as_of_utc` column, reject datasets
+Active business members can read reports. Owner/Admin/Manager can export five
+datasets: purchase orders, outstanding goods, stock balances, stock aging and
+stock movements. Exports preserve filters, contain an `as_of_utc` column, reject datasets
 over 10,000 rows and escape spreadsheet-formula text cells. Numeric signed movement
 quantities remain numeric. CSV data is materialized under the posting lock before
 download; the lock is released before sending the response. Report and export
@@ -224,6 +226,25 @@ responses disable shared caching. All datasets and warehouse choices are scoped
 to the current business. Foreign warehouses or invalid dates return validation
 errors, without falling back to unfiltered data. Each main table is paginated at
 25 rows; pagination preserves filter and other page parameters.
+
+### Stock aging — local implementation
+
+The current stock-age table replays the tenant's immutable movement ledger using
+FIFO quantity layers. Receipt layers begin on the entered physical `received_on`
+date and retain that age through transfers. Dispatch and negative stocktake
+movements consume the oldest recorded layers; a dispatch reversal restores its
+original layers. A receipt reversal removes its exact receipt layer. The page
+shows 0–30, 31–60, 61–90 and over-90-day buckets.
+
+Opening stock and positive stocktake quantities have no recorded physical age and
+appear in `Unknown age`; the report does not invent a receipt date. If movement
+replay does not equal the current balance, that warehouse/product position is
+shown as `Needs reconciliation` rather than presenting misleading age buckets.
+The report is a current snapshot; date filters do not reconstruct historical
+balances. It reports quantity age only and does not calculate cost, valuation,
+profitability, accounting entries or tax values. The slice uses the existing
+immutable ledger and requires no schema migration. It remains local pending CI
+and deployment; no production inventory was read or changed for this feature.
 
 The reporting slice requires no schema migration. Local backend verification:
 383 tests passed, one SDK test skipped and 115 subtests passed. Eight focused
