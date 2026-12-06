@@ -1,0 +1,11 @@
+{
+  "verification_timestamp_utc": "2026-12-06T16:22:51Z",
+  "timezone": "Asia/Kolkata",
+  "host": "AWS Lightsail production host",
+  "command": "python manage.py check_email_transport",
+  "result": {
+    "smtp": "authentication_rejected",
+    "email_sent": false,
+    "delivery_verified": false
+  }
+}
