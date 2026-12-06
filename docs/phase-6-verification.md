@@ -362,9 +362,11 @@ After authorizing the AWS host IP `3.24.79.35/32` in Brevo, the production
 Brevo had no authenticated sending domains and flagged the existing freemail sender
 as not recommended. The dedicated subdomain `mail.kanakku.online` is now authenticated
 and branded with `em.mail.kanakku.online`; all seven Brevo TXT/CNAME records were
-verified. The existing apex and `www` A records were left unchanged. No sender
-address was changed and no message was sent. Inbox placement and application sender
-verification remain open. See [AWS SMTP evidence](evidence/aws-smtp-transport-2026-12-06.json).
+verified. The existing apex and `www` A records were left unchanged. Brevo now has
+the verified `KanakkuPro <notifications@mail.kanakku.online>` sender, and AWS
+`DEFAULT_FROM_EMAIL` uses it. The app container restarted and returned to healthy.
+No message was sent. Inbox placement and invitation acceptance remain open. See
+[AWS SMTP evidence](evidence/aws-smtp-transport-2026-12-06.json).
 
 The operator asked to move on from MFA setup, so live enrollment/recovery stays
 pending. A fresh reset delivery test must use an explicitly approved recipient;

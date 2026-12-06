@@ -1,5 +1,5 @@
 {
-  "verification_timestamp_utc": "2026-12-06T16:59:30Z",
+  "verification_timestamp_utc": "2026-12-06T17:08:59Z",
   "timezone": "Asia/Kolkata",
   "host": "AWS Lightsail production host",
   "command": "python manage.py check_email_transport",
@@ -27,8 +27,14 @@
     "branded_subdomain": "em.mail.kanakku.online",
     "dns_records_required": 7,
     "dns_records_verified_by_brevo": 7,
-    "sender_address_changed": false,
+    "sender_address_changed": true,
     "email_sent": false,
-    "verification_timestamp_utc": "2026-12-06T16:59:30Z"
+    "verification_timestamp_utc": "2026-12-06T16:59:30Z",
+    "sender": "notifications@mail.kanakku.online",
+    "sender_display_name": "KanakkuPro",
+    "sender_status_in_brevo": "verified",
+    "production_default_from_email_updated": true,
+    "production_app_container_health": "running|healthy",
+    "production_update_timestamp_utc": "2026-12-06T17:08:59Z"
   }
 }
