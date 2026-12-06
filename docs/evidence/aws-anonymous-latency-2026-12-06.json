@@ -1,0 +1,59 @@
+{
+  "verification_timestamp_utc": "2026-12-06T17:20:31Z",
+  "timezone": "Asia/Kolkata",
+  "target": "https://kanakku.online",
+  "method": "Three sequential anonymous GET requests per route; curl total duration includes DNS, connection, TLS, network and service time.",
+  "request_count": 15,
+  "routes": {
+    "/": {
+      "statuses": [
+        200,
+        200,
+        200
+      ],
+      "median_ms": 991.1,
+      "max_ms": 1020.9
+    },
+    "/accounts/login/": {
+      "statuses": [
+        200,
+        200,
+        200
+      ],
+      "median_ms": 894.3,
+      "max_ms": 932.4
+    },
+    "/health/live/": {
+      "statuses": [
+        200,
+        200,
+        200
+      ],
+      "median_ms": 903.8,
+      "max_ms": 947.8
+    },
+    "/health/ready/": {
+      "statuses": [
+        200,
+        200,
+        200
+      ],
+      "median_ms": 1322.1,
+      "max_ms": 2549.2
+    },
+    "/inventory/": {
+      "statuses": [
+        302,
+        302,
+        302
+      ],
+      "median_ms": 855.8,
+      "max_ms": 880.3
+    }
+  },
+  "authenticated": false,
+  "cold_start_controlled": false,
+  "representative_tenant_workload": false,
+  "approved_latency_slo": null,
+  "performance_gate_closed": false
+}

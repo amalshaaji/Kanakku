@@ -397,8 +397,10 @@ the existing evidence file still refer to manual run 10, not this later object.
   arrived in Spam; new-password sign-in was confirmed. The invitation stays pending.
 - Verify deployed platform-admin MFA/recovery, credential replacement and least
   privilege for database/operator access.
-- Measure representative deployed latency/cold starts and finish the manual
-  accessibility review.
+- Measure representative authenticated deployed latency/cold starts and finish
+  manual accessibility review. The 2026-12-06 anonymous GET baseline is recorded
+  in [latency evidence](evidence/aws-anonymous-latency-2026-12-06.json); it does
+  not close the signed-in or cold-start gate.
 - Approve support/incident ownership, nonfinancial retention/deletion, privacy/terms
   and the consenting 3–5-business pilot cohort.
 
