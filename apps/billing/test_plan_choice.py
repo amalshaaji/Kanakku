@@ -24,6 +24,13 @@ class PlanChoiceTests(BillingFixtures, TestCase):
                 billing_cycles=12,
                 visible=True,
             )
+        BillingPlan.objects.create(
+            code="legacy-monthly-test",
+            name="Legacy Monthly",
+            amount_paise=99900,
+            billing_cycles=12,
+            visible=True,
+        )
         self.assertRedirects(
             self.client.get(reverse("billing:after_login")), reverse("billing:choose")
         )
@@ -31,6 +38,12 @@ class PlanChoiceTests(BillingFixtures, TestCase):
         self.assertContains(response, "Choose your plan")
         self.assertContains(response, "brand/kanakku-basic-logo.svg")
         self.assertContains(response, "brand/kanakku-pro-logo.svg")
+        self.assertContains(response, "₹299.00")
+        self.assertContains(response, "₹499.00")
+        self.assertContains(response, "Choose Basic")
+        self.assertContains(response, "Choose Pro")
+        self.assertContains(response, "Payments are unavailable for this plan.")
+        self.assertNotContains(response, "Choose Legacy Monthly")
         self.assertFalse(PlanSelection.objects.exists())
         self.assertFalse(Subscription.objects.exists())
 

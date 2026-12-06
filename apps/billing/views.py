@@ -64,9 +64,12 @@ def choose(request):
         "billing/choose.html",
         {
             "plans": BillingPlan.objects.filter(
-                Q(visible=True) | Q(published=True), mode=settings.RAZORPAY_MODE
+                Q(visible=True) | Q(published=True),
+                mode=settings.RAZORPAY_MODE,
+                name__in=("Basic", "Pro"),
             ).order_by("amount_paise", "pk"),
             "selection": selection,
+            "checkout_configured": configured(),
             "test_mode": settings.RAZORPAY_MODE == "test",
         },
     )

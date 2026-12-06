@@ -1,0 +1,26 @@
+{
+  "date_local": "2026-12-07",
+  "timezone": "Asia/Kolkata",
+  "commit": "8e6c40327e006e3818549b52cd30d2f39a554712",
+  "ci_run": "https://github.com/amalshaaji/kanakkupro/actions/runs/47693448840",
+  "ci_conclusion": "success",
+  "image": "kanakkupro:8e6c403",
+  "image_id": "sha256:d0ec8c457b72af7fd0f8a34c358f130a84c2560d81dba563d8fd45aad1039264",
+  "container_health": "healthy",
+  "applied_migrations": [
+    "dashboard.0001_initial",
+    "inventory.0005_moving_average_valuation",
+    "inventory.0006_valuation_integrity"
+  ],
+  "https_checks": {
+    "/health/live/": 200,
+    "/health/ready/": 200,
+    "/accounts/login/": 200,
+    "/dashboard/custom/": 302,
+    "/reports/profitability/": 302,
+    "/admin/": 302
+  },
+  "protected_routes_redirected_to_login": true,
+  "authenticated_production_journeys_verified": false,
+  "pricing_redesign_included": false
+}
