@@ -412,10 +412,33 @@ Maintenance failures return a nonzero exit code. The health command prints only
 aggregate counts and issue names for stale/incomplete maintenance, old pending
 events, stale subscriptions/orders, unbound creation attempts, uncertain
 cancellations and cancellation dates passed while still active. It also returns
-nonzero on unhealthy state. Configure GitHub Actions failure notifications and an
-independent check of scheduler freshness, then demonstrate alert receipt before
-activation. A failed workflow alone cannot detect a scheduler that never starts.
-The worker's dummy email backend does not send alerts.
+nonzero on unhealthy state.
+
+The availability workflow now has a separate `billing-freshness` job, gated by the
+same repository variable `BILLING_JOBS_ENABLED`. It reads Actions metadata with
+`actions: read`; it needs no database or Razorpay secrets. Both processing and the
+health check must have succeeded in the same job of the current run attempt on
+`main`, within 60 minutes of processing start. Skipped/failed steps and merely
+successful setup jobs do not count. Missing evidence or API errors fail the check.
+Manual runs can establish freshness; its output identifies them separately from
+scheduled runs.
+
+Configure GitHub Actions failure notifications and demonstrate alert receipt before
+activation. The worker's dummy email backend does not send alerts. Both workflows
+still depend on GitHub Actions, so this cannot detect a complete GitHub scheduler
+outage; retain an external monitor for that failure. These scheduling limits are
+documented in [GitHub's schedule reference](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule).
+
+The same read-only check can run from an independent trusted monitor with a
+read-only Actions token for a private repository:
+
+```bash
+GITHUB_REPOSITORY=amalshaaji/kanakkupro python -m scripts.check_billing_freshness
+```
+
+Supply `GITHUB_TOKEN` through the monitor's secret manager when required. Do not
+put its value on the command line. Use the
+[Test-mode acceptance checklist](billing-test-acceptance.md) after credential rotation.
 
 One-time captured-payment recovery is documented in the
 [Standard Checkout guide](razorpay-standard-checkout.md). No provider credentials,
@@ -436,3 +459,23 @@ synthetic four-client HTTP/PDF benchmark preserved financial totals and denied
 cross-tenant invoice access. These results verify local behavior only. Real
 provider charges, delivery, cancellation and scheduler operation remain pending.
 See [verification evidence](evidence/billing-lifecycle-local-2026-12-06.json).
+
+### Deployed lifecycle release verification
+
+Commit `485b94d18afb4d1730689b5f880ea769f55726bf` passed
+[all CI jobs](https://github.com/amalshaaji/kanakkupro/actions/runs/47630101040)
+and is live in Render deploy `dep-dcai4f40916s73dm4fbg`. Release logs confirm
+checks, migration application, cache-table setup and pending-migration verification
+completed. Public liveness, readiness and sign-in returned 200; Subscription and
+its cancellation review redirected anonymous visitors to sign-in. No error-level
+entries were returned in the queried release window. These checks made no provider
+requests or production writes.
+
+The separate availability freshness monitor and Test-mode acceptance checklist
+were added locally after that release. Forty-eight focused billing/backup-monitor
+tests passed, alongside Ruff, Django checks, workflow YAML parsing and local
+documentation-link checks. A read-only check against Actions correctly returned
+`no_verified_maintenance`; no successful billing maintenance run is yet evidenced.
+Real provider testing and scheduler activation remain deferred by the user's
+2026-12-06 decision pending credential rotation. See
+[release and readiness evidence](evidence/billing-readiness-2026-12-06.json).

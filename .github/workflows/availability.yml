@@ -5,6 +5,7 @@ on:
     paths:
       - scripts/check_service.py
       - scripts/check_backup_freshness.py
+      - scripts/check_billing_freshness.py
       - .github/workflows/availability.yml
   workflow_dispatch:
   schedule:
@@ -12,6 +13,24 @@ on:
 permissions:
   contents: read
 jobs:
+  billing-freshness:
+    if: vars.BILLING_JOBS_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check verified billing maintenance age
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python -m scripts.check_billing_freshness
   backup-freshness:
     if: vars.BACKUPS_ENABLED == 'true'
     runs-on: ubuntu-latest

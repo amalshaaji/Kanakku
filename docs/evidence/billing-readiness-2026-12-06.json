@@ -1,0 +1,59 @@
+{
+  "verification_date_local": "2026-12-06",
+  "timezone": "Asia/Kolkata",
+  "release": {
+    "source_commit": "485b94d18afb4d1730689b5f880ea769f55726bf",
+    "ci_run_id": 47630101040,
+    "ci_url": "https://github.com/amalshaaji/kanakkupro/actions/runs/47630101040",
+    "ci_conclusion": "success",
+    "ci_jobs": {
+      "checks": "success",
+      "native-build": "success",
+      "pilot-review": "success"
+    },
+    "ci_completed_at_utc": "2026-12-06T08:58:53Z",
+    "render_deploy_id": "dep-dcai4f40916s73dm4fbg",
+    "render_status": "live",
+    "render_finished_at_utc": "2026-12-06T08:53:50.406329Z",
+    "release_commands_completed_at_utc": {
+      "check": "2026-12-06T08:53:14.65737532Z",
+      "migrate --noinput": "2026-12-06T08:53:27.048358363Z",
+      "createcachetable": "2026-12-06T08:53:31.65039343Z",
+      "migrate --check": "2026-12-06T08:53:37.645685564Z"
+    },
+    "error_log_window_started_at_utc": "2026-12-06T08:52:00Z",
+    "error_log_result": "No error-level entries returned in queried window.",
+    "http": {
+      "/health/live/": 200,
+      "/health/ready/": 200,
+      "/accounts/login/": 200,
+      "/billing/": 302,
+      "/billing/cancel/": 302
+    },
+    "protected_redirects": "Both billing routes redirected anonymous requests to sign-in.",
+    "authenticated_deployed_smoke": "Not performed. Existing synthetic journeys passed CI."
+  },
+  "local_followup": {
+    "status": "implemented_locally_not_committed_or_deployed",
+    "scope": [
+      "Read-only billing maintenance freshness checker wired into availability workflow.",
+      "Current-attempt successful processing and health steps required within 60 minutes.",
+      "Test-mode acceptance checklist for real provider and alert evidence."
+    ],
+    "focused_monitor_tests_passed": 48,
+    "ruff": "passed",
+    "django_check": "passed",
+    "workflow_yaml_parse": "passed",
+    "local_documentation_links": "passed",
+    "read_only_live_metadata_probe": "no_verified_maintenance; nonzero exit as expected",
+    "full_regression_rerun": "Not repeated for this standalone checker/workflow/documentation change; the deployed base passed CI."
+  },
+  "remaining": {
+    "api_secret_rotation": "User confirmed not yet rotated.",
+    "local_webhook_secret": "Missing; values were not printed.",
+    "real_provider_acceptance": "Not run; user requested independent readiness work first.",
+    "scheduled_maintenance_and_alert_receipt": "Not verified or activated by this work.",
+    "live_payments": "Not enabled by this work."
+  },
+  "external_mutations": "None; existing deployment was inspected without triggering another deployment."
+}
