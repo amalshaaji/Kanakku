@@ -1,0 +1,14 @@
+{
+  "verification_timestamp_utc": "2026-12-06T17:12:22Z",
+  "timezone": "Asia/Kolkata",
+  "host": "AWS Lightsail production app",
+  "method": "Read-only Django ORM aggregate; no account identifiers or authenticator secrets returned",
+  "active_users": 2,
+  "verified_active_users": 2,
+  "active_staff": 0,
+  "active_superusers": 0,
+  "totp_authenticators_for_active_superusers": 0,
+  "recovery_code_authenticators_for_active_superusers": 0,
+  "user_identifiers_read": false,
+  "credentials_or_mfa_secrets_read": false
+}

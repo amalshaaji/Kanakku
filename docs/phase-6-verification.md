@@ -368,6 +368,12 @@ the verified `KanakkuPro <notifications@mail.kanakku.online>` sender, and AWS
 No message was sent. Inbox placement and invitation acceptance remain open. See
 [AWS SMTP evidence](evidence/aws-smtp-transport-2026-12-06.json).
 
+A read-only AWS account aggregate on 2026-12-06 found two active verified users,
+zero active staff/superusers, and no superuser TOTP or recovery-code authenticators.
+No account identifiers or secrets were returned. There is currently no platform
+admin account on which to verify live MFA/recovery; owner selection and access
+assignment are required before enrollment. See [aggregate evidence](evidence/aws-admin-mfa-status-2026-12-06.json).
+
 The operator asked to move on from MFA setup, so live enrollment/recovery stays
 pending. A fresh reset delivery test must use an explicitly approved recipient;
 the signed-in application account differs from the earlier runtime-alert address.
