@@ -2,6 +2,7 @@ from django.conf import settings
 from django.core.checks import Error, register
 
 from apps.billing.provider import configured
+from apps.billing.standard import configured as standard_configured
 
 
 @register()
@@ -22,6 +23,13 @@ def billing_configuration(app_configs, **kwargs):
             Error(
                 "Subscription enforcement requires configured Razorpay verification.",
                 id="billing.E003",
+            )
+        )
+    if settings.RAZORPAY_STANDARD_ENABLED and not standard_configured():
+        errors.append(
+            Error(
+                "Razorpay checkout requires API keys matching the configured mode.",
+                id="billing.E004",
             )
         )
     return errors

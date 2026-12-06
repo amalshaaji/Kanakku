@@ -130,7 +130,9 @@ def review(request):
             "test_mode": plan.mode == "test",
             "mode_mismatch": plan.mode != settings.RAZORPAY_MODE,
             "access_current": access_is_current(subscription),
-            "standard_available": standard_configured(),
+            "standard_available": bool(
+                standard_configured() and (plan.mode != "live" or plan.published)
+            ),
         },
     )
 

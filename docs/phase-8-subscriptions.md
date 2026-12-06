@@ -1,5 +1,11 @@
 # Phase 8: monthly subscriptions with Razorpay
 
+Current direction (2026-12-06): the owner stopped the pending Test-mode provider
+setup and requested Live integration. See [Live billing setup](razorpay-live.md)
+for the separate Live catalogue, configuration and technical readiness command.
+The Test-mode verification below remains historical evidence and unfinished
+provider cases remain unverified.
+
 Status: monthly subscription implementation deployed with billing default off;
 paid launch is not approved. Phase 6 external
 checks and the consenting Phase 7 cohort remain open. The approved offers are

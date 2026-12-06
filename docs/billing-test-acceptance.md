@@ -1,5 +1,9 @@
 # Billing Test-mode acceptance
 
+Scope update: the owner stopped this provider setup on 2026-12-06 and requested
+[Live integration](razorpay-live.md). The unrun cases below remain unverified;
+they are not implicitly passed or converted to Live evidence.
+
 Status on 2026-12-06: **pending rotated credentials and webhook configuration**.
 The user asked to finish independent readiness work first. No real provider case
 below has passed merely because local mocked tests passed.

@@ -4,6 +4,9 @@ This Django integration adds one-time Orders-based payments alongside the existi
 recurring subscription flow. A one-time payment is recorded separately and does
 not activate subscription access or recurring billing. The selected Basic or Pro
 catalogue supplies the price; the browser cannot choose a cheaper amount.
+For Live mode, the selected plan must also be published. Visible unpublished Live
+drafts cannot render a payment checkout or create an order. See
+[Live setup](razorpay-live.md) for credentials, publication and maintenance.
 
 ## Local setup
 

@@ -138,6 +138,13 @@ reconciliation and the remaining paid-launch checks.
 
 ### Current phase: billing lifecycle verification
 
+Live integration preparation is now the active scope following the owner's
+2026-12-06 request to stop Test-mode provider setup. Separate Basic/Pro Live
+catalogue drafts, publication guards and the read-only `check_live_billing`
+command are implemented locally. See [Live billing setup](docs/razorpay-live.md).
+Actual activation requires matching Live credentials, a signed Live webhook,
+provider plan publication and observed Live maintenance.
+
 Payment work resumed locally on 2026-12-06 after the expansion release. Owner-only
 period-end cancellation, scheduled billing maintenance and one-time payment
 recovery are implemented for local verification. Provider testing waits for API

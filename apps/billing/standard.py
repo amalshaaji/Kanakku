@@ -188,6 +188,8 @@ def checkout_page(request):
         return error("Choose a plan in the current billing environment first.")
     if not (selection.plan.visible or selection.plan.published):
         return error("This plan is unavailable.")
+    if selection.plan.mode == "live" and not selection.plan.published:
+        return error("Payments for this Live plan are not enabled yet.")
     return render(
         request,
         "billing/standard.html",
@@ -221,6 +223,8 @@ def create_order(request):
             if plan.mode != settings.RAZORPAY_MODE or not (
                 plan.visible or plan.published
             ):
+                raise ValueError
+            if plan.mode == "live" and not plan.published:
                 raise ValueError
             if type(plan.amount_paise) is not int or plan.amount_paise < 100:
                 raise ValueError
