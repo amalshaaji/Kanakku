@@ -1,0 +1,14 @@
+{
+  "verification_date_local": "2026-12-06",
+  "timezone": "Asia/Kolkata",
+  "host": "https://kanakku.online/accounts/login/",
+  "result": {
+    "status": 200,
+    "response_time_seconds": 0.046787,
+    "cache_control": "max-age=0, no-cache, no-store, must-revalidate, private",
+    "referrer_policy": "same-origin",
+    "strict_transport_security": "max-age=3600; includeSubDomains",
+    "x_content_type_options": "nosniff",
+    "x_frame_options": "DENY"
+  }
+}
