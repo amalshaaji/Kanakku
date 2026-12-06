@@ -1,0 +1,21 @@
+{
+  "verification_timestamp_utc": "2026-12-06T16:21:41Z",
+  "timezone": "Asia/Kolkata",
+  "host": "AWS Lightsail production host",
+  "command": "python manage.py check_live_billing",
+  "result": {
+    "ready": false,
+    "mode": "live",
+    "issues": [
+      "live_subscription_configuration_required",
+      "published_live_plans_required",
+      "live_maintenance_not_healthy"
+    ],
+    "maintenance_healthy": false,
+    "maintenance_issues": ["maintenance_stale"],
+    "provider_verified_plans": 0,
+    "published_plans": 0,
+    "required_plans": 2,
+    "provider_writes": false
+  }
+}

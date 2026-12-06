@@ -81,6 +81,11 @@ alert receipt, commercial terms or completion of prior release gates. A real
 customer authorises their payment through Razorpay; setup commands never charge
 on their behalf.
 
+Latest production-host readiness check on 2026-12-06 returned `ready: false`:
+Live subscription configuration is incomplete, no Live plans are published
+(0 of 2 required), and maintenance is stale. The check made no provider writes.
+See [AWS-host evidence](evidence/live-billing-readiness-aws-2026-12-06.json).
+
 Razorpay's [Standard Checkout go-live instructions](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/integration-steps/#3-go-live-checklist)
 and [subscription go-live instructions](https://razorpay.com/docs/payments/subscriptions/integration-guide/#3-follow-go-live-checklist)
 require Live credentials and describe their recommended provider testing. The
