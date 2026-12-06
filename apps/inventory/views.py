@@ -442,6 +442,7 @@ def adjustment_create(request, kind):
                     expected_revision=data["expected_revision"],
                     expected_quantity=data["expected_quantity"],
                     expected_unit=data["expected_unit"],
+                    unit_cost=data.get("unit_cost"),
                     key=data["key"],
                     correlation_id=request.request_id,
                 )
@@ -460,6 +461,10 @@ def adjustment_create(request, kind):
                 "before": before,
                 "difference": data["quantity"] - before,
                 "unit": data["item"].unit,
+                "current_average_cost": (
+                    row.average_unit_cost if row else None
+                ),
+                "has_unit_cost": data.get("unit_cost") is not None,
             }
             form = AdjustmentReviewForm(
                 initial={
@@ -467,6 +472,7 @@ def adjustment_create(request, kind):
                     "expected_revision": row.revision if row else 0,
                     "expected_quantity": before,
                     "expected_unit": data["item"].unit,
+                    "unit_cost": data.get("unit_cost"),
                 },
                 tenant=request.tenant,
             )

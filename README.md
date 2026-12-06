@@ -170,12 +170,13 @@ Warehouses, partial goods receipts, stock transfers, history and in-app reorder
 alerts are implemented. Opening stock and reviewed stocktake adjustments are
 implemented locally, with permanent count records and stale-review protection.
 Sales dispatches now deduct stock when goods are sent from a warehouse, with
-partial deliveries and audited returned-goods reversals. Valuation remains
-separate work.
+partial deliveries and audited returned-goods reversals. Moving-average stock
+valuation is in local implementation; existing balances remain explicitly
+unvalued until an operator enters reviewed cost data.
 **Insights → Purchase & inventory reports** adds
 current purchase/stock summaries, FIFO-based stock-age buckets, dated movement
-reports and controlled CSV exports. Stock aging is deployed on AWS; valuation,
-profitability and custom dashboards remain future work. Default login/business
+reports and controlled CSV exports. Stock aging is deployed on AWS; profitability
+and custom dashboards remain future work. Default login/business
 setup now reaches the workspace;
 `BILLING_ONBOARDING_ENABLED` defaults false. Enable billing onboarding only when
 resuming the payment phase. See [Phase 9 scope and sequence](docs/phase-9-expansion.md).

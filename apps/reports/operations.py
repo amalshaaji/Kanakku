@@ -114,6 +114,12 @@ def operations_report(tenant, filters):
         reorder_point__gt=0,
         quantity__lte=F("reorder_point"),
     )
+    valuation_summary = stocks.aggregate(
+        valued_inventory=Sum("inventory_value"),
+        unvalued_positions=Count(
+            "pk", filter=Q(quantity__gt=0, inventory_value__isnull=True)
+        ),
+    )
     return {
         "summary": summary,
         "supplier_totals": supplier_totals,
@@ -125,6 +131,8 @@ def operations_report(tenant, filters):
         .order_by("unit"),
         "stocks": stocks.order_by("warehouse__code", "item__name", "id"),
         "stock_aging": stock_aging_report(tenant, warehouse=wh),
+        "stock_valuation": stocks.order_by("warehouse__code", "item__name", "id"),
+        "valuation_summary": valuation_summary,
         "stock_units": stocks.order_by()
         .values("unit")
         .annotate(quantity=Sum("quantity"))

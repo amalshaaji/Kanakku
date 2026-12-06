@@ -146,6 +146,19 @@ class AdjustmentForm(RequestKeyForm):
         ),
     )
     reason = forms.CharField(max_length=1000, widget=forms.Textarea)
+    unit_cost = forms.DecimalField(
+        max_digits=18,
+        decimal_places=6,
+        min_value=0,
+        required=False,
+        label="Average unit cost (INR)",
+        help_text=(
+            "Optional. Enter a cost to value the entire counted stock at this "
+            "average, including opening stock, and to establish value for "
+            "previously unvalued stock. Leave blank to retain the current average "
+            "or keep opening stock unvalued."
+        ),
+    )
 
     def __init__(self, *args, tenant, **kwargs):
         super().__init__(*args, **kwargs)

@@ -40,6 +40,12 @@ class StockBalance(models.Model):
     quantity = models.DecimalField(max_digits=18, decimal_places=4, default=0)
     revision = models.PositiveBigIntegerField(default=0)
     reorder_point = models.DecimalField(max_digits=18, decimal_places=4, default=0)
+    average_unit_cost = models.DecimalField(
+        max_digits=18, decimal_places=6, null=True, blank=True
+    )
+    inventory_value = models.DecimalField(
+        max_digits=32, decimal_places=2, null=True, blank=True
+    )
 
     class Meta:
         constraints = [
@@ -53,6 +59,15 @@ class StockBalance(models.Model):
             models.CheckConstraint(
                 condition=Q(reorder_point__gte=0, reorder_point__lte=MAX_STOCK),
                 name="stock_reorder_point_valid",
+            ),
+            models.CheckConstraint(
+                condition=Q(average_unit_cost__isnull=True)
+                | Q(average_unit_cost__gte=0),
+                name="stock_average_cost_nonnegative",
+            ),
+            models.CheckConstraint(
+                condition=Q(inventory_value__isnull=True) | Q(inventory_value__gte=0),
+                name="stock_inventory_value_nonnegative",
             ),
         ]
         indexes = [
@@ -145,6 +160,9 @@ class GoodsReceiptLine(ImmutableLedger):
     )
     quantity = models.DecimalField(max_digits=10, decimal_places=4)
     unit = models.CharField(max_length=40)
+    unit_cost = models.DecimalField(
+        max_digits=18, decimal_places=6, null=True, blank=True
+    )
 
     class Meta:
         ordering = ["id"]
@@ -155,6 +173,10 @@ class GoodsReceiptLine(ImmutableLedger):
             models.CheckConstraint(
                 condition=Q(quantity__gt=0, quantity__lte="999999.9999"),
                 name="stock_receipt_qty_valid",
+            ),
+            models.CheckConstraint(
+                condition=Q(unit_cost__isnull=True) | Q(unit_cost__gte=0),
+                name="stock_receipt_cost_nonnegative",
             ),
         ]
 
@@ -208,6 +230,12 @@ class StockAdjustment(ImmutableLedger):
     quantity_before = models.DecimalField(max_digits=18, decimal_places=4)
     quantity_after = models.DecimalField(max_digits=18, decimal_places=4)
     reason = models.TextField(max_length=1000)
+    unit_cost = models.DecimalField(
+        max_digits=18, decimal_places=6, null=True, blank=True
+    )
+    value_after = models.DecimalField(
+        max_digits=32, decimal_places=2, null=True, blank=True
+    )
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -235,6 +263,14 @@ class StockAdjustment(ImmutableLedger):
                 fields=["warehouse", "item"],
                 condition=Q(kind="opening"),
                 name="stock_opening_once",
+            ),
+            models.CheckConstraint(
+                condition=Q(unit_cost__isnull=True) | Q(unit_cost__gte=0),
+                name="stock_adjustment_cost_nonnegative",
+            ),
+            models.CheckConstraint(
+                condition=Q(value_after__isnull=True) | Q(value_after__gte=0),
+                name="stock_adjustment_value_nonnegative",
             ),
         ]
 
@@ -335,6 +371,12 @@ class StockMovement(ImmutableLedger):
     unit = models.CharField(max_length=40)
     kind = models.CharField(max_length=16, choices=Kind.choices)
     quantity = models.DecimalField(max_digits=18, decimal_places=4)
+    unit_cost = models.DecimalField(
+        max_digits=18, decimal_places=6, null=True, blank=True
+    )
+    value_delta = models.DecimalField(
+        max_digits=32, decimal_places=2, null=True, blank=True
+    )
     receipt_line = models.ForeignKey(
         GoodsReceiptLine, on_delete=models.PROTECT, null=True, blank=True
     )
@@ -374,6 +416,10 @@ class StockMovement(ImmutableLedger):
                 )
                 & ~Q(quantity=0),
                 name="stock_movement_qty_valid",
+            ),
+            models.CheckConstraint(
+                condition=Q(unit_cost__isnull=True) | Q(unit_cost__gte=0),
+                name="stock_movement_cost_nonnegative",
             ),
             models.CheckConstraint(
                 condition=Q(dispatch_line__isnull=True)

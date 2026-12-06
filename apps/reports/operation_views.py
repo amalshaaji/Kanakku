@@ -41,6 +41,7 @@ def report_page(request):
             ("outstanding", "lpage"),
             ("stocks", "spage"),
             ("stock_aging", "apage"),
+            ("stock_valuation", "vpage"),
             ("movements", "mpage"),
             ("supplier_totals", "supage"),
         ]:
@@ -147,6 +148,27 @@ def export_spec(kind, report):
                 row["quantity"],
                 row["unit"],
                 row["reconciliation_required"],
+            ),
+        ),
+        "stock-valuation": (
+            "stock_valuation",
+            (
+                "warehouse_code",
+                "product",
+                "quantity",
+                "unit",
+                "average_unit_cost_inr",
+                "inventory_value_inr",
+                "valuation_status",
+            ),
+            lambda row: (
+                row.warehouse.code,
+                row.item.name,
+                row.quantity,
+                row.unit,
+                row.average_unit_cost if row.inventory_value is not None else "",
+                row.inventory_value if row.inventory_value is not None else "",
+                "valued" if row.inventory_value is not None else "unvalued",
             ),
         ),
         "stock-movements": (

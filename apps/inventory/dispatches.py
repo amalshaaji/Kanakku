@@ -17,6 +17,7 @@ from apps.inventory.models import (
     StockMovement,
 )
 from apps.inventory.services import (
+    add_valuation,
     balance,
     change,
     event,
@@ -24,6 +25,7 @@ from apps.inventory.services import (
     item_for_stock,
     movement,
     permission,
+    remove_valuation,
     text,
     warehouse,
 )
@@ -192,7 +194,9 @@ def dispatch_goods(
     )
     for line, item, qty in prepared:
         # Re-read after each posting: several invoice lines can share a product.
-        change(balance(tenant, wh, item), -qty)
+        row = balance(tenant, wh, item)
+        unit_cost, value = remove_valuation(row, qty)
+        change(row, -qty)
         saved = SalesDispatchLine.objects.create(
             dispatch=obj,
             invoice_line=line,
@@ -200,7 +204,17 @@ def dispatch_goods(
             unit=line.unit,
             quantity=qty,
         )
-        movement(tenant, wh, item, -qty, "dispatch", actor, dispatch_line=saved)
+        movement(
+            tenant,
+            wh,
+            item,
+            -qty,
+            "dispatch",
+            actor,
+            dispatch_line=saved,
+            unit_cost=unit_cost,
+            value_delta=-value if value is not None else None,
+        )
     event(obj, actor, "stock.dispatched", correlation_id)
     return finish(tenant, "stock.dispatch", key, fingerprint, obj)
 
@@ -250,7 +264,19 @@ def reverse_dispatch(
             raise ValidationError(
                 "The product's unit differs from the dispatch history."
             )
-        change(balance(tenant, wh, item), line.quantity)
+        row = balance(tenant, wh, item)
+        original = StockMovement.objects.get(
+            dispatch_line=line, kind=StockMovement.Kind.DISPATCH
+        )
+        change(row, line.quantity)
+        add_valuation(
+            row,
+            line.quantity,
+            original.unit_cost,
+            value_delta=(
+                -original.value_delta if original.value_delta is not None else None
+            ),
+        )
         # Keep the dispatch-time name even when the catalog has been renamed.
         StockMovement.objects.create(
             tenant=tenant,
@@ -262,6 +288,10 @@ def reverse_dispatch(
             quantity=line.quantity,
             dispatch_line=line,
             created_by=actor,
+            unit_cost=original.unit_cost,
+            value_delta=(
+                -original.value_delta if original.value_delta is not None else None
+            ),
         )
     event(obj, actor, "stock.dispatch_reversed", correlation_id)
     return finish(tenant, "stock.dispatch_reverse", key, fingerprint, obj)

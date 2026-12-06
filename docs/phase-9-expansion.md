@@ -7,9 +7,9 @@ and requested that feature development move forward. Phase 9 expansion became
 the active feature workstream; supplier, purchasing, inventory, dispatch and
 operational-report slices were subsequently implemented. On 2026-12-06, Live
 billing preparation resumed after the expansion release. Phase 8 remains
-incomplete pending provider configuration and release gates; stock aging is now
-implemented locally while valuation, profitability and custom dashboards remain
-unimplemented. This records execution
+incomplete pending provider configuration and release gates; inventory valuation
+is now being implemented locally after stock aging shipped. Profitability and
+custom dashboards remain unimplemented. This records execution
 order without changing the original PRD phase numbering or release gates.
 
 Billing onboarding defaults off (`BILLING_ONBOARDING_ENABLED=false`): default
@@ -26,7 +26,7 @@ also disables Standard Checkout. No Live provider action is part of this phase.
    review/issue/cancel transitions, immutable issued terms and totals.
 3. Inventory: warehouses, goods receipts, quantity movements, transfers,
    reorder alerts and reconciliation. Opening stock and stocktakes extend the
-   quantity ledger; valuation remains separate.
+   quantity ledger; moving-average valuation accompanies costed movements.
 4. Advanced reports: purchase and inventory reports backed by verified movement
    and purchasing data, with controlled exports.
 5. Final payment phase: return to Phase 8, complete Test-mode recurring plans,
@@ -34,9 +34,10 @@ also disables Standard Checkout. No Live provider action is part of this phase.
    end-to-end provider checks and the reviewed transition to Live payments.
 
 Supplier contacts, purchase orders and quantity inventory are implemented locally.
-Purchase/inventory operational reports are also implemented. Stock aging is
-deployed to AWS in `5a8ceb6`; custom dashboards, profitability, valuation and the
-remaining inventory extensions retain their own release gates.
+Purchase/inventory operational reports and stock aging are deployed to AWS in
+`5a8ceb6`. Moving-average valuation is in local implementation; profitability,
+custom dashboards and the remaining inventory extensions retain their own
+release gates.
 Manufacturing and complex approval workflows still require separate scoping.
 
 ## Supplier directory
@@ -172,10 +173,8 @@ avoid comparing different stages of a concurrent posting. Inventory tables are
 included in restore manifests. Local restore drills check nonzero balances,
 transfers, reversals, reconciliation and the restored database's history trigger.
 
-This is a received-quantity ledger, not a complete perpetual-inventory or costing
-system. Balances start at zero until opening stock, a receipt or a stocktake is
-posted. Supplier returns, reservations, lots/serials, unit conversions and stock
-valuation are not implemented. Explicit sales dispatches now provide stock
+This quantity ledger does not provide supplier returns, reservations,
+lots/serials or unit conversions. Explicit sales dispatches now provide stock
 outflows against issued invoices, as described below. No accounts-payable posting,
 shipping arrangement, supplier communication or payment is performed by stock
 posting. These extensions and advanced reporting retain their own release gates.
@@ -259,6 +258,31 @@ The combined browser suite passed 29 cases with 3 viewport-specific skips,
 including owner CSV downloads, viewer export denial, pagination, accessibility
 and narrow-screen checks. Ruff, Django checks, migration consistency and the
 stylesheet build passed.
+
+### Moving-average valuation — local implementation
+
+The selected valuation method is per-warehouse moving weighted-average cost in
+INR. Purchase receipts capture the issued purchase-order unit price; transfers
+move the source warehouse's carrying value; dispatches record the removed value;
+dispatch returns restore their original recorded value. Stocktakes may retain the
+current average or explicitly set an average for the entire counted quantity.
+Opening stock may be costed or left explicitly unvalued. Cost changes are
+captured in immutable movement or adjustment records and update balances inside
+the existing tenant transaction.
+
+Existing balances and historical movements are deliberately left unvalued by the
+additive migration. A reviewed stocktake with an explicit unit cost can establish
+their valuation; the application never infers historical costs. When unvalued
+quantity is combined with valued stock, the resulting warehouse position becomes
+unvalued until it is explicitly recosted. The report and CSV label such positions
+instead of presenting partial values as complete.
+
+The operations page and controlled CSV add current warehouse/product quantity,
+average cost, extended value and valued/unvalued status. This is an operational
+estimate, not a general-ledger entry, tax calculation, statutory financial
+statement or profitability report. The inventory migration changes no existing
+quantity or financial record. Local lint and Django checks are pending before CI
+and deployment.
 
 ## Publication status
 

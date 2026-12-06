@@ -2,7 +2,7 @@
 
 import re
 from datetime import date
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -110,6 +110,63 @@ def change(row, quantity):
     row.quantity = result
     row.revision += 1
     row.save(update_fields=["quantity", "revision"])
+
+
+def money(value):
+    return Decimal(value).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def average_cost(value, quantity):
+    if quantity <= 0:
+        return None
+    return (value / quantity).quantize(Decimal("0.000001"), rounding=ROUND_HALF_UP)
+
+
+def remove_valuation(row, quantity):
+    """Return moving-average cost and value removed, or unknown for legacy stock."""
+    if row.inventory_value is None or row.average_unit_cost is None:
+        return None, None
+    unit_cost = row.average_unit_cost
+    if quantity == row.quantity:
+        value = row.inventory_value
+    else:
+        value = money(quantity * row.average_unit_cost)
+    if value > row.inventory_value:
+        value = row.inventory_value
+    row.inventory_value -= value
+    row.average_unit_cost = average_cost(row.inventory_value, row.quantity - quantity)
+    row.save(update_fields=["inventory_value", "average_unit_cost"])
+    return unit_cost, value
+
+
+def add_valuation(row, quantity, unit_cost, value_delta=None):
+    """Add a valued layer using the warehouse's moving weighted-average method."""
+    if unit_cost is None:
+        if row.average_unit_cost is not None or row.inventory_value is not None:
+            row.average_unit_cost = None
+            row.inventory_value = None
+            row.save(update_fields=["inventory_value", "average_unit_cost"])
+        return None, None
+    unit_cost = Decimal(unit_cost)
+    value = money(quantity * unit_cost) if value_delta is None else money(value_delta)
+    prior_quantity = row.quantity - quantity
+    if prior_quantity == 0:
+        row.inventory_value = value
+        row.average_unit_cost = average_cost(value, quantity)
+        row.save(update_fields=["inventory_value", "average_unit_cost"])
+        return unit_cost, value
+    if row.inventory_value is None or row.average_unit_cost is None:
+        return unit_cost, value
+    row.inventory_value += value
+    row.average_unit_cost = average_cost(row.inventory_value, row.quantity)
+    row.save(update_fields=["inventory_value", "average_unit_cost"])
+    return unit_cost, value
+
+
+def assign_valuation(row, value_after):
+    row.inventory_value = value_after
+    row.average_unit_cost = average_cost(value_after, row.quantity)
+    row.save(update_fields=["inventory_value", "average_unit_cost"])
 
 
 def movement(tenant, wh, item, quantity, kind, actor, **source):
@@ -288,13 +345,28 @@ def receive_goods(
     )
     for line, item, qty, row in prepared:
         receipt_line = GoodsReceiptLine.objects.create(
-            receipt=obj, order_line=line, quantity=qty, unit=line.unit
+            receipt=obj,
+            order_line=line,
+            quantity=qty,
+            unit=line.unit,
+            unit_cost=line.unit_price,
         )
         # Multiple order lines may refer to the same product. Refresh the cached
         # balance.
         row.refresh_from_db()
         change(row, qty)
-        movement(tenant, wh, item, qty, "receipt", actor, receipt_line=receipt_line)
+        unit_cost, value_delta = add_valuation(row, qty, line.unit_price)
+        movement(
+            tenant,
+            wh,
+            item,
+            qty,
+            "receipt",
+            actor,
+            receipt_line=receipt_line,
+            unit_cost=unit_cost,
+            value_delta=value_delta,
+        )
     event(obj, actor, "stock.received", correlation_id)
     return finish(tenant, "stock.receive", key, fingerprint, obj)
 
@@ -319,6 +391,7 @@ def reverse_receipt(*, tenant, actor, receipt_id, reason, key, correlation_id=""
     for line in obj.lines.select_related("order_line__item"):
         item = item_for_stock(tenant, line.order_line.item_id)
         row = balance(tenant, obj.warehouse, item)
+        unit_cost, value = remove_valuation(row, line.quantity)
         change(row, -line.quantity)
         movement(
             tenant,
@@ -328,6 +401,8 @@ def reverse_receipt(*, tenant, actor, receipt_id, reason, key, correlation_id=""
             "reversal",
             actor,
             receipt_line=line,
+            unit_cost=unit_cost,
+            value_delta=-value if value is not None else None,
         )
     obj.reversed_at = timezone.now()
     obj.reversed_by = actor
@@ -373,8 +448,12 @@ def transfer_stock(
     qty = exact_decimal(quantity, maximum=Decimal(MAX_STOCK), positive=True)
     origin = balance(tenant, source, item)
     target = balance(tenant, destination, item)
+    source_cost, moved_value = remove_valuation(origin, qty)
     change(origin, -qty)
     change(target, qty)
+    target_cost, target_value = add_valuation(
+        target, qty, source_cost, value_delta=moved_value
+    )
     obj = StockTransfer.objects.create(
         tenant=tenant,
         source=source,
@@ -386,8 +465,28 @@ def transfer_stock(
         notes=text(notes, "transfer notes"),
         created_by=actor,
     )
-    movement(tenant, source, item, -qty, "transfer_out", actor, transfer=obj)
-    movement(tenant, destination, item, qty, "transfer_in", actor, transfer=obj)
+    movement(
+        tenant,
+        source,
+        item,
+        -qty,
+        "transfer_out",
+        actor,
+        transfer=obj,
+        unit_cost=source_cost,
+        value_delta=-moved_value if moved_value is not None else None,
+    )
+    movement(
+        tenant,
+        destination,
+        item,
+        qty,
+        "transfer_in",
+        actor,
+        transfer=obj,
+        unit_cost=target_cost,
+        value_delta=target_value,
+    )
     event(obj, actor, "stock.transferred", correlation_id)
     return finish(tenant, "stock.transfer", key, fingerprint, obj)
 
@@ -427,6 +526,7 @@ def adjust_stock(
     expected_revision,
     expected_quantity,
     expected_unit,
+    unit_cost=None,
     key,
     correlation_id="",
 ):
@@ -444,6 +544,7 @@ def adjust_stock(
             "revision": expected_revision,
             "before": expected_quantity,
             "unit": expected_unit,
+            "unit_cost": unit_cost,
         },
     )
     if replay:
@@ -461,6 +562,15 @@ def adjust_stock(
         quantity, maximum=Decimal(MAX_STOCK), positive=kind == "opening"
     )
     before = exact_decimal(expected_quantity, maximum=Decimal(MAX_STOCK))
+    requested_cost = (
+        exact_decimal(
+            unit_cost,
+            places=6,
+            maximum=Decimal("999999999999.999999"),
+        )
+        if unit_cost not in (None, "")
+        else None
+    )
     reason = text(reason, "stock adjustment reason", 1000, True)
     row = balance(tenant, wh, item)
     if (
@@ -482,6 +592,24 @@ def adjust_stock(
             "Opening stock is only available before any stock history for this "
             "product and warehouse. Use a stocktake to correct existing stock."
         )
+    prior_value = row.inventory_value
+    target_cost = (
+        requested_cost if requested_cost is not None else row.average_unit_cost
+    )
+    if requested_cost is not None:
+        target_value = money(qty * requested_cost)
+    elif row.average_unit_cost is not None and row.inventory_value is not None:
+        if qty == 0:
+            target_value = Decimal("0.00")
+        else:
+            target_value = money(qty * row.average_unit_cost)
+    else:
+        target_value = Decimal("0.00") if qty == 0 and prior_value is not None else None
+    value_delta = (
+        target_value - prior_value
+        if target_value is not None and prior_value is not None
+        else None
+    )
     obj = StockAdjustment.objects.create(
         tenant=tenant,
         warehouse=wh,
@@ -492,10 +620,23 @@ def adjust_stock(
         quantity_before=row.quantity,
         quantity_after=qty,
         reason=reason,
+        unit_cost=target_cost,
+        value_after=target_value,
         created_by=actor,
     )
     change(row, obj.difference)
+    assign_valuation(row, target_value)
     if obj.difference:
-        movement(tenant, wh, item, obj.difference, kind, actor, adjustment=obj)
+        movement(
+            tenant,
+            wh,
+            item,
+            obj.difference,
+            kind,
+            actor,
+            adjustment=obj,
+            unit_cost=target_cost,
+            value_delta=value_delta,
+        )
     event(obj, actor, "stock." + kind, correlation_id)
     return finish(tenant, "stock.adjust", key, fingerprint, obj)
