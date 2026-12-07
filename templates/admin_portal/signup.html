@@ -1,0 +1,15 @@
+{% extends "admin_portal/base.html" %}
+{% block title %}Admin account help | KanakkuPro{% endblock %}
+{% block admin_portal_content %}
+<section class="mx-auto max-w-lg card border border-base-300 bg-base-100 shadow-sm">
+  <div class="card-body gap-5">
+    <p class="text-sm font-semibold uppercase tracking-wider text-primary">Restricted access</p>
+    <h1 class="card-title text-3xl">Administrator account</h1>
+    <p class="text-base-content/70">Platform admin accounts are created by an authorized administrator. Public users can create normal workspaces through the standard sign-up flow.</p>
+    <div class="card-actions">
+      <a class="btn btn-primary" href="{% url 'admin_portal:login' %}">Back to admin sign in</a>
+      <a class="btn btn-ghost" href="{% url 'account_signup' %}">Create a workspace</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,2 @@
+import Link from "next/link";
+export default function Signup(){return <main className="login"><section className="card login-card"><p className="eyebrow">Restricted access</p><h1>Admin account help</h1><p className="muted">Admin accounts are created by an authorized platform administrator. Regular users continue using the standard Django sign-up flow.</p><Link className="button" href="/">Back to admin sign in</Link></section></main>}

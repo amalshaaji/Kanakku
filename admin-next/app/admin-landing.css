@@ -1,0 +1,4 @@
+.login-card{width:min(100%,980px)}
+.login-card>.cards{margin-top:24px}
+.login-card article{border:1px solid #dce5f0;border-radius:12px;padding:18px}
+.login-card article h2{margin-top:0}

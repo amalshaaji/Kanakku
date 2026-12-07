@@ -16,6 +16,7 @@ urlpatterns = [
     path("api/create-order", standard.create_order, name="create-order"),
     path("api/verify-payment", standard.verify_payment, name="verify-payment"),
     path("admin/", admin.site.urls),
+    path("admin-portal/", include("apps.dashboard.admin_portal_urls")),
     path("accounts/", include("allauth.urls")),
     path("tenants/", include("apps.tenants.urls")),
     path("customers/", include("apps.customers.urls")),

@@ -18,6 +18,18 @@ class AdminMFAMiddleware(MiddlewareMixin):
 
     def process_view(self, request, view_func, view_args, view_kwargs):
         match = request.resolver_match
+        # MFA is a platform-admin control. Regular workspace users do not need
+        # an authenticator and should not be sent to the MFA management screens.
+        if (
+            match
+            and match.url_name
+            and match.url_name.startswith("mfa_")
+            and request.user.is_authenticated
+            and not request.user.is_staff
+        ):
+            from django.shortcuts import redirect
+
+            return redirect("dashboard:index")
         if (
             not match
             or "admin" not in match.app_names

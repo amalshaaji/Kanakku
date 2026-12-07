@@ -3,6 +3,47 @@
 Prepared on December 2, 2026. Status: preparation started; no businesses admitted.
 The [Phase 6 gate register](phase-7-pilot.md#phase-6-gate-register) remains open.
 
+## Execution handoff — December 7, 2026
+
+Pilot guide, setup timing, feedback tracking, onboarding review and the read-only
+`pilot_status` report are implemented. The AWS release evidence records commit
+`8e6c40327e006e3818549b52cd30d2f39a554712`; it does not constitute pilot admission.
+The latest public checks returned 200 for liveness, readiness and login, and
+302 login redirects for the admin and pilot guide. Authenticated production
+workflows have not yet been verified.
+
+Execute the following in order. Record evidence before marking any item done.
+
+| Step | Deliverable | Current blocker |
+| --- | --- | --- |
+| 1. Finish launch verification | Reviewed Phase 6 evidence for email/invitation delivery, MFA/recovery, service recovery, alerts, performance and accessibility | Host SSH identity unavailable; further live and manual checks outstanding |
+| 2. Confirm pilot operation | Named operator and backup, target segment, support hours, incident contact, privacy/terms and exit procedure | Product-owner decisions outstanding |
+| 3. Select pilot environment | Explicit environment/database decision with recovery coverage and synthetic data separation | Not yet selected; production hosting alone is not approval |
+| 4. Admit the initial cohort | Consent references and operator admission for P01–P03 | Steps 1–3 must pass; no participants recorded |
+| 5. Run supervised sessions | Per-business onboarding, invoice timing, delivery checks and reconciliation | Requires admitted participants |
+| 6. Review outcomes | Completion rate, individual invoice times, defect resolutions and owner closeout decision | Requires actual pilot evidence |
+
+An email recipient has been approved in the operator conversation for launch
+delivery tests. Keep that address outside Git. Approval alone does not prove a
+message was sent or delivered. No live test messages or pilot invitations were
+sent during this preparation.
+
+For each session, keep a restricted record with participant code, operator,
+release commit, start/end time in Asia/Kolkata, consent reference, setup timestamp,
+first issued-invoice timestamp, reconciliation reference, delivery result,
+defect references and next review date. Never include passwords, recovery codes,
+invitation tokens or customer financial payloads in repository evidence.
+
+Use the existing read-only report after the business and reviewer exist:
+
+```bash
+python manage.py pilot_status --tenant TENANT_UUID --reviewer OWNER_OR_ADMIN_USER_UUID
+```
+
+Save its result with the session evidence in the restricted operator location.
+`operator_admission_verified: false` is intentional: the command reports business
+preparation and cannot approve a cohort or close the external release gates.
+
 ## Launch record
 
 Complete this record before inviting pilot participants. Keep personal contact

@@ -38,8 +38,8 @@
       <svg aria-hidden="true" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg> Team access
     </a>
   {% endif %}
-  <a class="btn btn-ghost justify-start" href="{% url 'mfa_index' %}">
+  {% if request.user.is_staff %}<a class="btn btn-ghost justify-start" href="{% url 'mfa_index' %}">
     <svg aria-hidden="true" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 3v6c0 5-8 9-8 9S4 17 4 12V6z"/><path d="m8 12 3 3 5-6"/></svg> Account security
-  </a>
+  </a>{% endif %}
 
 </nav>

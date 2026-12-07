@@ -1,0 +1,28 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "KanakkuPro ownership handoff record. Existing Lightsail host and static IP are retained for Terraform adoption; do not redeploy the former host template.",
+  "Metadata": {
+    "AWSToolsMetrics": {
+      "AWSAgentToolkit": "aws-cloudformation@3"
+    }
+  },
+  "Resources": {
+    "OwnershipHandoff": {
+      "Type": "AWS::CloudFormation::WaitConditionHandle",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Keeps a valid archival stack after retained Lightsail resources leave CloudFormation ownership.",
+          "must": [
+            "Do not recreate or replace the retained host or static IP.",
+            "Terraform owns the retained resources only after verified import."
+          ]
+        }
+      }
+    }
+  },
+  "Outputs": {
+    "Ownership": {
+      "Value": "Retained Lightsail resources prepared for Terraform import."
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{% extends "admin_portal/base.html" %}
+{% block title %}Admin dashboard | KanakkuPro{% endblock %}
+{% block admin_portal_content %}
+<div class="flex flex-wrap items-start justify-between gap-4 mb-8">
+  <div><p class="text-sm font-semibold uppercase tracking-wider text-primary">Platform administration</p><h1 class="text-4xl font-bold">Admin dashboard</h1><p class="mt-2 text-base-content/70">Manage platform operations from the secure admin console.</p></div>
+  <a class="btn btn-primary" href="{% url 'admin:index' %}">Open admin console</a>
+</div>
+<div class="grid gap-4 md:grid-cols-3">
+  <a class="card border border-base-300 bg-base-100 hover:border-primary" href="{% url 'admin:index' %}"><div class="card-body"><h2 class="card-title">Admin console</h2><p>Review platform records and approved operations.</p></div></a>
+  <a class="card border border-base-300 bg-base-100 hover:border-primary" href="{% url 'mfa_index' %}"><div class="card-body"><h2 class="card-title">Security</h2><p>Manage the administrator's two-factor authenticators.</p></div></a>
+  <a class="card border border-base-300 bg-base-100 hover:border-primary" href="{% url 'account_logout' %}"><div class="card-body"><h2 class="card-title">Sign out</h2><p>End this administrator session.</p></div></a>
+</div>
+{% endblock %}
