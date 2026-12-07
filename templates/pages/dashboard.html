@@ -14,7 +14,7 @@
 {% block content %}
 <header class="overview-heading">
   <div>{% include "partials/page_heading.html" with eyebrow=request.tenant.name heading="Business overview" description="Today’s activity, your receivables, and the invoices that need a follow-up." %}</div>
-  {% if can_manage_sales %}<a class="btn btn-primary" href="{% url 'sales:create' %}">Create invoice <span aria-hidden="true">↗</span></a>{% endif %}
+  {% if can_manage_sales %}<div class="overview-heading-actions"><a class="btn btn-primary" href="{% url 'sales:quick_sale' %}">New sale <span aria-hidden="true">↗</span></a><a class="btn btn-ghost" href="{% url 'sales:create' %}">Create invoice</a></div>{% endif %}
 </header>
 
 <section class="live-snapshot-grid mb-2" aria-label="Today's snapshot">

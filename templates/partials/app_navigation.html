@@ -9,6 +9,7 @@
   </a>
   <div class="workspace-nav-group" role="group" aria-label="Sales">
   <div class="workspace-label nav-section-label">SALES</div>
+  {% if request.tenant_membership.role != "viewer" %}<a class="btn btn-ghost justify-start {% if request.resolver_match.view_name == 'sales:quick_sale' %}menu-active{% endif %}" href="{% url 'sales:quick_sale' %}" {% if request.resolver_match.view_name == 'sales:quick_sale' %}aria-current="page"{% endif %}><svg aria-hidden="true" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2 12h11l2-8H6"/><circle cx="9" cy="20" r="1"/><circle cx="17" cy="20" r="1"/><path d="M12 7v6m-3-3h6"/></svg> New sale</a>{% endif %}
   <a class="btn btn-ghost justify-start {% if request.resolver_match.app_name == 'customers' %}menu-active{% endif %}" href="{% url 'customers:list' %}" {% if request.resolver_match.app_name == 'customers' %}aria-current="page"{% endif %}>
     <svg aria-hidden="true" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 8v6"/><path d="M23 11h-6"/></svg> Customers
   </a>

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}New sale | Kanakku{% endblock %}
+{% block breadcrumbs %}{% include "partials/breadcrumbs.html" with current_page="New sale" %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/landing.css' %}">{% endblock %}
+{% block content %}
+<header class="overview-heading">
+  <div>{% include "partials/page_heading.html" with eyebrow="POINT OF SALE" heading="New sale" description="Find the items, add them to the bill, and finish payment in one step." %}</div>
+  <a class="btn btn-ghost" href="{% url 'sales:list' %}">All invoices</a>
+</header>
+
+<form method="post" id="quick-sale-form" class="quick-sale-layout" data-quick-sale>
+  {% csrf_token %}
+  {{ form.draft_key }}{{ form.issue_key }}{{ form.payment_key }}{{ form.dispatch_key }}{{ form.cart }}
+  {% if form.non_field_errors %}<div class="alert alert-error quick-sale-error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+  <section class="quick-sale-products" aria-labelledby="quick-sale-items-title">
+    <div class="quick-sale-section-heading"><div><p class="overview-eyebrow">ITEMS</p><h2 id="quick-sale-items-title">Add to this sale</h2></div><span>{{ items|length }} ready</span></div>
+    <label class="sr-only" for="quick-sale-search">Find a product or service</label>
+    <input class="input input-bordered w-full quick-sale-search" type="search" id="quick-sale-search" placeholder="Search by item name or SKU" autocomplete="off">
+    <p class="quick-sale-hint">Only active items with a saved price and GST details are available.</p>
+    <div class="quick-sale-item-list" id="quick-sale-item-list" role="list">
+      {% for item in items %}
+        <button class="quick-sale-item" type="button" role="listitem" data-sale-item data-id="{{ item.pk }}" data-name="{{ item.name }}" data-sku="{{ item.sku|default:'' }}" data-price="{{ item.price }}" data-rate="{{ item.tax_rate }}" data-kind="{{ item.kind }}" data-unit="{{ item.unit|default:'service' }}">
+          <span><strong>{{ item.name }}</strong><small>{% if item.sku %}{{ item.sku }} · {% endif %}{{ item.get_kind_display }} · {{ item.unit|default:'service' }}</small></span>
+          <span class="quick-sale-item-price">INR {{ item.price|floatformat:2 }} <b aria-hidden="true">+</b></span>
+        </button>
+      {% empty %}
+        <div class="quick-sale-empty">There are no sale-ready items yet. Add a price and GST details in the catalog first.</div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <aside class="quick-sale-bill" aria-labelledby="quick-sale-bill-title">
+    <div class="quick-sale-section-heading"><div><p class="overview-eyebrow">CURRENT SALE</p><h2 id="quick-sale-bill-title">Bill</h2></div><span id="quick-sale-count">0 items</span></div>
+    <div id="quick-sale-cart" class="quick-sale-cart" aria-live="polite"><p class="quick-sale-empty">Choose an item to start.</p></div>
+    <div class="quick-sale-totals" aria-live="polite"><div><span>Subtotal before GST</span><strong id="quick-sale-subtotal">INR 0.00</strong></div><div><span>Estimated GST</span><strong id="quick-sale-tax">INR 0.00</strong></div><div class="quick-sale-grand-total"><span>Total</span><strong id="quick-sale-total">INR 0.00</strong></div></div>
+  </aside>
+
+  <section class="quick-sale-checkout" aria-labelledby="quick-sale-checkout-title">
+    <div class="quick-sale-section-heading"><div><p class="overview-eyebrow">CHECKOUT</p><h2 id="quick-sale-checkout-title">Customer and payment</h2></div></div>
+    <div class="quick-sale-checkout-grid">
+      <div>{% include "partials/form_field.html" with field=form.customer %}</div>
+      <div>{% include "partials/form_field.html" with field=form.payment_method %}</div>
+      <div>{% include "partials/form_field.html" with field=form.buyer_state %}</div>
+      <div>{% include "partials/form_field.html" with field=form.place_of_supply %}</div>
+      <div class="quick-sale-address">{% include "partials/form_field.html" with field=form.delivery_address %}</div>
+      <div>{% include "partials/form_field.html" with field=form.payment_reference %}</div>
+      {% if warehouses and can_manage_stock %}<div>{% include "partials/form_field.html" with field=form.warehouse %}</div>{% elif can_manage_stock %}<p class="quick-sale-note">No active stock location exists. This checkout can still sell services; add a warehouse before selling stocked items.</p>{% endif %}
+    </div>
+    <div class="quick-sale-confirmation">{% include "partials/form_field.html" with field=form.supported_supply %}</div>
+    <div class="quick-sale-submit"><button class="btn btn-primary" id="quick-sale-submit" type="submit" disabled>Complete sale <span aria-hidden="true">↗</span></button><span>Creates the invoice, records full payment, and updates stock for products.</span></div>
+  </section>
+</form>
+{{ customer_options|json_script:"quick-sale-customers" }}
+{% endblock %}
+{% block extra_body %}
+<script src="{% static 'js/quick-sale.js' %}" defer></script>
+{% endblock %}

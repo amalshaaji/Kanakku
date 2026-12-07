@@ -1,9 +1,10 @@
 from django.urls import path
 
-from apps.sales import views
+from apps.sales import pos, views
 
 app_name = "sales"
 urlpatterns = [
+    path("quick-sale/", pos.quick_sale, name="quick_sale"),
     path("", views.invoice_list, name="list"),
     path("new/", views.invoice_edit, name="create"),
     path("settings/", views.invoice_settings, name="settings"),

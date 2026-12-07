@@ -4,7 +4,7 @@
 {% block content %}
 <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
   {% include "partials/page_heading.html" with heading="Invoices" description="Draft, issue, and track customer invoices and linked correction notes." %}
-  <div class="flex flex-wrap gap-2">{% if can_settings %}<a class="btn btn-outline" href="{% url 'sales:settings' %}">Invoice settings</a>{% endif %}{% if can_manage %}<a class="btn btn-primary" href="{% url 'sales:create' %}">New invoice</a>{% endif %}</div>
+  <div class="flex flex-wrap gap-2">{% if can_settings %}<a class="btn btn-outline" href="{% url 'sales:settings' %}">Invoice settings</a>{% endif %}{% if can_manage %}<a class="btn btn-primary" href="{% url 'sales:quick_sale' %}">New sale</a><a class="btn btn-outline" href="{% url 'sales:create' %}">New invoice</a>{% endif %}</div>
 </div>
 <form method="get" class="mb-6 flex flex-wrap items-end gap-3">
   <div class="min-w-0 flex-1"><label class="label" for="invoice-search">Search invoices</label><input class="input input-bordered w-full" id="invoice-search" type="search" name="q" value="{{ search }}" placeholder="Invoice number or customer"></div>
