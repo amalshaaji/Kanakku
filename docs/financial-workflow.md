@@ -77,3 +77,18 @@ The new sales/payment migrations are additive. Apply all migrations in order; th
 Phase 6 remains: provider-specific monitoring, security/performance review, backup/restore verification, operational readiness, and pilot support. This implementation does not claim production or statutory compliance certification. See [Operations](operations.md) and [ADR-001](decisions/ADR-001-india-launch.md).
 
 References used for implementation: [CBIC invoice particulars](https://cbic-gst.gov.in/gst-invoice-rules.html), [Django transaction locking](https://docs.djangoproject.com/en/5.2/ref/models/querysets/#select-for-update), and [WeasyPrint installation](https://doc.courtbouillon.org/weasyprint/stable/first_steps.html).
+# Net profit estimate
+
+The **Insights → Net profit** report subtracts recorded operating expenses from
+the gross margin of fully dispatched invoice lines with known inventory costs.
+Net sales use invoice line amounts after discounts and before GST. Expense
+amounts are entered in INR against their recorded date. Expense entries are
+append-only in the UI and create an audit event.
+
+This is an operational estimate, not a formal accounting or tax statement. The
+invoice side is a current invoice-date cohort: linked issued corrections and
+unreversed dispatch costs are included in the current state even if they fall
+outside the selected invoice date range. The report withholds net profit while
+any selected invoice line lacks complete cost and dispatch coverage. It does not
+include owner draws, depreciation, financing, income tax, or expenses that have
+not been entered. Apply the `reports` migration before serving this feature.

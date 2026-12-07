@@ -1,4 +1,13 @@
-<fieldset class="card min-w-0 border border-base-300 bg-base-100"><legend class="px-4 pt-4 text-sm font-semibold">Line item</legend><div class="card-body grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-  {% if line_form.non_field_errors %}<div class="alert alert-error sm:col-span-2 lg:col-span-3" role="alert">{{ line_form.non_field_errors }}</div>{% endif %}
-  {% for field in line_form %}<div class="min-w-0">{% include "partials/form_field.html" with field=field %}</div>{% endfor %}
-</div></fieldset>
+<fieldset class="invoice-line-row">
+  <legend class="sr-only">Invoice item</legend>
+  {% if line_form.non_field_errors %}<div class="alert alert-error invoice-line-error" role="alert">{{ line_form.non_field_errors }}</div>{% endif %}
+  {% for field in line_form %}
+    {% if field.name == 'item' or field.name == 'source_line' %}<div class="invoice-line-field invoice-line-item">{% include "partials/form_field.html" with field=field %}{% if field.name == 'item' %}<p class="invoice-stock-hint">Stock levels appear when available.</p>{% endif %}</div>
+    {% elif field.name == 'quantity' %}<div class="invoice-line-field invoice-line-quantity">{% include "partials/form_field.html" with field=field %}</div>
+    {% elif field.name == 'unit_price' %}<div class="invoice-line-field invoice-line-price">{% include "partials/form_field.html" with field=field %}</div>
+    {% elif field.name == 'discount' %}<div class="invoice-line-field invoice-line-discount">{% include "partials/form_field.html" with field=field %}</div>
+    {% elif field.name == 'description' %}<details class="invoice-line-description"><summary>Add a description <span>Optional</span></summary>{% include "partials/form_field.html" with field=field %}</details>
+    {% elif field.name == 'DELETE' %}<div class="invoice-line-delete">{% include "partials/form_field.html" with field=field %}</div>
+    {% endif %}
+  {% endfor %}
+</fieldset>

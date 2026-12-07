@@ -13,6 +13,7 @@
 
 <a class="btn btn-primary mb-6" href="{% url 'reports:financial' %}">Open financial reports</a>
 <a class="btn btn-outline mb-6" href="{% url 'reports:profitability' %}">Open invoice gross margin</a>
+<a class="btn btn-outline mb-6" href="{% url 'reports:net_profit' %}">Open net profit estimate</a>
 <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Business overview">
   <article class="card border border-base-300 bg-base-100 shadow-sm"><div class="card-body"><p class="text-sm text-base-content/60">Active customers</p><p class="text-3xl font-semibold">{{ customer_counts.active_count }}</p><p class="text-sm text-base-content/60">{{ customer_counts.archived_count }} archived</p></div></article>
   <article class="card border border-base-300 bg-base-100 shadow-sm"><div class="card-body"><p class="text-sm text-base-content/60">Active catalog items</p><p class="text-3xl font-semibold">{{ catalog_counts.active_count }}</p><p class="text-sm text-base-content/60">{{ catalog_counts.archived_count }} archived</p></div></article>

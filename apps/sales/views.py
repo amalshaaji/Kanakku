@@ -7,13 +7,16 @@ from django.core.paginator import Paginator
 from django.db.models import Q
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
+from apps.catalog.models import CatalogItem
 from apps.catalog.permissions import tenant_permission_required
 from apps.inventory.dispatches import invoice_dispatch_lines
+from apps.live.models import RecordPresence
 from apps.payments.forms import PaymentForm
 from apps.sales.forms import InvoiceForm, IssueForm, LineFormSet, SellerProfileForm
-from apps.sales.models import Invoice, SellerProfile
+from apps.sales.models import Invoice, InvoiceLine, SellerProfile
 from apps.sales.selectors import with_balances
 from apps.sales.services import (
     issue_invoice,
@@ -90,7 +93,12 @@ def invoice_detail(request, invoice_id):
                 tenant=request.tenant
             ).select_related("warehouse", "reversal")[:5],
             "issue_form": IssueForm(initial={"revision": invoice.revision}),
-            "payment_form": PaymentForm(initial={"date": today_for(request.tenant)}),
+            "payment_form": PaymentForm(
+                initial={
+                    "date": today_for(request.tenant),
+                    "amount": invoice.outstanding_amount,
+                }
+            ),
             "payments": invoice.payments.filter(tenant=request.tenant).select_related(
                 "reversal", "created_by"
             ),
@@ -119,8 +127,26 @@ def invoice_detail(request, invoice_id):
             "can_correct": membership_has_permission(
                 request.tenant_membership, "invoices.correct"
             ),
+            "share_url": request.build_absolute_uri(
+                reverse("live:public_invoice", kwargs={"token": invoice.public_token})
+            ) if invoice.public_token else "",
         },
     )
+
+
+@login_required
+@require_POST
+@tenant_permission_required("invoices.view")
+def share_invoice(request, invoice_id):
+    invoice = get_object_or_404(
+        tenant_documents(request), pk=invoice_id, state=Invoice.State.ISSUED,
+        kind=Invoice.Kind.INVOICE,
+    )
+    if not invoice.public_token:
+        invoice.public_token = uuid.uuid4()
+        invoice.save(update_fields=["public_token"])
+    messages.success(request, "A secure customer link is ready to copy and share.")
+    return redirect("sales:detail", invoice_id=invoice.pk)
 
 
 @login_required
@@ -136,6 +162,19 @@ def invoice_edit(request, invoice_id=None):
             request, "Issued documents cannot be edited. Use a linked correction note."
         )
         return redirect("sales:detail", invoice_id=invoice.pk)
+    other_editors = []
+    if invoice:
+        other_editors = list(
+            RecordPresence.objects.filter(
+                tenant=request.tenant,
+                object_type="invoice",
+                object_id=str(invoice.pk),
+                editing=True,
+                updated_at__gte=RecordPresence.active_since(),
+            )
+            .exclude(user=request.user)
+            .values_list("user__first_name", "user__email")[:5]
+        )
     kind = invoice.kind if invoice else request.GET.get("kind", "invoice")
     parent = invoice.parent if invoice else None
     if kind != "invoice":
@@ -203,11 +242,40 @@ def invoice_edit(request, invoice_id=None):
         if invoice
         else []
     )
+    line_form_kwargs = {"tenant": request.tenant, "kind": kind, "parent": parent}
+    if kind == "credit_note":
+        creditable_lines = (
+            InvoiceLine.objects.filter(tenant=request.tenant, invoice__state="issued")
+            .filter(
+                Q(invoice=parent)
+                | Q(invoice__parent=parent, invoice__kind="debit_note")
+            )
+            .select_related("invoice")
+        )
+        line_form_kwargs["source_line_choices"] = [
+            (
+                line.pk,
+                f"{line.invoice.number}: {line.description} "
+                f"({line.quantity} {line.unit})",
+            )
+            for line in creditable_lines
+        ]
+    else:
+        item_choices = CatalogItem.objects.filter(
+            tenant=request.tenant,
+            active=True,
+            price__isnull=False,
+            tax_rate__isnull=False,
+            tax_treatment__isnull=False,
+        ).only("id", "name").order_by("name")
+        line_form_kwargs["item_choices"] = [
+            (item.pk, item.name) for item in item_choices
+        ]
     line_forms = LineFormSet(
         request.POST or None,
         initial=line_initial,
         prefix="lines",
-        form_kwargs={"tenant": request.tenant, "kind": kind, "parent": parent},
+        form_kwargs=line_form_kwargs,
     )
     if request.method == "POST":
         header_valid = form.is_valid()
@@ -243,6 +311,12 @@ def invoice_edit(request, invoice_id=None):
             "invoice": invoice,
             "kind": kind,
             "parent": parent,
+            "line_count": len(line_initial),
+            "presence_record_type": "invoice",
+            "presence_record_id": str(invoice.pk) if invoice else "",
+            "other_editors": [
+                name or email.split("@", 1)[0] for name, email in other_editors
+            ],
         },
     )
 

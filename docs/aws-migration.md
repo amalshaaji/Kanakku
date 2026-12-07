@@ -104,8 +104,10 @@ email credentials and billing state. Changing MFA encryption keys would make
 existing enrolled secrets unreadable. Do not copy the local development `.env`.
 Keep runtime alert test IDs unset during migration to avoid sending test email.
 
-For an initial platform admin, set both `KANAKKU_BOOTSTRAP_ADMIN_EMAIL` and
-`KANAKKU_BOOTSTRAP_ADMIN_PASSWORD` in the protected environment before a release.
+For an initial platform admin, set `SEED_ADMIN_EMAIL` and
+`SEED_ADMIN_PASSWORD` in the protected environment before a release. Optionally
+set `SEED_ADMIN_NAME` for the administrator's display name. The seed is
+idempotent: it reuses an existing superuser without changing its password.
 Startup creates a superuser when the email is new, or promotes a matching existing
 account only when its current password matches. Existing superusers are reused;
 their password is never reset from the environment. The configured email is

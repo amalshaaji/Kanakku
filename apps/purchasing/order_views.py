@@ -7,6 +7,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from apps.audit.models import AuditEvent
+from apps.catalog.models import CatalogItem
 from apps.customers.permissions import tenant_permission_required
 from apps.inventory.selectors import order_lines_with_receipts
 from apps.purchasing.forms import (
@@ -109,6 +110,15 @@ def order_edit(request, order_id=None):
         return redirect("purchase_orders:detail", order_id=order.pk)
     initial = {"order_date": today_for(request.tenant)}
     line_initial = []
+    if not order and request.method == "GET" and request.GET.get("item"):
+        item = get_object_or_404(
+            CatalogItem,
+            tenant=request.tenant,
+            pk=request.GET.get("item"),
+            active=True,
+            kind="product",
+        )
+        line_initial = [{"item": item.pk, "quantity": 1, "unit_price": item.price or 0}]
     if order:
         initial.update(
             {
@@ -134,11 +144,15 @@ def order_edit(request, order_id=None):
         ]
     bound = request.POST if request.method == "POST" else None
     form = PurchaseOrderForm(bound, tenant=request.tenant, initial=initial)
+    item_choices = CatalogItem.objects.filter(
+        tenant=request.tenant, active=True
+    ).only("id", "name").order_by("name")
+    line_item_choices = [(item.pk, item.name) for item in item_choices]
     lines = PurchaseLineFormSet(
         bound,
         prefix="lines",
         initial=line_initial,
-        form_kwargs={"tenant": request.tenant},
+        form_kwargs={"tenant": request.tenant, "item_choices": line_item_choices},
     )
     if request.method == "POST":
         header_valid = form.is_valid()

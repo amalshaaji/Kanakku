@@ -1,9 +1,10 @@
+from allauth.account.views import LoginView
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import redirect, render
-from django.contrib import messages
 
-from .forms import AdminStaffSignupForm
+from .forms import AdminPortalLoginForm, AdminStaffSignupForm
 
 
 def _is_staff(user):
@@ -19,12 +20,16 @@ def dashboard(request):
 
 
 def login(request):
-    """Entry screen that sends administrators through Django's MFA-aware login."""
+    """Dedicated staff-only credential form with allauth's MFA login flow."""
     if request.user.is_authenticated:
         if not _is_staff(request.user):
             raise PermissionDenied("Only administrators can access the admin portal.")
         return redirect("admin_portal:dashboard")
-    return render(request, "admin_portal/login.html")
+    view = LoginView.as_view(
+        form_class=AdminPortalLoginForm,
+        template_name="admin_portal/login.html",
+    )
+    return view(request)
 
 
 @login_required(login_url="admin_portal:login")
@@ -37,7 +42,8 @@ def signup(request):
         form.save(request=request, actor=request.user)
         messages.success(
             request,
-            "Staff account created. The new administrator must verify their email and set up two-factor authentication.",
+            "Staff account created. The new administrator must verify their email "
+            "and set up two-factor authentication.",
         )
         return redirect("admin_portal:signup")
     return render(request, "admin_portal/signup.html", {"form": form})

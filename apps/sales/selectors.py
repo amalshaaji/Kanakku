@@ -2,6 +2,7 @@ from decimal import Decimal
 from zoneinfo import ZoneInfo
 
 from django.db.models import (
+    Count,
     DecimalField,
     ExpressionWrapper,
     F,
@@ -111,5 +112,15 @@ def financial_summary(tenant):
     totals["overdue_count"] = invoices.filter(
         due_date__lt=today, outstanding_amount__gt=0
     ).count()
-    totals["draft_count"] = Invoice.objects.filter(tenant=tenant, state="draft").count()
+    drafts = Invoice.objects.filter(
+        tenant=tenant,
+        state=Invoice.State.DRAFT,
+        kind=Invoice.Kind.INVOICE,
+    )
+    draft_totals = drafts.aggregate(
+        amount=Coalesce(Sum("total"), ZERO),
+        count=Count("pk"),
+    )
+    totals["draft_count"] = draft_totals["count"] or 0
+    totals["draft_value"] = draft_totals["amount"]
     return totals

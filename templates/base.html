@@ -5,16 +5,12 @@
     <meta charset="utf-8">
     <link rel="icon" type="image/svg+xml" href="{% static 'brand/kanakkupro.svg' %}">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="htmx-config" content='{"allowScriptTags":false}'>
     <title>{% block title %}KanakkuPro{% endblock %}</title>
     <link rel="stylesheet" href="{% static 'css/app.css' %}">
     <link rel="stylesheet" href="{% static 'css/workspace.css' %}">
-    <link rel="preload" href="{% static 'fonts/plus-jakarta-sans.ttf' %}" as="font" type="font/ttf" crossorigin>
-    <link rel="preload" href="{% static 'fonts/jetbrains-mono.ttf' %}" as="font" type="font/ttf" crossorigin>
-    <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
     {% block extra_head %}{% endblock %}
   </head>
-  <body class="min-h-screen bg-base-200 text-base-content {% block body_class %}{% endblock %}" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+  <body class="min-h-screen bg-base-200 text-base-content {% block body_class %}{% endblock %}">
     <a class="skip-link" href="#main-content">Skip to main content</a>
     {% block site_header %}{% include "partials/site_header.html" %}{% endblock %}
 
@@ -24,12 +20,11 @@
           {% include "partials/app_navigation.html" %}
         </aside>
         <div class="min-w-0 px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
-          {% include "partials/htmx_status.html" %}
           {% include "partials/flash_messages.html" %}
     {% else %}
       {% include "partials/flash_messages.html" %}
     {% endif %}
-    <main id="main-content" tabindex="-1" class="{% block main_class %}mx-auto w-full max-w-6xl {% if request.user.is_authenticated and request.tenant %}{% else %}px-5 py-10 sm:px-8 sm:py-12 lg:px-10{% endif %}{% endblock %}" {% if request.user.is_authenticated and request.tenant %}hx-indicator="#htmx-status"{% endif %}>
+    <main id="main-content" tabindex="-1" class="{% block main_class %}mx-auto w-full max-w-6xl {% if request.user.is_authenticated and request.tenant %}{% else %}px-5 py-10 sm:px-8 sm:py-12 lg:px-10{% endif %}{% endblock %}">
       {% block breadcrumbs %}{% endblock %}
       {% block content %}{% endblock %}
     </main>
@@ -38,19 +33,12 @@
       </div>
     {% endif %}
 
-    <div id="htmx-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
-    <script>
-      document.body.addEventListener("htmx:configRequest", (event) => {
-        const token = document.querySelector("input[name=csrfmiddlewaretoken]")?.value;
-        if (token) event.detail.headers["X-CSRFToken"] = token;
-      });
-      document.body.addEventListener("htmx:beforeRequest", (event) => {
-        event.detail.target?.setAttribute("aria-busy", "true");
-      });
-      document.body.addEventListener("htmx:afterRequest", (event) => {
-        event.detail.target?.removeAttribute("aria-busy");
-      });
-    </script>
+    {% if request.user.is_authenticated and request.tenant %}
+      <div id="kanakku-live-config" data-endpoint="{% url 'live:events' %}" data-presence-endpoint="{% url 'live:presence' %}" data-csrf-token="{{ csrf_token }}" hidden></div>
+      <div id="kanakku-live-toasts" class="kanakku-live-toasts" aria-live="polite" aria-atomic="false"></div>
+      <script src="{% static 'js/live-updates.js' %}" defer></script>
+      <script src="{% static 'js/record-presence.js' %}" defer></script>
+    {% endif %}
     {% block extra_body %}{% endblock %}
   </body>
 </html>

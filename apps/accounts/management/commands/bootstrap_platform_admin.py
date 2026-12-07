@@ -13,8 +13,14 @@ class Command(BaseCommand):
     help = "Create a platform superuser from one-time deployment environment values."
 
     def handle(self, *args, **options):
-        email = os.environ.get("KANAKKU_BOOTSTRAP_ADMIN_EMAIL", "").strip().lower()
-        password = os.environ.get("KANAKKU_BOOTSTRAP_ADMIN_PASSWORD", "")
+        email = os.environ.get(
+            "SEED_ADMIN_EMAIL", os.environ.get("KANAKKU_BOOTSTRAP_ADMIN_EMAIL", "")
+        ).strip().lower()
+        password = os.environ.get(
+            "SEED_ADMIN_PASSWORD",
+            os.environ.get("KANAKKU_BOOTSTRAP_ADMIN_PASSWORD", ""),
+        )
+        name = os.environ.get("SEED_ADMIN_NAME", "").strip()
         if not email or not password:
             raise CommandError("Both platform admin bootstrap variables are required.")
         try:
@@ -47,6 +53,9 @@ class Command(BaseCommand):
                     result = "Existing account promoted to platform admin."
                 else:
                     result = "Platform admin reused; existing password unchanged."
+                if name and not user.full_name:
+                    user.full_name = name[:160]
+                    user.save(update_fields=["full_name"])
             else:
                 candidate = user_model(email=email)
                 try:
@@ -56,7 +65,7 @@ class Command(BaseCommand):
                         "The platform admin password does not meet policy."
                     ) from error
                 user = user_model.objects.create_superuser(
-                    email=email, password=password
+                    email=email, password=password, full_name=name[:160]
                 )
                 result = "Platform admin created."
 

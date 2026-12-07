@@ -1,0 +1,23 @@
+<script>
+  document.querySelectorAll(".auth-password-toggle").forEach((button) => {
+    button.addEventListener("click", () => {
+      const input = button.closest(".auth-password-row")?.querySelector("input");
+      if (!input) return;
+      const visible = input.type === "password";
+      input.type = visible ? "text" : "password";
+      button.textContent = visible ? "Hide" : "Show";
+      button.setAttribute("aria-label", visible ? "Hide password" : "Show password");
+      button.setAttribute("aria-pressed", String(visible));
+    });
+  });
+  document.querySelectorAll(".admin-portal-form").forEach((form) => {
+    form.addEventListener("submit", () => {
+      const button = form.querySelector("button[type=submit]");
+      if (!button) return;
+      button.disabled = true;
+      button.setAttribute("aria-busy", "true");
+      button.dataset.originalText = button.textContent;
+      button.textContent = "Please wait…";
+    });
+  });
+</script>

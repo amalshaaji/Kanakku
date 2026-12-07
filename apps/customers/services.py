@@ -3,6 +3,7 @@ from django.db import transaction
 
 from apps.audit.services import record_event
 from apps.customers.models import Customer
+from apps.live.models import RecordPresence
 from apps.tenants.models import Tenant, TenantMembership
 from apps.tenants.permissions import membership_has_permission
 
@@ -43,6 +44,18 @@ def update_customer(*, tenant, actor, customer_id, values, correlation_id=""):
         customer = Customer.objects.select_for_update().get(
             pk=customer_id, tenant=tenant
         )
+        if RecordPresence.objects.filter(
+            tenant=tenant,
+            object_type="customer",
+            object_id=str(customer.pk),
+            editing=True,
+            updated_at__gte=RecordPresence.active_since(),
+        ).exclude(user=actor).exists():
+            from django.core.exceptions import ValidationError
+
+            raise ValidationError(
+                "Another teammate is editing this customer. Try again shortly."
+            )
         for field in EDITABLE_FIELDS:
             setattr(customer, field, values[field])
         customer.updated_by = actor

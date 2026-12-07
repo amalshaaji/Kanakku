@@ -14,6 +14,7 @@ from apps.customers.services import (
     set_customer_status,
     update_customer,
 )
+from apps.live.models import RecordPresence
 from apps.sales.selectors import with_balances
 from apps.tenants.permissions import membership_has_permission
 
@@ -105,6 +106,17 @@ def customer_create(request):
 @tenant_permission_required("customers.manage")
 def customer_update(request, customer_id):
     customer = get_object_or_404(_active_customers(request), pk=customer_id)
+    other_editors = list(
+        RecordPresence.objects.filter(
+            tenant=request.tenant,
+            object_type="customer",
+            object_id=str(customer.pk),
+            editing=True,
+            updated_at__gte=RecordPresence.active_since(),
+        )
+        .exclude(user=request.user)
+        .values_list("user__first_name", "user__email")[:5]
+    )
     form = CustomerForm(
         request.POST if request.method == "POST" else None, instance=customer
     )
@@ -121,7 +133,16 @@ def customer_update(request, customer_id):
     return render(
         request,
         "customers/customer_form.html",
-        {"form": form, "customer": customer, "is_create": False},
+        {
+            "form": form,
+            "customer": customer,
+            "is_create": False,
+            "presence_record_type": "customer",
+            "presence_record_id": str(customer.pk),
+            "other_editors": [
+                name or email.split("@", 1)[0] for name, email in other_editors
+            ],
+        },
     )
 
 

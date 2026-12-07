@@ -37,6 +37,9 @@ def command_failure(command, stderr):
             "RUNTIME_ALERT_EMAILS",
             "KANAKKU_BOOTSTRAP_ADMIN_EMAIL",
             "KANAKKU_BOOTSTRAP_ADMIN_PASSWORD",
+            "SEED_ADMIN_EMAIL",
+            "SEED_ADMIN_PASSWORD",
+            "SEED_ADMIN_NAME",
         )
         if re.search(r"\b" + key + r"\b", stderr)
     ]
@@ -108,14 +111,18 @@ def release(env):
 
 
 def bootstrap_admin(env):
-    email = env.get("KANAKKU_BOOTSTRAP_ADMIN_EMAIL", "").strip()
-    password = env.get("KANAKKU_BOOTSTRAP_ADMIN_PASSWORD", "")
+    email = env.get(
+        "SEED_ADMIN_EMAIL", env.get("KANAKKU_BOOTSTRAP_ADMIN_EMAIL", "")
+    ).strip()
+    password = env.get(
+        "SEED_ADMIN_PASSWORD", env.get("KANAKKU_BOOTSTRAP_ADMIN_PASSWORD", "")
+    )
     if not email and not password:
         print("Admin bootstrap not configured; skipped.", flush=True)
         return
     if not email or not password:
         print(
-            "Admin bootstrap skipped; configure both bootstrap variables "
+            "Admin bootstrap skipped; configure both seed variables "
             "or leave both unset.",
             file=sys.stderr,
             flush=True,

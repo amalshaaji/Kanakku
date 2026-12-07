@@ -84,6 +84,10 @@ class InvoiceForm(RequestKeyForm):
         self.fields["customer"].queryset = Customer.objects.filter(
             tenant=tenant, status="active"
         )
+        self.fields["customer"].widget.attrs["data-customer-source"] = "true"
+        self.fields["customer"].label_from_instance = lambda customer: (
+            f"{customer} — {customer.email}" if customer.email else str(customer)
+        )
         if parent:
             for field in (
                 "customer",
@@ -154,7 +158,16 @@ class LineForm(StyledForm):
         help_text="Fixed amount before GST, not a percentage.",
     )
 
-    def __init__(self, *args, tenant, kind="invoice", parent=None, **kwargs):
+    def __init__(
+        self,
+        *args,
+        tenant,
+        kind="invoice",
+        parent=None,
+        item_choices=None,
+        source_line_choices=None,
+        **kwargs,
+    ):
         self.kind = kind
         super().__init__(*args, **kwargs)
         if kind == "credit_note":
@@ -173,9 +186,15 @@ class LineForm(StyledForm):
                 f"{line.invoice.number}: {line.description} "
                 f"({line.quantity} {line.unit})"
             )
+            if source_line_choices is not None:
+                self.fields["source_line"].choices = [
+                    ("", self.fields["source_line"].empty_label),
+                    *source_line_choices,
+                ]
         else:
             self.fields.pop("source_line")
             self.fields["item"].required = True
+            self.fields["item"].widget.attrs["data-live-stock-picker"] = "true"
             self.fields["item"].queryset = CatalogItem.objects.filter(
                 tenant=tenant,
                 active=True,
@@ -183,6 +202,10 @@ class LineForm(StyledForm):
                 tax_rate__isnull=False,
                 tax_treatment__isnull=False,
             )
+            if item_choices is not None:
+                self.fields["item"].choices = [
+                    ("", self.fields["item"].empty_label), *item_choices
+                ]
 
     def payload(self):
         data = self.cleaned_data

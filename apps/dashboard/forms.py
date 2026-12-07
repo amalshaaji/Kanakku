@@ -1,3 +1,5 @@
+from allauth.account.adapter import get_adapter
+from allauth.account.forms import LoginForm
 from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
@@ -57,3 +59,14 @@ class AdminStaffSignupForm(forms.Form):
                 metadata={"email": user.email},
             )
         return user
+
+
+class AdminPortalLoginForm(LoginForm):
+    """Authenticate platform staff through the dedicated admin sign-in page."""
+
+    def clean(self):
+        cleaned = super().clean()
+        if not self.errors and self.user and not self.user.is_staff:
+            self.user = None
+            raise get_adapter(self.request).validation_error("invalid_login")
+        return cleaned

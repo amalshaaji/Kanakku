@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Create user account | Kanakku{% endblock %}
+{% block main_class %}admin-portal-main{% endblock %}
+{% block content %}
+<div class="admin-portal-shell">
+  <section class="admin-portal-card" aria-labelledby="auth-title">
+    <p class="admin-portal-kicker">KANAKKU <span>NEW WORKSPACE</span></p>
+    <nav class="auth-mode-switch" aria-label="Account access">
+      <a href="{% url 'account_login' %}">User login</a>
+      <a class="is-active" aria-current="page" href="{% url 'account_signup' %}">User sign up</a>
+      <a href="{% url 'admin_portal:login' %}">Admin login</a>
+    </nav>
+    <h1 id="auth-title">Create your workspace.</h1>
+    <p class="admin-portal-description">Start keeping your business contacts, invoices, and payments in one place.</p>
+    <form method="post" class="admin-portal-form">
+      {% csrf_token %}{{ redirect_field }}
+      {% if form.non_field_errors %}<div class="admin-portal-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+      {% for field in form %}
+        <label class="admin-portal-field" for="{{ field.id_for_label }}">
+          <span>{% if field.name == "email" %}Work email{% else %}{{ field.label }}{% endif %}</span>
+          {% if field.field.widget.input_type == "password" %}<span class="auth-password-row">{{ field }}<button type="button" class="auth-password-toggle" aria-label="Show password" aria-pressed="false">Show</button></span>{% else %}{{ field }}{% endif %}
+          {% for error in field.errors %}<small class="admin-portal-error">{{ error }}</small>{% endfor %}
+        </label>
+      {% endfor %}
+      <button class="btn btn-primary admin-portal-primary" type="submit">Create user account <span aria-hidden="true">→</span></button>
+      <p class="auth-terms">We’ll send a verification link to your work email.</p>
+    </form>
+    <div class="admin-portal-note"><p>Already registered? <a href="{% url 'account_login' %}">Sign in</a></p></div>
+  </section>
+</div>
+{% endblock %}
+{% block extra_body %}{% include "partials/auth_form_scripts.html" %}{% endblock %}

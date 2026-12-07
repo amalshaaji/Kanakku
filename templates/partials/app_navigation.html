@@ -7,6 +7,7 @@
   <a class="btn btn-ghost justify-start {% if request.resolver_match.view_name == 'dashboard:index' %}menu-active{% endif %}" href="{% url 'dashboard:index' %}" {% if request.resolver_match.view_name == 'dashboard:index' %}aria-current="page"{% endif %}>
     <svg aria-hidden="true" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7"/><path d="M5 9v12h14V9"/><path d="M9 21v-7h6v7"/></svg> Overview
   </a>
+  <div class="workspace-nav-group" role="group" aria-label="Sales">
   <div class="workspace-label nav-section-label">SALES</div>
   <a class="btn btn-ghost justify-start {% if request.resolver_match.app_name == 'customers' %}menu-active{% endif %}" href="{% url 'customers:list' %}" {% if request.resolver_match.app_name == 'customers' %}aria-current="page"{% endif %}>
     <svg aria-hidden="true" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 8v6"/><path d="M23 11h-6"/></svg> Customers
@@ -15,11 +16,17 @@
     <svg aria-hidden="true" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 7 3-3h4l3 3 3 1-2 4v8H6v-8L4 8l3-1Z"/><path d="M9 12h6"/><path d="M10 4v4"/><path d="M14 4v4"/></svg> Catalog
   </a>
   <a class="btn btn-ghost justify-start {% if request.resolver_match.app_name == 'sales' or request.resolver_match.app_name == 'payments' %}menu-active{% endif %}" href="{% url 'sales:list' %}" {% if request.resolver_match.app_name == 'sales' or request.resolver_match.app_name == 'payments' %}aria-current="page"{% endif %}><svg aria-hidden="true" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h4M9 12h6M9 16h6"/></svg> Invoices</a>
+  </div>
+  <div class="workspace-nav-group" role="group" aria-label="Purchasing">
   <div class="workspace-label nav-section-label">PURCHASING</div>
   <a class="btn btn-ghost justify-start {% if request.resolver_match.app_name == 'purchasing' %}menu-active{% endif %}" href="{% url 'purchasing:list' %}" {% if request.resolver_match.app_name == 'purchasing' %}aria-current="page"{% endif %}><svg aria-hidden="true" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 11h6M9 15h6"/></svg> Suppliers</a>
   <a class="btn btn-ghost justify-start {% if request.resolver_match.app_name == 'purchase_orders' %}menu-active{% endif %}" href="{% url 'purchase_orders:list' %}" {% if request.resolver_match.app_name == 'purchase_orders' %}aria-current="page"{% endif %}><svg aria-hidden="true" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6"/></svg> Purchase orders</a>
+  </div>
+  <div class="workspace-nav-group" role="group" aria-label="Inventory">
   <div class="workspace-label nav-section-label">INVENTORY</div>
   <a class="btn btn-ghost justify-start {% if request.resolver_match.app_name == 'inventory' %}menu-active{% endif %}" href="{% url 'inventory:stock' %}" {% if request.resolver_match.app_name == 'inventory' %}aria-current="page"{% endif %}><svg aria-hidden="true" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3 9 5v9l-9 5-9-5V8zM3 8l9 5 9-5M12 13v9"/></svg> Inventory</a>
+  </div>
+  <div class="workspace-nav-group" role="group" aria-label="Insights">
   <div class="workspace-label nav-section-label">INSIGHTS</div>
   <a class="btn btn-ghost justify-start {% if request.resolver_match.view_name == 'dashboard:custom' %}menu-active{% endif %}" href="{% url 'dashboard:custom' %}" {% if request.resolver_match.view_name == 'dashboard:custom' %}aria-current="page"{% endif %}>My dashboard</a>
   <a class="btn btn-ghost justify-start {% if request.resolver_match.view_name == 'reports:home' %}menu-active{% endif %}" href="{% url 'reports:home' %}" {% if request.resolver_match.view_name == 'reports:home' %}aria-current="page"{% endif %}>
@@ -30,6 +37,10 @@
   </a>
   <a class="btn btn-ghost justify-start {% if request.resolver_match.view_name == 'reports:operations' %}menu-active{% endif %}" href="{% url 'reports:operations' %}" {% if request.resolver_match.view_name == 'reports:operations' %}aria-current="page"{% endif %}><svg aria-hidden="true" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg> Purchase &amp; inventory reports</a>
   <a class="btn btn-ghost justify-start {% if request.resolver_match.view_name == 'reports:profitability' %}menu-active{% endif %}" href="{% url 'reports:profitability' %}" {% if request.resolver_match.view_name == 'reports:profitability' %}aria-current="page"{% endif %}><svg aria-hidden="true" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18M7 15l4-4 4 2 5-7"/></svg> Invoice gross margin</a>
+  <a class="btn btn-ghost justify-start {% if request.resolver_match.view_name == 'reports:net_profit' %}menu-active{% endif %}" href="{% url 'reports:net_profit' %}" {% if request.resolver_match.view_name == 'reports:net_profit' %}aria-current="page"{% endif %}>Net profit</a>
+  </div>
+  {% if request.can_manage_tenant_team or request.user.is_staff %}
+  <div class="workspace-nav-group" role="group" aria-label="Settings">
   <div class="workspace-label nav-section-label">SETTINGS</div>
   {% if request.can_manage_tenant_team %}
     <a class="btn btn-ghost justify-start {% if request.resolver_match.app_name == 'billing' %}menu-active{% endif %}" href="{% url 'billing:overview' %}" {% if request.resolver_match.app_name == 'billing' %}aria-current="page"{% endif %}><svg aria-hidden="true" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h3"/></svg> Subscription</a>
@@ -41,5 +52,7 @@
   {% if request.user.is_staff %}<a class="btn btn-ghost justify-start" href="{% url 'mfa_index' %}">
     <svg aria-hidden="true" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 3v6c0 5-8 9-8 9S4 17 4 12V6z"/><path d="m8 12 3 3 5-6"/></svg> Account security
   </a>{% endif %}
+  </div>
+  {% endif %}
 
 </nav>

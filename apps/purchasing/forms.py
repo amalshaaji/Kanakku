@@ -170,11 +170,15 @@ class PurchaseLineForm(StyledForm):
         ),
     )
 
-    def __init__(self, *args, tenant, **kwargs):
+    def __init__(self, *args, tenant, item_choices=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["item"].queryset = CatalogItem.objects.filter(
             tenant=tenant, active=True
         )
+        if item_choices is not None:
+            self.fields["item"].choices = [
+                ("", self.fields["item"].empty_label), *item_choices
+            ]
 
     def payload(self):
         return {

@@ -22,6 +22,7 @@ from apps.inventory.models import (
     StockTransfer,
     Warehouse,
 )
+from apps.live.publisher import publish as publish_live
 from apps.purchasing.models import PurchaseOrder, PurchaseOrderLine
 from apps.sales.services import (
     command_replay,
@@ -115,6 +116,17 @@ def persist_balance(row):
     # Quantity and valuation must satisfy their database invariant in one write.
     row.save(
         update_fields=["quantity", "revision", "inventory_value", "average_unit_cost"]
+    )
+    publish_live(
+        tenant=row.tenant,
+        kind="inventory.stock_changed",
+        object_type="catalog_item",
+        object_id=row.item_id,
+        payload={
+            "quantity": str(row.quantity),
+            "reorder_point": str(row.reorder_point),
+            "warehouse": str(row.warehouse_id),
+        },
     )
 
 
@@ -532,6 +544,18 @@ def set_reorder_point(
     row = balance(tenant, wh, item)
     row.reorder_point = exact_decimal(reorder_point, maximum=Decimal(MAX_STOCK))
     row.save(update_fields=["reorder_point"])
+    publish_live(
+        tenant=tenant,
+        actor=actor,
+        kind="inventory.stock_changed",
+        object_type="catalog_item",
+        object_id=item.pk,
+        payload={
+            "quantity": str(row.quantity),
+            "reorder_point": str(row.reorder_point),
+            "warehouse": str(row.warehouse_id),
+        },
+    )
     event(row, actor, "stock.reorder_point_set", correlation_id)
     return finish(tenant, "stock.reorder", key, fingerprint, row)
 

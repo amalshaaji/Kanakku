@@ -104,6 +104,8 @@ class Invoice(models.Model):
         related_name="issued_invoices",
     )
     issued_at = models.DateTimeField(null=True, blank=True)
+    public_token = models.UUIDField(null=True, blank=True, unique=True, editable=False)
+    public_viewed_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

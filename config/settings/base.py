@@ -93,6 +93,7 @@ INSTALLED_APPS = [
     "apps.health.apps.HealthConfig",
     "apps.dashboard.apps.DashboardConfig",
     "apps.billing.apps.BillingConfig",
+    "apps.live.apps.LiveConfig",
 ]
 
 RAZORPAY_ENABLED = os.environ.get("RAZORPAY_ENABLED", "false").lower() == "true"
@@ -177,6 +178,7 @@ LOGOUT_REDIRECT_URL = "home"
 ACCOUNT_USER_MODEL_USERNAME_FIELD = None
 ACCOUNT_LOGIN_METHODS = {"email"}
 ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*", "password2*"]
+ACCOUNT_SIGNUP_FORM_CLASS = "apps.accounts.forms.KanakkuSignupForm"
 ACCOUNT_EMAIL_VERIFICATION = "mandatory"
 ACCOUNT_CONFIRM_EMAIL_ON_GET = False
 ACCOUNT_EMAIL_CONFIRMATION_EXPIRE_DAYS = 3

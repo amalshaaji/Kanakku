@@ -4,6 +4,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 
 from apps.audit.services import record_event
+from apps.live.publisher import publish as publish_live
 from apps.payments.models import Payment, PaymentReversal
 from apps.sales.models import Invoice
 from apps.sales.selectors import invoice_financials
@@ -66,6 +67,21 @@ def record_payment(*, tenant, actor, invoice_id, values, key, correlation_id="")
         entity_id=payment.pk,
         correlation_id=correlation_id,
     )
+    publish_live(
+        tenant=tenant,
+        actor=actor,
+        kind="payment.received",
+        object_type="invoice",
+        object_id=invoice.pk,
+        payload={
+            "invoice_id": str(invoice.pk),
+            "invoice_number": invoice.number,
+            "customer": str(invoice.customer),
+            "amount": str(amount),
+            "currency": invoice.currency,
+            "status": invoice_financials(invoice)["status"],
+        },
+    )
     finish_command(
         tenant=tenant,
         operation="payment.record",
@@ -117,6 +133,17 @@ def reverse_payment(*, tenant, actor, payment_id, reason, date, key, correlation
         entity_type="payment_reversal",
         entity_id=reversal.pk,
         correlation_id=correlation_id,
+    )
+    publish_live(
+        tenant=tenant,
+        actor=actor,
+        kind="payment.reversed",
+        object_type="invoice",
+        object_id=payment.invoice_id,
+        payload={
+            "invoice_id": str(payment.invoice_id),
+            "status": invoice_financials(payment.invoice)["status"],
+        },
     )
     finish_command(
         tenant=tenant,

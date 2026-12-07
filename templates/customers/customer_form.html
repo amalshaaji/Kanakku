@@ -13,7 +13,8 @@
   {% else %}
     {% include "partials/page_heading.html" with heading="Edit customer" description=customer.name %}
   {% endif %}
-  <form class="card border border-base-300 bg-base-100 shadow-sm" method="post">
+  {% if other_editors %}<p class="mb-4 border border-base-300 bg-white px-4 py-3 text-sm" role="status" data-presence-banner>{% for editor in other_editors %}{{ editor }}{% if not forloop.last %}, {% endif %}{% endfor %} is currently editing this record. Saving is paused while they finish.</p>{% else %}<p class="mb-4 border border-base-300 bg-white px-4 py-3 text-sm" role="status" data-presence-banner hidden></p>{% endif %}
+  <form class="card border border-base-300 bg-base-100 shadow-sm" method="post" data-presence-record data-presence-type="{{ presence_record_type }}" data-presence-id="{{ presence_record_id }}">
     {% csrf_token %}
     <div class="card-body grid gap-x-5 gap-y-3 sm:grid-cols-2">
       {% if form.non_field_errors %}<div class="alert alert-error sm:col-span-2" role="alert">{{ form.non_field_errors }}</div>{% endif %}

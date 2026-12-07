@@ -1,16 +1,77 @@
 {% extends "base.html" %}
 
-{% block title %}Dashboard | KankkuPro{% endblock %}
+{% block body_class %}swiss-landing swiss-dashboard{% endblock %}
+{% block title %}Overview | KankkuPro{% endblock %}
+{% block extra_head %}
+{% load static %}
+<link rel="preload" href="{% static 'fonts/plus-jakarta-sans.ttf' %}" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="{% static 'fonts/jetbrains-mono.ttf' %}" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="{% static 'css/landing.css' %}">
+{% endblock %}
 
 {% block breadcrumbs %}{% include "partials/breadcrumbs.html" with current_page="Overview" %}{% endblock %}
 
 {% block content %}
-{% include "partials/page_heading.html" with eyebrow=request.tenant.name heading="Welcome back" description="A clear view of your sales, customers, and what needs attention." %}
-{% if can_manage_team %}<div class="pilot-dashboard-banner"><div><strong>Set up your business, step by step.</strong><p>Review your checklist and keep pilot feedback together.</p></div><a class="btn btn-outline btn-sm" href="{% url 'dashboard:pilot' %}">Open pilot guide →</a></div>{% endif %}
-{% include "sales/financial_summary.html" %}
-<section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Dashboard summary">
-  <article class="card border border-base-300 bg-base-100 shadow-sm"><div class="card-body"><p class="text-sm text-base-content/60">Active customers</p><p class="text-2xl font-semibold">{{ customer_count }}</p><p class="text-sm text-base-content/60">Customer contact and billing records in this business.</p><a class="link link-primary mt-2" href="{% url 'customers:list' %}">View customers</a></div></article>
-  <article class="card border border-base-300 bg-base-100 shadow-sm"><div class="card-body"><p class="text-sm text-base-content/60">Active catalog items</p><p class="text-2xl font-semibold">{{ catalog_count }}</p><p class="text-sm text-base-content/60">Products and services listed for this business.</p><a class="link link-primary mt-2" href="{% url 'catalog:list' %}">View catalog</a></div></article>
-  <article class="card border border-base-300 bg-base-100 shadow-sm"><div class="card-body"><p class="text-sm text-base-content/60">Your role</p><p class="text-2xl font-semibold">{{ request.tenant_membership.get_role_display }}</p><p class="text-sm text-base-content/60">Access is checked against your current membership.</p>{% if can_manage_team %}<a class="link link-primary mt-2" href="{% url 'tenants:team' %}">Manage team</a>{% endif %}</div></article>
+<header class="overview-heading">
+  <div>{% include "partials/page_heading.html" with eyebrow=request.tenant.name heading="Business overview" description="Today’s activity, your receivables, and the invoices that need a follow-up." %}</div>
+  {% if can_manage_sales %}<a class="btn btn-primary" href="{% url 'sales:create' %}">Create invoice <span aria-hidden="true">↗</span></a>{% endif %}
+</header>
+
+<section class="live-snapshot-grid mb-2" aria-label="Today's snapshot">
+  <article><span>TODAY’S SALES</span><strong data-live-snapshot="sales">INR {{ today_snapshot.sales|floatformat:2 }}</strong><small>Invoices issued today</small></article>
+  <article><span>MONEY COLLECTED</span><strong data-live-snapshot="collected">INR {{ today_snapshot.collected|floatformat:2 }}</strong><small>Payments received today</small></article>
+  <article><span>OPEN INVOICES</span><strong data-live-snapshot="pending">INR {{ today_snapshot.pending_amount|floatformat:2 }}</strong><small><span data-live-pending-count>{{ today_snapshot.pending_count }}</span> awaiting payment</small></article>
 </section>
+<p class="live-connection-status mb-6" data-live-connection role="status" aria-live="polite">Live updates connecting…</p>
+
+{% if can_manage_team %}<div class="pilot-dashboard-banner mb-6"><div><strong>Business setup</strong><p>Review your checklist and keep pilot feedback together.</p></div><a class="btn btn-outline btn-sm" href="{% url 'dashboard:pilot' %}">Open setup guide →</a></div>{% endif %}
+
+<section class="overview-financial mb-8" aria-labelledby="receivables-title">
+  <div class="overview-section-heading"><div><p class="overview-eyebrow">BUSINESS TOTALS</p><h2 id="receivables-title">Sales and receivables</h2></div><a href="{% url 'reports:financial' %}">View financial reports <span aria-hidden="true">↗</span></a></div>
+  <p class="overview-caption">All-time issued invoices, after issued corrections, and payments less reversals. Overdue dates follow your workspace time zone.</p>
+  <div class="overview-metric-grid">
+    <article><span>Net invoiced</span><strong>INR {{ financial_summary.invoiced|floatformat:2 }}</strong><small>Issued invoices after credit and debit notes</small></article>
+    <article><span>Net received</span><strong>INR {{ financial_summary.receipts|floatformat:2 }}</strong><small>After payment reversals</small></article>
+    <article><span>Outstanding</span><strong>INR {{ financial_summary.receivables|floatformat:2 }}</strong><small>Open customer balances</small></article>
+    <article class="overview-attention"><span>Overdue</span><strong>INR {{ financial_summary.overdue|floatformat:2 }}</strong><small>{{ financial_summary.overdue_count }} invoice{{ financial_summary.overdue_count|pluralize }} past due</small></article>
+  </div>
+</section>
+
+<section class="overview-stock mb-8" aria-labelledby="stock-overview-title">
+  <div class="overview-section-heading"><div><p class="overview-eyebrow">INVENTORY</p><h2 id="stock-overview-title">Stock snapshot</h2></div><a href="{% url 'inventory:stock' %}">View stock <span aria-hidden="true">↗</span></a></div>
+  <div class="overview-stock-grid">
+    <a href="{% url 'inventory:stock' %}"><span>Products with stock</span><strong>{{ stock_snapshot.stocked_products }}</strong><small>Distinct active products with stock on hand</small></a>
+    <a href="{% url 'inventory:stock' %}?low=1"><span>Low-stock positions</span><strong>{{ stock_snapshot.low_positions }}</strong><small>At or below the reorder point</small></a>
+    <a href="{% url 'inventory:stock' %}"><span>Out-of-stock positions</span><strong>{{ stock_snapshot.out_positions }}</strong><small>Active products and warehouses</small></a>
+  </div>
+</section>
+
+<div class="overview-content-grid">
+  <section class="overview-panel" aria-labelledby="recent-invoices-title">
+    <div class="overview-section-heading"><div><p class="overview-eyebrow">SALES</p><h2 id="recent-invoices-title">Recent invoices</h2></div><a href="{% url 'sales:list' %}">All invoices <span aria-hidden="true">↗</span></a></div>
+    <div class="overview-table-wrap"><table class="overview-table">
+      <thead><tr><th scope="col">Invoice</th><th scope="col">Customer</th><th scope="col">Due</th><th scope="col">Status</th><th scope="col" class="text-right">Amount</th></tr></thead>
+      <tbody>{% for invoice in recent_invoices %}
+        <tr><th scope="row"><a href="{% url 'sales:detail' invoice.pk %}">{{ invoice.number }}</a><small>Issued {{ invoice.issue_date|date:"d M Y" }}</small></th><td>{{ invoice.buyer_snapshot.name|default:invoice.customer.name }}</td><td>{{ invoice.due_date|date:"d M Y" }}</td><td><span class="overview-status {% if invoice.outstanding_amount == 0 %}is-paid{% elif invoice.is_overdue %}is-overdue{% elif invoice.received_amount > 0 %}is-partial{% endif %}">{% if invoice.is_overdue %}Overdue{% else %}{{ invoice.financials.status }}{% endif %}</span></td><td class="text-right overview-number">INR {{ invoice.adjusted_total|floatformat:2 }}</td></tr>
+      {% empty %}<tr><td colspan="5" class="overview-empty"><strong>No issued invoices yet.</strong><span>Create your first invoice to start tracking sales and payments.</span>{% if can_manage_sales %}<a class="btn btn-primary btn-sm" href="{% url 'sales:create' %}">Create invoice</a>{% endif %}</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+
+  <aside class="overview-side-column">
+    <section class="overview-panel" aria-labelledby="attention-title">
+      <div class="overview-section-heading"><div><p class="overview-eyebrow">FOLLOW UP</p><h2 id="attention-title">Needs attention</h2></div></div>
+      <a class="overview-action-row" href="{% url 'sales:list' %}"><span><strong>{{ financial_summary.overdue_count }} overdue invoice{{ financial_summary.overdue_count|pluralize }}</strong><small>INR {{ financial_summary.overdue|floatformat:2 }} past due</small></span><b aria-hidden="true">↗</b></a>
+      <a class="overview-action-row" href="{% url 'sales:list' %}?state=draft"><span><strong>{{ financial_summary.draft_count }} draft invoice{{ financial_summary.draft_count|pluralize }}</strong><small>INR {{ financial_summary.draft_value|floatformat:2 }} · not yet included in net invoiced</small></span><b aria-hidden="true">↗</b></a>
+    </section>
+
+    {% if can_manage_sales or can_manage_customers or can_manage_catalog %}<section class="overview-panel" aria-labelledby="shortcuts-title">
+      <div class="overview-section-heading"><div><p class="overview-eyebrow">SHORTCUTS</p><h2 id="shortcuts-title">Common tasks</h2></div></div>
+      {% if can_manage_sales %}<a class="overview-shortcut" href="{% url 'sales:create' %}"><span class="overview-shortcut-index">01</span><span><strong>Create an invoice</strong><small>Bill a customer for products or services</small></span><b aria-hidden="true">↗</b></a>{% endif %}
+      {% if can_manage_customers %}<a class="overview-shortcut" href="{% url 'customers:create' %}"><span class="overview-shortcut-index">02</span><span><strong>Add a customer</strong><small>Save billing and contact details</small></span><b aria-hidden="true">↗</b></a>{% endif %}
+      {% if can_manage_catalog %}<a class="overview-shortcut" href="{% url 'catalog:create' %}"><span class="overview-shortcut-index">03</span><span><strong>Add a product or service</strong><small>Set a price and invoice details</small></span><b aria-hidden="true">↗</b></a>{% endif %}
+    </section>{% endif %}
+  </aside>
+</div>
+
+<footer class="overview-workspace-footer"><span>WORKSPACE</span><strong>{{ customer_count }} active customers</strong><span class="overview-footer-dot" aria-hidden="true">·</span><strong>{{ catalog_count }} active products and services</strong><span class="overview-footer-role">Signed in as {{ request.tenant_membership.get_role_display }}</span>{% if can_manage_team %}<a href="{% url 'tenants:team' %}">Manage team →</a>{% endif %}</footer>
 {% endblock %}

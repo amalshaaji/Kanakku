@@ -1,31 +1,53 @@
 {% extends "base.html" %}
-{% block title %}Invoice draft | KankkuPro{% endblock %}
+{% block title %}Invoice draft | KanakkuPro{% endblock %}
 {% block breadcrumbs %}{% include "partials/breadcrumbs.html" with current_page="Invoice draft" %}{% endblock %}
 {% block content %}
-{% include "partials/page_heading.html" with heading="Invoice draft" description="Set customer details and line items. Prices exclude GST; discounts are applied before tax." %}
-{% if parent %}<p class="alert alert-info mb-6">{{ kind }} for <a class="link" href="{% url 'sales:detail' parent.id %}">{{ parent.number }}</a>. Original billing and supply details are preserved.</p>{% endif %}
-<form method="post" id="invoice-form">
+{% include "partials/page_heading.html" with eyebrow="INVOICING · NEW DRAFT" heading="Create an invoice" description="Add a customer and the items you’re billing. You can review everything before issuing." %}
+{% if parent %}<p class="invoice-context-note mb-5">{{ kind|title }} for <a class="link" href="{% url 'sales:detail' parent.id %}">{{ parent.number }}</a>. Customer and supply details are copied from the original invoice.</p>{% endif %}
+{% if other_editors %}<p class="mb-4 border border-base-300 bg-white px-4 py-3 text-sm" role="status" data-presence-banner>{% for editor in other_editors %}{{ editor }}{% if not forloop.last %}, {% endif %}{% endfor %} is currently editing this record. Saving is paused while they finish.</p>{% else %}<p class="mb-4 border border-base-300 bg-white px-4 py-3 text-sm" role="status" data-presence-banner hidden></p>{% endif %}
+<p class="invoice-save-status mb-4" data-draft-save-status role="status" aria-live="polite">Your draft saves automatically when the required details are ready.</p>
+<form method="post" id="invoice-form" data-draft-autosave data-draft-edit-template="{% url 'sales:update' '00000000-0000-0000-0000-000000000000' %}" data-presence-record data-presence-type="invoice" data-presence-id="{{ presence_record_id }}">
   {% csrf_token %}
   {{ form.key }}{{ form.revision }}
-  <section class="card mb-6 border border-base-300 bg-base-100"><div class="card-body grid grid-cols-1 gap-4 sm:grid-cols-2">
-    {% if form.non_field_errors %}<div class="alert alert-error sm:col-span-2" role="alert">{{ form.non_field_errors }}</div>{% endif %}
-    {% for field in form.visible_fields %}{% if field.name != 'reason' or parent %}<div class="min-w-0 {% if field.name == 'delivery_address' or field.name == 'notes' or field.name == 'reason' or field.name == 'supported_supply' %}sm:col-span-2{% endif %}">{% include "partials/form_field.html" with field=field %}</div>{% endif %}{% endfor %}
-  </div></section>
-  <section aria-label="Invoice lines" class="mb-6">
-    <h2 class="mb-4 text-xl font-semibold">Line items</h2>
+  {% if form.non_field_errors %}<div class="alert alert-error mb-4" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+
+  <section class="invoice-step invoice-primary-fields mb-5" aria-labelledby="invoice-details-heading">
+    <div class="invoice-step-heading"><span>01</span><div><h2 id="invoice-details-heading">Invoice details</h2><p>Who this invoice is for and when it’s due.</p></div></div>
+    <div class="invoice-primary-grid">
+      <div class="min-w-0 invoice-customer-picker" data-customer-picker>
+        <label class="label flex flex-wrap whitespace-normal" for="invoice-customer-search"><span class="label-text min-w-0 whitespace-normal font-medium">{{ form.customer.label }}</span><span class="label-text-alt" aria-hidden="true">Required</span></label>
+        <input class="input input-bordered w-full" id="invoice-customer-search" type="text" list="invoice-customer-options" autocomplete="off" placeholder="Type a customer name or email" aria-describedby="invoice-customer-help{% if form.customer.errors %} invoice-customer-errors{% endif %}" {% if parent %}disabled{% else %}required{% endif %} hidden>
+        <datalist id="invoice-customer-options"></datalist>
+        {{ form.customer }}
+        <span id="invoice-customer-help" class="label-text-alt text-base-content/60">Choose an existing customer from your workspace.</span>
+        {% if form.customer.errors %}<ul id="invoice-customer-errors" class="mt-1 list-none space-y-1 text-sm text-error" role="alert">{% for error in form.customer.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+      {% for field in form.visible_fields %}{% if field.name == 'issue_date' or field.name == 'due_date' %}<div class="min-w-0">{% include "partials/form_field.html" with field=field %}</div>{% endif %}{% endfor %}
+    </div>
+  </section>
+
+  <section aria-labelledby="invoice-items-heading" class="invoice-step invoice-items-section mb-5">
+    <div class="invoice-step-heading"><span>02</span><div><h2 id="invoice-items-heading">Items</h2><p>Add what you’re charging for. Prices are before GST.</p></div><span class="invoice-line-count" id="line-count" aria-live="polite">{{ line_count }} item{% if line_count != 1 %}s{% endif %}</span></div>
     {{ line_forms.management_form }}
     {% if line_forms.non_form_errors %}<div class="alert alert-error mb-4" role="alert">{{ line_forms.non_form_errors }}</div>{% endif %}
-    <div id="invoice-lines" class="space-y-4">
-      {% for line_form in line_forms %}{% include "sales/line_form.html" with line_form=line_form %}{% endfor %}
-    </div>
-    <button class="btn btn-outline mt-4" type="button" id="add-line">Add line</button>
-    <p class="mt-2 text-sm text-base-content/70" id="line-count" aria-live="polite">Up to 100 lines per document.</p>
+    <div id="invoice-lines" class="invoice-lines">{% for line_form in line_forms %}{% include "sales/line_form.html" with line_form=line_form %}{% endfor %}</div>
+    <button class="invoice-add-line" type="button" id="add-line">+ Add another item</button>
   </section>
-  <div class="flex gap-3"><button class="btn btn-primary" type="submit">Save draft</button><a class="btn btn-ghost" href="{% if invoice %}{% url 'sales:detail' invoice.id %}{% else %}{% url 'sales:list' %}{% endif %}">Cancel</a></div>
+
+  <details class="invoice-step invoice-extra-details mb-5" {% if form.errors or parent %}open{% endif %}>
+    <summary><span class="invoice-step-number">03</span><span><strong>Tax and delivery</strong><small>Place of supply, GST details and delivery address</small></span><span class="invoice-details-toggle" aria-hidden="true">+</span></summary>
+    <p class="invoice-extra-description">Choose the legally correct place of supply. These details are required before issuing an invoice.</p>
+    <div class="invoice-extra-fields">
+      {% for field in form.visible_fields %}{% if field.name != 'customer' and field.name != 'issue_date' and field.name != 'due_date' %}<div class="min-w-0 {% if field.name == 'delivery_address' or field.name == 'notes' or field.name == 'reason' or field.name == 'supported_supply' %}invoice-field-wide{% endif %}">{% include "partials/form_field.html" with field=field %}</div>{% endif %}{% endfor %}
+    </div>
+  </details>
+
+  <div class="invoice-form-actions"><button class="btn btn-primary" type="submit">Save draft</button><a class="btn btn-ghost" href="{% if invoice %}{% url 'sales:detail' invoice.id %}{% else %}{% url 'sales:list' %}{% endif %}">Cancel</a><span>Review and issue it when you’re ready.</span></div>
 </form>
 <template id="empty-line">{% include "sales/line_form.html" with line_form=line_forms.empty_form %}</template>
 {% endblock %}
 {% block extra_body %}
+{% load static %}<script src="{% static 'js/invoice-autosave.js' %}" defer></script><script src="{% static 'js/customer-picker.js' %}" defer></script>
 <script>
 document.getElementById('add-line').addEventListener('click', () => {
   const total = document.getElementById('id_lines-TOTAL_FORMS');
@@ -36,8 +58,20 @@ document.getElementById('add-line').addEventListener('click', () => {
   container.insertAdjacentHTML('beforeend', template);
   total.value = String(index + 1);
   container.lastElementChild.querySelector('select, input:not([type=hidden])')?.focus();
-  document.getElementById('line-count').textContent = `${index + 1} line forms. Mark a line for removal to exclude it.`;
+  updateLineCount();
   if (index + 1 >= 100) document.getElementById('add-line').disabled = true;
 });
+function updateLineCount() {
+  const rows = [...document.querySelectorAll('.invoice-line-row')];
+  const count = rows.filter((row) => {
+    const select = row.querySelector('select[name$="-item"], select[name$="-source_line"]');
+    const remove = row.querySelector('input[name$="-DELETE"]');
+    return Boolean(select?.value) && !remove?.checked;
+  }).length;
+  document.getElementById('line-count').textContent = `${count} item${count === 1 ? '' : 's'}`;
+}
+document.getElementById('invoice-lines').addEventListener('change', updateLineCount);
+document.getElementById('invoice-lines').addEventListener('input', updateLineCount);
+updateLineCount();
 </script>
 {% endblock %}

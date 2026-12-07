@@ -96,6 +96,9 @@ def stock_list(request):
             search=search,
             low_only=request.GET.get("low") == "1",
             low_count=low_count,
+            can_reorder=membership_has_permission(
+                request.tenant_membership, "purchase_orders.manage"
+            ),
         ),
     )
 

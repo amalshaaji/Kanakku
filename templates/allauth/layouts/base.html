@@ -9,11 +9,9 @@
     <link rel="stylesheet" href="{% static 'css/app.css' %}">
     <link rel="stylesheet" href="{% static 'css/workspace.css' %}">
     <link rel="preload" href="{% static 'fonts/plus-jakarta-sans.ttf' %}" as="font" type="font/ttf" crossorigin>
-    <link rel="preload" href="{% static 'fonts/jetbrains-mono.ttf' %}" as="font" type="font/ttf" crossorigin>
-    <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
     {% block extra_head %}{% endblock %}
   </head>
-  <body class="min-h-screen bg-base-200 text-base-content swiss-landing" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+  <body class="min-h-screen bg-base-200 text-base-content swiss-landing">
     <a class="skip-link" href="#main-content">Skip to main content</a>
     {% include "partials/site_header.html" %}
     <main id="main-content" class="account-layout" tabindex="-1">
@@ -33,18 +31,6 @@
       </section>
       <p class="account-caption">Your business. Your workspace.</p></div>
     </main>
-    <script>
-      document.body.addEventListener("htmx:configRequest", (event) => {
-        const token = document.querySelector("[name=csrfmiddlewaretoken]")?.value;
-        if (token) event.detail.headers["X-CSRFToken"] = token;
-      });
-      document.body.addEventListener("htmx:beforeRequest", (event) => {
-        event.detail.target?.setAttribute("aria-busy", "true");
-      });
-      document.body.addEventListener("htmx:afterRequest", (event) => {
-        event.detail.target?.removeAttribute("aria-busy");
-      });
-    </script>
     {% block extra_body %}{% endblock %}
   </body>
 </html>

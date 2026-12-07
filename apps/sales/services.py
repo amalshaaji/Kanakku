@@ -14,6 +14,8 @@ from apps.audit.services import record_event
 from apps.billing.services import enforce_invoice_capacity
 from apps.catalog.models import CatalogItem
 from apps.customers.models import Customer
+from apps.live.models import RecordPresence
+from apps.live.publisher import publish as publish_live
 from apps.sales.calculations import calculate_line_gst
 from apps.sales.models import (
     FinancialCommand,
@@ -317,6 +319,16 @@ def save_draft(
         return Invoice.objects.get(tenant=tenant, pk=previous)
     if invoice_id:
         invoice = Invoice.objects.select_for_update().get(tenant=tenant, pk=invoice_id)
+        if RecordPresence.objects.filter(
+            tenant=tenant,
+            object_type="invoice",
+            object_id=str(invoice.pk),
+            editing=True,
+            updated_at__gte=RecordPresence.active_since(),
+        ).exclude(user=actor).exists():
+            raise ValidationError(
+                "Another teammate is editing this draft. Try again shortly."
+            )
         if not invoice.is_draft:
             raise ValidationError(
                 "Issued documents cannot be edited. Create a linked correction note."
@@ -384,6 +396,18 @@ def save_draft(
         entity_type="invoice",
         entity_id=invoice.pk,
         correlation_id=correlation_id,
+    )
+    publish_live(
+        tenant=tenant,
+        actor=actor,
+        kind="invoice.draft_saved",
+        object_type="invoice",
+        object_id=invoice.pk,
+        payload={
+            "invoice_id": str(invoice.pk),
+            "status": "Draft",
+            "total": str(invoice.total),
+        },
     )
     finish_command(
         tenant=tenant,
@@ -592,6 +616,19 @@ def issue_invoice(*, tenant, actor, invoice_id, revision, key, correlation_id=""
         entity_id=invoice.pk,
         correlation_id=correlation_id,
         metadata={"kind": invoice.kind, "number": invoice.number},
+    )
+    publish_live(
+        tenant=tenant,
+        actor=actor,
+        kind="invoice.issued",
+        object_type="invoice",
+        object_id=invoice.pk,
+        payload={
+            "invoice_id": str(invoice.pk),
+            "invoice_number": invoice.number,
+            "status": "Issued",
+            "total": str(invoice.total),
+        },
     )
     finish_command(
         tenant=tenant,

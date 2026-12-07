@@ -1,4 +1,5 @@
 kanakku.online {
+    encode zstd gzip
     reverse_proxy app:10000
 }
 
