@@ -21,17 +21,17 @@
   </div>
 </section>
 <section class="feature-strip" aria-label="What you can do"><article><span class="feature-number">01 / CUSTOMERS</span><h2>Know your people.</h2><p>Keep contact and billing details close at hand.</p></article><article><span class="feature-number">02 / INVOICING</span><h2>Make it official.</h2><p>Create, issue, and download invoices in one flow.</p></article><article><span class="feature-number">03 / PAYMENTS</span><h2>See where you stand.</h2><p>Track receipts and outstanding balances clearly.</p></article></section>
-<section class="feature-strip" aria-labelledby="admin-access-heading">
-  <article>
+<section class="admin-access" aria-labelledby="admin-access-heading">
+  <div class="admin-access-copy">
     <span class="feature-number">PLATFORM ACCESS</span>
     <h2 id="admin-access-heading">Administrator workspace.</h2>
     <p>Platform staff can use the secure administrator tools. Admin access requires a staff account and two-factor verification.</p>
-    <div class="hero-actions">
-      <a class="btn btn-primary" href="{% url 'admin_portal:login' %}">Admin sign in</a>
-      <a class="hero-secondary" href="{% url 'admin_portal:signup' %}">Admin account help →</a>
-      <a class="hero-secondary" href="{% url 'admin_portal:dashboard' %}">Admin dashboard →</a>
-    </div>
-  </article>
+  </div>
+  <div class="admin-access-links">
+    <a class="admin-access-link" href="{% url 'admin_portal:login' %}"><span>01</span><strong>Admin sign in</strong><small>Secure staff login and MFA</small><b aria-hidden="true">↗</b></a>
+    <a class="admin-access-link" href="{% url 'admin_portal:signup' %}"><span>02</span><strong>Admin account help</strong><small>Provisioning guidance</small><b aria-hidden="true">↗</b></a>
+    <a class="admin-access-link" href="{% url 'admin_portal:dashboard' %}"><span>03</span><strong>Admin dashboard</strong><small>Platform operations</small><b aria-hidden="true">↗</b></a>
+  </div>
 </section>
 <footer class="landing-footer"><strong>KanakkuPro</strong><span>A calmer way to run your business.</span></footer>
 {% endblock %}
