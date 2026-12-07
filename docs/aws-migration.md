@@ -104,6 +104,16 @@ email credentials and billing state. Changing MFA encryption keys would make
 existing enrolled secrets unreadable. Do not copy the local development `.env`.
 Keep runtime alert test IDs unset during migration to avoid sending test email.
 
+For an initial platform admin, set both `KANAKKU_BOOTSTRAP_ADMIN_EMAIL` and
+`KANAKKU_BOOTSTRAP_ADMIN_PASSWORD` in the protected environment before a release.
+Startup creates a superuser when the email is new, or promotes a matching existing
+account only when its current password matches. Existing superusers are reused;
+their password is never reset from the environment. The configured email is
+trusted and marked verified, but the new admin must still enroll in MFA. Remove
+both bootstrap values after the first successful startup unless you specifically
+need the recovery bootstrap to remain available. Never commit or share the
+password.
+
 Compose explicitly configures production settings, domain hosts and CSRF origins.
 Only its Caddy proxy can reach the application port; Django trusts the HTTPS
 forwarding header supplied by that proxy. Caddy persists its TLS state in volumes.

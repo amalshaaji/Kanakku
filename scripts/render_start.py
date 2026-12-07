@@ -35,6 +35,8 @@ def command_failure(command, stderr):
             "TRUST_X_FORWARDED_PROTO",
             "RUNTIME_ALERTS_ENABLED",
             "RUNTIME_ALERT_EMAILS",
+            "KANAKKU_BOOTSTRAP_ADMIN_EMAIL",
+            "KANAKKU_BOOTSTRAP_ADMIN_PASSWORD",
         )
         if re.search(r"\b" + key + r"\b", stderr)
     ]
@@ -100,8 +102,46 @@ def release(env):
                 if result.returncode:
                     raise command_failure(args[0], result.stderr or "")
                 print(f"Release command completed: {args[0]}", flush=True)
+            bootstrap_admin(env)
         finally:
             conn.execute("SELECT pg_advisory_unlock(%s)", [RELEASE_LOCK])
+
+
+def bootstrap_admin(env):
+    email = env.get("KANAKKU_BOOTSTRAP_ADMIN_EMAIL", "").strip()
+    password = env.get("KANAKKU_BOOTSTRAP_ADMIN_PASSWORD", "")
+    if not email and not password:
+        print("Admin bootstrap not configured; skipped.", flush=True)
+        return
+    if not email or not password:
+        print(
+            "Admin bootstrap skipped; configure both bootstrap variables "
+            "or leave both unset.",
+            file=sys.stderr,
+            flush=True,
+        )
+        return
+    command = "bootstrap_platform_admin"
+    try:
+        result = subprocess.run(
+            [sys.executable, "manage.py", command],
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+    except subprocess.TimeoutExpired:
+        print(
+            "Admin bootstrap timed out; application startup continues.", file=sys.stderr
+        )
+        return
+    if result.returncode:
+        diagnostic = command_failure(command, result.stderr or "")
+        print(
+            f"{diagnostic} Application startup continues.", file=sys.stderr, flush=True
+        )
+        return
+    print("Admin bootstrap completed.", flush=True)
 
 
 def main():
