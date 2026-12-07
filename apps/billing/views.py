@@ -28,6 +28,8 @@ from apps.billing.standard import configured as standard_configured
 @login_required
 @require_GET
 def after_login(request):
+    if request.user.is_staff:
+        return redirect("admin_portal:dashboard")
     if request.tenant is None:
         return redirect("tenants:create")
     if not settings.BILLING_ONBOARDING_ENABLED:

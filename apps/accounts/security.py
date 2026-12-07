@@ -32,13 +32,19 @@ class AdminMFAMiddleware(MiddlewareMixin):
             return redirect("dashboard:index")
         if (
             not match
-            or "admin" not in match.app_names
+            or not (
+                "admin" in match.app_names
+                or (
+                    "admin_portal" in match.app_names
+                    and match.url_name not in {"login", "signup"}
+                )
+            )
             or not request.user.is_authenticated
         ):
             return None
         user = request.user
         if not user.is_active or not user.is_staff:
-            return None  # Django/admin's secure login wrapper denies access.
+            return None  # The admin and portal views deny nonstaff access.
         if not EmailAddress.objects.filter(
             user=user, email__iexact=user.email, verified=True
         ).exists():

@@ -1,37 +1,90 @@
 {% extends "base.html" %}
 {% load static %}
 {% block title %}KanakkuPro | Your business, beautifully organized{% endblock %}
+{% block body_class %}swiss-landing{% endblock %}
+{% block main_class %}swiss-main{% endblock %}
+{% block extra_head %}
+<meta name="description" content="Bring customers, invoices, and payments into one clear workspace. Less busywork. More business. Meet KanakkuPro.">
+<link rel="preload" href="{% static 'fonts/plus-jakarta-sans.ttf' %}" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="{% static 'fonts/jetbrains-mono.ttf' %}" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="{% static 'css/landing.css' %}">
+{% endblock %}
+{% block site_header %}
+<header class="swiss-header">
+  <div class="swiss-header-inner">
+    <a class="swiss-brand" href="{% url 'home' %}"><img src="{% static 'brand/kanakku-wordmark.png' %}" width="1568" height="709" alt="Kanakku — KanakkuPro home"></a>
+    <span class="swiss-brand-note">BUSINESS<br>OPERATIONS, SIMPLIFIED.</span>
+    <nav class="swiss-section-nav" aria-label="Page sections"><a href="#overview">Overview</a><a href="#workflow">The workspace</a></nav>
+    <nav class="swiss-account-nav" aria-label="Main navigation">
+      <details class="swiss-staff-menu">
+        <summary>Staff access <span aria-hidden="true">⌄</span></summary>
+        <div class="swiss-staff-panel">
+          <span>PLATFORM ADMINISTRATION</span>
+          <a href="{% url 'admin_portal:login' %}">Admin sign in <b aria-hidden="true">↗</b></a>
+          <a href="{% url 'admin_portal:signup' %}">Admin account help <b aria-hidden="true">↗</b></a>
+          <small>Staff accounts only · MFA required</small>
+        </div>
+      </details>
+      <a class="swiss-text-link" href="{% url 'account_login' %}">Sign in</a>
+      <a class="swiss-button swiss-button-primary" href="{% url 'account_signup' %}">Create account <span aria-hidden="true">↗</span></a>
+    </nav>
+  </div>
+</header>
+{% endblock %}
 {% block content %}
-<section class="landing-hero">
-  <div class="hero-copy">
-    <span class="hero-pill"><span aria-hidden="true"></span> A little clarity. A lot of possibility.</span>
-    <h1>Your business.<br>All together.<br><em>Under control.</em></h1>
-    <p>From your first customer to your next invoice, bring the everyday work of business into one beautifully simple workspace.</p>
-    <div class="hero-actions">{% if request.user.is_authenticated %}<a class="btn btn-primary" href="{% url 'dashboard:index' %}">Open your workspace <span aria-hidden="true">↗</span></a>{% else %}<a class="btn btn-primary" href="{% url 'account_signup' %}">Create your workspace <span aria-hidden="true">↗</span></a><a class="hero-secondary" href="{% url 'account_login' %}">Already here? Sign in →</a>{% endif %}</div>
-    <div class="hero-footnote">One place for customers, invoices, and payments.</div>
-  </div>
-  <div class="product-preview" aria-label="Illustrative workspace preview">
-    <div class="preview-top"><span class="preview-brand"><img src="{% static 'brand/kanakkupro.svg' %}" width="26" height="26" alt=""> <span>Workspace overview</span></span><span class="preview-tag">ILLUSTRATION</span></div>
-    <div class="preview-body"><div class="preview-greeting"><div><span class="eyebrow">THE BIG PICTURE</span><h2>A clearer kind of workday.</h2></div><span class="preview-sun" aria-hidden="true">☀</span></div>
-      <div class="preview-metrics"><div><span>Customers</span><strong>Connected.</strong><small>Every relationship, in one place.</small></div><div><span>Invoices</span><strong>Organized.</strong><small>From draft to payment.</small></div></div>
-      <div class="preview-invoice"><div class="preview-document" aria-hidden="true">↗</div><div><strong>From work done to payment received.</strong><p>A simple flow for every invoice.</p></div></div>
-      <div class="preview-flow"><span>Draft</span><b aria-hidden="true">→</b><span>Issued</span><b aria-hidden="true">→</b><span class="flow-paid">Paid ✓</span></div>
-      <div class="preview-bottom"><span class="status-dot" aria-hidden="true"></span> Built around your business <span aria-hidden="true">↗</span></div>
+<div class="swiss-intro-line"><p><span class="swiss-square" aria-hidden="true"></span> A little clarity. A lot of possibility.</p><span class="swiss-mono">CUSTOMERS / INVOICES / PAYMENTS</span></div>
+<section class="swiss-hero" id="overview" aria-labelledby="hero-heading">
+  <div class="swiss-hero-copy">
+    <p class="swiss-kicker">THE EVERYDAY BUSINESS WORKSPACE</p>
+    <h1 id="hero-heading">Your business.<br>All together.<br><span>Under control.</span></h1>
+    <p class="swiss-hero-description">From your first customer to your next invoice, bring the everyday work of business into one beautifully simple workspace.</p>
+    <div class="swiss-hero-actions">
+      <a class="swiss-button swiss-button-primary" href="{% url 'account_signup' %}">Create your workspace <span aria-hidden="true">↗</span></a>
+      <a class="swiss-text-link" href="{% url 'account_login' %}">Already here? Sign in <span aria-hidden="true">→</span></a>
     </div>
+    <p class="swiss-hero-note">One place for customers, invoices, and payments.</p>
+  </div>
+  <div class="swiss-preview" aria-labelledby="preview-heading">
+    <div class="swiss-preview-toolbar">
+      <span class="swiss-preview-identity"><img src="{% static 'brand/kanakkupro.svg' %}" width="24" height="24" alt=""> Workspace <span aria-hidden="true">/</span> <strong>Overview</strong></span>
+      <span class="swiss-preview-demo">ILLUSTRATION</span>
+    </div>
+    <div class="swiss-preview-heading"><div><p class="swiss-kicker">THE BIG PICTURE</p><h2 id="preview-heading">A clearer kind of workday.</h2></div><span class="swiss-preview-period">THIS MONTH</span></div>
+    <dl class="swiss-metrics">
+      <div><dt>Total invoiced</dt><dd>₹1,24,000</dd><span>03 invoices</span></div>
+      <div><dt>Payments received</dt><dd>₹98,500</dd><span>02 fully paid</span></div>
+      <div><dt>Outstanding</dt><dd>₹25,500</dd><span>01 partially paid</span></div>
+    </dl>
+    <div class="swiss-table-heading"><h3>Recent invoices</h3><span class="swiss-mono">03 RECORDS</span></div>
+    <div class="swiss-table-wrap">
+      <table class="swiss-invoice-table">
+        <caption class="sr-only">Illustrative invoices with sample customers and amounts.</caption>
+        <thead><tr><th scope="col">Customer / Invoice</th><th scope="col">Status</th><th scope="col">Amount</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Aster Studio<span>INV-001</span></th><td><span class="swiss-status"><span aria-hidden="true">✓</span> Paid</span></td><td>₹48,000</td></tr>
+          <tr><th scope="row">North &amp; Co.<span>INV-002</span></th><td><span class="swiss-status"><span aria-hidden="true">✓</span> Paid</span></td><td>₹42,500</td></tr>
+          <tr><th scope="row">Form Workshop<span>INV-003</span></th><td><span class="swiss-status swiss-status-partial">Part paid</span></td><td>₹33,500</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="swiss-preview-flow"><span><b>01</b> Draft <i aria-hidden="true">→</i></span><span><b>02</b> Issued <i aria-hidden="true">→</i></span><span><b>03</b> Paid <i aria-hidden="true">✓</i></span></div>
+    <div class="swiss-preview-footnote"><span class="swiss-square" aria-hidden="true"></span> Illustrative data. A simple flow for every invoice.</div>
   </div>
 </section>
-<section class="feature-strip" aria-label="What you can do"><article><span class="feature-number">01 / CUSTOMERS</span><h2>Know your people.</h2><p>Keep contact and billing details close at hand.</p></article><article><span class="feature-number">02 / INVOICING</span><h2>Make it official.</h2><p>Create, issue, and download invoices in one flow.</p></article><article><span class="feature-number">03 / PAYMENTS</span><h2>See where you stand.</h2><p>Track receipts and outstanding balances clearly.</p></article></section>
-<section class="admin-access" aria-labelledby="admin-access-heading">
-  <div class="admin-access-copy">
-    <span class="feature-number">PLATFORM ACCESS</span>
-    <h2 id="admin-access-heading">Administrator workspace.</h2>
-    <p>Platform staff can use the secure administrator tools. Admin access requires a staff account and two-factor verification.</p>
-  </div>
-  <div class="admin-access-links">
-    <a class="admin-access-link" href="{% url 'admin_portal:login' %}"><span>01</span><strong>Admin sign in</strong><small>Secure staff login and MFA</small><b aria-hidden="true">↗</b></a>
-    <a class="admin-access-link" href="{% url 'admin_portal:signup' %}"><span>02</span><strong>Admin account help</strong><small>Provisioning guidance</small><b aria-hidden="true">↗</b></a>
-    <a class="admin-access-link" href="{% url 'admin_portal:dashboard' %}"><span>03</span><strong>Admin dashboard</strong><small>Platform operations</small><b aria-hidden="true">↗</b></a>
+<section class="swiss-workflow" id="workflow" aria-labelledby="workflow-heading">
+  <div class="swiss-section-heading"><h2 id="workflow-heading">One workspace. A connected workday.</h2><span class="swiss-mono">01 — 03 / THE ESSENTIALS</span></div>
+  <div class="swiss-feature-grid">
+    <article class="swiss-feature"><div class="swiss-feature-label"><span>01 / CUSTOMERS</span><span aria-hidden="true">↗</span></div><h3>Know your people.</h3><p>Every relationship, in one place. Keep contact and billing details close at hand.</p><div class="swiss-feature-meta"><span>CONTACTS</span><span>BILLING DETAILS</span></div></article>
+    <article class="swiss-feature"><div class="swiss-feature-label"><span>02 / INVOICING</span><span aria-hidden="true">↗</span></div><h3>Make it official.</h3><p>From draft to payment. Create, issue, and download invoices in one clear flow.</p><div class="swiss-feature-meta"><span>DRAFT</span><span>ISSUE</span><span>DOWNLOAD</span></div></article>
+    <article class="swiss-feature"><div class="swiss-feature-label"><span>03 / PAYMENTS</span><span aria-hidden="true">↗</span></div><h3>See where you stand.</h3><p>From work done to payment received. Track receipts and outstanding balances clearly.</p><div class="swiss-feature-meta"><span>RECEIPTS</span><span>OUTSTANDING BALANCES</span></div></article>
   </div>
 </section>
-<footer class="landing-footer"><strong>KanakkuPro</strong><span>A calmer way to run your business.</span></footer>
+<section class="swiss-admin-section" aria-labelledby="admin-heading">
+  <div class="swiss-admin-description"><p class="swiss-kicker">PLATFORM ACCESS</p><h2 id="admin-heading">Administrator workspace.</h2><p>Secure tools for platform staff. Sign in with your administrator account and complete two-factor verification to continue.</p><span class="swiss-admin-restriction">STAFF ACCOUNTS ONLY / MFA REQUIRED</span></div>
+  <nav class="swiss-admin-options" aria-label="Platform access">
+    <a href="{% url 'admin_portal:login' %}"><span class="swiss-option-number">01</span><span><strong>Admin sign in</strong><small>Continue to your administrator workspace.</small></span><span aria-hidden="true">↗</span></a>
+    <a href="{% url 'admin_portal:signup' %}"><span class="swiss-option-number">02</span><span><strong>Admin account help</strong><small>Account provisioning and access guidance.</small></span><span aria-hidden="true">↗</span></a>
+  </nav>
+</section>
+<footer class="swiss-footer"><a href="{% url 'home' %}">KanakkuPro<span>A calmer way to run your business.</span></a><span class="swiss-mono">BUILT AROUND YOUR BUSINESS.</span><a class="swiss-back-top" href="#overview">Back to top <span aria-hidden="true">↑</span></a></footer>
 {% endblock %}

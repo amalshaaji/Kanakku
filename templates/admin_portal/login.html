@@ -6,7 +6,7 @@
     <p class="text-sm font-semibold uppercase tracking-wider text-primary">KanakkuPro platform</p>
     <h1 class="card-title text-3xl">Administrator sign in</h1>
     <p class="text-base-content/70">Use your staff account. Two-factor authentication is required before platform administration.</p>
-    <a class="btn btn-primary" href="{% url 'admin:login' %}?next={% url 'admin:index' %}">Continue to secure sign in</a>
+    <a class="btn btn-primary" href="{% url 'admin:login' %}?next={% url 'admin_portal:dashboard' %}">Continue to secure sign in</a>
     <p class="text-sm text-base-content/70">Need an administrator account? Ask an existing platform administrator to provision one.</p>
     <a class="link" href="{% url 'admin_portal:signup' %}">Admin account help</a>
   </div>

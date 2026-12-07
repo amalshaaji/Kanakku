@@ -12,9 +12,9 @@
     <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
     {% block extra_head %}{% endblock %}
   </head>
-  <body class="min-h-screen bg-base-200 text-base-content" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+  <body class="min-h-screen bg-base-200 text-base-content {% block body_class %}{% endblock %}" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
     <a class="skip-link" href="#main-content">Skip to main content</a>
-    {% include "partials/site_header.html" %}
+    {% block site_header %}{% include "partials/site_header.html" %}{% endblock %}
 
     {% if request.user.is_authenticated and request.tenant %}
       <div class="workspace-shell grid w-full lg:grid-cols-[16rem_minmax(0,1fr)]">
@@ -27,7 +27,7 @@
     {% else %}
       {% include "partials/flash_messages.html" %}
     {% endif %}
-    <main id="main-content" tabindex="-1" class="mx-auto w-full max-w-6xl {% if request.user.is_authenticated and request.tenant %}{% else %}px-5 py-10 sm:px-8 sm:py-12 lg:px-10{% endif %}" {% if request.user.is_authenticated and request.tenant %}hx-indicator="#htmx-status"{% endif %}>
+    <main id="main-content" tabindex="-1" class="{% block main_class %}mx-auto w-full max-w-6xl {% if request.user.is_authenticated and request.tenant %}{% else %}px-5 py-10 sm:px-8 sm:py-12 lg:px-10{% endif %}{% endblock %}" {% if request.user.is_authenticated and request.tenant %}hx-indicator="#htmx-status"{% endif %}>
       {% block breadcrumbs %}{% endblock %}
       {% block content %}{% endblock %}
     </main>
