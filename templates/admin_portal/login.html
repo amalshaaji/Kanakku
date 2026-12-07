@@ -1,14 +1,15 @@
 {% extends "admin_portal/base.html" %}
 {% block title %}Admin sign in | KanakkuPro{% endblock %}
 {% block admin_portal_content %}
-<section class="mx-auto max-w-lg card border border-base-300 bg-base-100 shadow-sm">
-  <div class="card-body gap-5">
-    <p class="text-sm font-semibold uppercase tracking-wider text-primary">KanakkuPro platform</p>
-    <h1 class="card-title text-3xl">Administrator sign in</h1>
-    <p class="text-base-content/70">Use your staff account. Two-factor authentication is required before platform administration.</p>
-    <a class="btn btn-primary" href="{% url 'admin:login' %}?next={% url 'admin_portal:dashboard' %}">Continue to secure sign in</a>
-    <p class="text-sm text-base-content/70">Need an administrator account? Ask an existing platform administrator to provision one.</p>
-    <a class="link" href="{% url 'admin_portal:signup' %}">Admin account help</a>
+<section class="admin-portal-card">
+  <p class="admin-portal-kicker">PLATFORM ACCESS <span>01 / 02</span></p>
+  <h1>Admin sign in</h1>
+  <p class="admin-portal-description">Sign in with your staff account to open the administrator workspace. Two-factor verification is required.</p>
+  <a class="btn btn-primary admin-portal-primary" href="{% url 'admin:login' %}?next={{ request.GET.next|default:'/admin-portal/'|urlencode }}">Continue to sign in <span aria-hidden="true">→</span></a>
+  <div class="admin-portal-note">
+    <span class="admin-portal-note-label">NEED ACCESS?</span>
+    <p>Administrator accounts are provisioned by an existing platform administrator.</p>
+    <a href="{% url 'admin_portal:signup' %}">Create an admin account <span aria-hidden="true">↗</span></a>
   </div>
 </section>
 {% endblock %}

@@ -12,7 +12,7 @@
 {% block site_header %}
 <header class="swiss-header">
   <div class="swiss-header-inner">
-    <a class="swiss-brand" href="{% url 'home' %}"><img src="{% static 'brand/kanakku-wordmark.png' %}" width="1568" height="709" alt="Kanakku — KanakkuPro home"></a>
+    <a class="swiss-brand" href="{% url 'home' %}"><img src="{% static 'brand/kanakku-wordmark.svg' %}" width="420" height="150" alt="Kanakku home"></a>
     <span class="swiss-brand-note">BUSINESS<br>OPERATIONS, SIMPLIFIED.</span>
     <nav class="swiss-section-nav" aria-label="Page sections"><a href="#overview">Overview</a><a href="#workflow">The workspace</a></nav>
     <nav class="swiss-account-nav" aria-label="Main navigation">
@@ -21,7 +21,7 @@
         <div class="swiss-staff-panel">
           <span>PLATFORM ADMINISTRATION</span>
           <a href="{% url 'admin_portal:login' %}">Admin sign in <b aria-hidden="true">↗</b></a>
-          <a href="{% url 'admin_portal:signup' %}">Admin account help <b aria-hidden="true">↗</b></a>
+          <a href="{% url 'admin_portal:signup' %}">Admin sign up <b aria-hidden="true">↗</b></a>
           <small>Staff accounts only · MFA required</small>
         </div>
       </details>
@@ -83,7 +83,7 @@
   <div class="swiss-admin-description"><p class="swiss-kicker">PLATFORM ACCESS</p><h2 id="admin-heading">Administrator workspace.</h2><p>Secure tools for platform staff. Sign in with your administrator account and complete two-factor verification to continue.</p><span class="swiss-admin-restriction">STAFF ACCOUNTS ONLY / MFA REQUIRED</span></div>
   <nav class="swiss-admin-options" aria-label="Platform access">
     <a href="{% url 'admin_portal:login' %}"><span class="swiss-option-number">01</span><span><strong>Admin sign in</strong><small>Continue to your administrator workspace.</small></span><span aria-hidden="true">↗</span></a>
-    <a href="{% url 'admin_portal:signup' %}"><span class="swiss-option-number">02</span><span><strong>Admin account help</strong><small>Account provisioning and access guidance.</small></span><span aria-hidden="true">↗</span></a>
+    <a href="{% url 'admin_portal:signup' %}"><span class="swiss-option-number">02</span><span><strong>Admin sign up</strong><small>Create a staff account. Superuser access required.</small></span><span aria-hidden="true">↗</span></a>
   </nav>
 </section>
 <footer class="swiss-footer"><a href="{% url 'home' %}">KanakkuPro<span>A calmer way to run your business.</span></a><span class="swiss-mono">BUILT AROUND YOUR BUSINESS.</span><a class="swiss-back-top" href="#overview">Back to top <span aria-hidden="true">↑</span></a></footer>

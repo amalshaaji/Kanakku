@@ -3,7 +3,7 @@
   <div class="navbar mx-auto h-16 w-full {% if request.user.is_authenticated and request.tenant %}workspace-navbar{% else %}max-w-[100rem]{% endif %} px-4 sm:px-6 lg:px-10">
     <div class="flex-1">
       <a class="flex items-center gap-2 rounded-lg text-lg font-bold tracking-tight focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary" href="{% url 'home' %}">
-        <img class="brand-wordmark" src="{% static 'brand/kanakku-wordmark.png' %}" width="1568" height="709" alt="Kanakku — KanakkuPro home">
+        <img class="brand-wordmark" src="{% static 'brand/kanakku-wordmark.svg' %}" width="420" height="150" alt="Kanakku home">
       </a>
     </div>
 

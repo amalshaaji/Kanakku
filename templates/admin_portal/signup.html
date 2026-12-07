@@ -1,15 +1,26 @@
 {% extends "admin_portal/base.html" %}
 {% block title %}Admin account help | KanakkuPro{% endblock %}
 {% block admin_portal_content %}
-<section class="mx-auto max-w-lg card border border-base-300 bg-base-100 shadow-sm">
-  <div class="card-body gap-5">
-    <p class="text-sm font-semibold uppercase tracking-wider text-primary">Restricted access</p>
-    <h1 class="card-title text-3xl">Administrator account</h1>
-    <p class="text-base-content/70">Platform admin accounts are created by an authorized administrator. Public users can create normal workspaces through the standard sign-up flow.</p>
-    <div class="card-actions">
-      <a class="btn btn-primary" href="{% url 'admin_portal:login' %}">Back to admin sign in</a>
-      <a class="btn btn-ghost" href="{% url 'account_signup' %}">Create a workspace</a>
-    </div>
+<section class="admin-portal-card">
+  <p class="admin-portal-kicker">PLATFORM ACCESS <span>02 / 02</span></p>
+  <h1>Create an admin account</h1>
+  <p class="admin-portal-description">Provision staff access for a trusted administrator. The new account must verify its email and set up two-factor authentication before entering the portal.</p>
+  <form method="post" class="admin-portal-form">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="admin-portal-errors">{{ form.non_field_errors }}</div>{% endif %}
+    {% for field in form %}
+      <label class="admin-portal-field" for="{{ field.id_for_label }}">
+        <span>{{ field.label }}</span>
+        {{ field }}
+        {% for error in field.errors %}<small class="admin-portal-error">{{ error }}</small>{% endfor %}
+      </label>
+    {% endfor %}
+    <button class="btn btn-primary admin-portal-primary" type="submit">Create staff account <span aria-hidden="true">→</span></button>
+  </form>
+  <div class="admin-portal-note">
+    <span class="admin-portal-note-label">RESTRICTED TO SUPERUSERS</span>
+    <p>Only a signed-in platform superuser can create staff accounts.</p>
+    <a href="{% url 'admin_portal:login' %}">Back to admin sign in <span aria-hidden="true">↗</span></a>
   </div>
 </section>
 {% endblock %}

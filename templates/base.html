@@ -9,6 +9,8 @@
     <title>{% block title %}KanakkuPro{% endblock %}</title>
     <link rel="stylesheet" href="{% static 'css/app.css' %}">
     <link rel="stylesheet" href="{% static 'css/workspace.css' %}">
+    <link rel="preload" href="{% static 'fonts/plus-jakarta-sans.ttf' %}" as="font" type="font/ttf" crossorigin>
+    <link rel="preload" href="{% static 'fonts/jetbrains-mono.ttf' %}" as="font" type="font/ttf" crossorigin>
     <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
     {% block extra_head %}{% endblock %}
   </head>

@@ -36,7 +36,7 @@ class AdminMFAMiddleware(MiddlewareMixin):
                 "admin" in match.app_names
                 or (
                     "admin_portal" in match.app_names
-                    and match.url_name not in {"login", "signup"}
+                    and match.url_name != "login"
                 )
             )
             or not request.user.is_authenticated
