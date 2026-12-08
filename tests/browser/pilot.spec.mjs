@@ -158,7 +158,7 @@ test('owner issues an invoice, records partial and final payments and downloads 
   await expect(page.getByRole('link', { name: 'Edit draft', exact: true })).toHaveCount(0);
   const invoiceURL = page.url();
   for (const amount of ['50', '68']) {
-    await page.locator('summary').filter({ hasText: 'Record payment' }).click();
+    await page.getByRole('link', { name: 'Record payment', exact: true }).click();
     await page.locator('input[name="amount"]').fill(amount);
     await page.getByRole('button', { name: 'Save payment', exact: true }).click();
     if (amount === '50') await expect(page.getByText('Partially paid', { exact: true })).toBeVisible();
