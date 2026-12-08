@@ -13,9 +13,9 @@ const ownerPaths = [
 
 async function login(page, email = 'owner-a@pilot.example.test') {
   await page.goto('/accounts/login/?next=/dashboard/');
-  await page.getByRole('textbox', { name: 'Email:', exact: true }).fill(email);
-  await page.getByRole('textbox', { name: 'Password:', exact: true }).fill(password);
-  await page.getByRole('button', { name: 'Sign In', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Work email', exact: true }).fill(email);
+  await page.locator('input[name="password"]').fill(password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard\/$/);
 }
 
@@ -42,9 +42,9 @@ test.beforeEach(async ({ page, baseURL }) => {
 
 test('default owner login reaches workspace and optional plan selection remains available', async ({ page }, info) => {
   await page.goto('/accounts/login/');
-  await page.getByRole('textbox', { name: 'Email:', exact: true }).fill('owner-a@pilot.example.test');
-  await page.getByRole('textbox', { name: 'Password:', exact: true }).fill(password);
-  await page.getByRole('button', { name: 'Sign In', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Work email', exact: true }).fill('owner-a@pilot.example.test');
+  await page.locator('input[name="password"]').fill(password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard\/$/);
   await page.goto('/billing/choose/');
   await expect(page.getByRole('img', { name: 'Kanakku Basic', exact: true })).toBeVisible();
@@ -130,9 +130,9 @@ test('narrow invoice tables can be focused and scrolled with the keyboard', asyn
 
 test('login errors remain labelled and readable', async ({ page }, info) => {
   await page.goto('/accounts/login/');
-  await page.getByRole('textbox', { name: 'Email:', exact: true }).fill('no-such-user@pilot.example.test');
-  await page.getByRole('textbox', { name: 'Password:', exact: true }).fill('Invalid-Review-Password-Only-61!');
-  await page.getByRole('button', { name: 'Sign In', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Work email', exact: true }).fill('no-such-user@pilot.example.test');
+  await page.locator('input[name="password"]').fill('Invalid-Review-Password-Only-61!');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(/\/accounts\/login\/$/);
   await expect(page.locator('.errorlist')).toBeVisible();
   await audit(page, info, 'login-error');
@@ -141,15 +141,17 @@ test('login errors remain labelled and readable', async ({ page }, info) => {
 test('owner issues an invoice, records partial and final payments and downloads PDF', async ({ page }) => {
   await login(page);
   await page.goto('/invoices/new/');
-  await page.locator('select[name="customer"]').selectOption({ label: 'Review A customer 000' });
+  await page.locator('#invoice-customer-search').fill('Review A customer 000');
+  await page.locator('.invoice-extra-details > summary').click();
   await page.locator('select[name="buyer_state"]').selectOption('27');
   await page.locator('select[name="place_of_supply"]').selectOption('27');
   await page.locator('textarea[name="delivery_address"]').fill('12 Synthetic Road, Mumbai 400001');
-  await page.locator('input[name="supported_supply"]').check();
   await page.locator('select[name="lines-0-item"]').selectOption({ label: 'Review A service 00' });
+  await page.locator('.invoice-line-description > summary').first().click();
   await page.locator('input[name="lines-0-description"]').fill('Browser pilot acceptance');
   await page.locator('input[name="lines-0-quantity"]').fill('1');
   await page.locator('input[name="lines-0-unit_price"]').fill('100');
+  await page.locator('input[name="supported_supply"]').check();
   await page.getByRole('button', { name: 'Save draft', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Issue invoice', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Issue invoice', exact: true }).click();
@@ -189,6 +191,8 @@ test('mobile menu opens from the keyboard and reaches workspace links', async ({
   await menu.press('Enter');
   await expect(page.getByRole('link', { name: 'Overview', exact: true })).toBeVisible();
   await menu.press('Tab');
+  await expect(page.getByRole('link', { name: 'New bill', exact: true })).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'Overview', exact: true })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/dashboard\/$/);
@@ -513,15 +517,16 @@ test('owner dispatches partial invoice goods, rejects excess quantities and reve
   await page.getByRole('button', {name:'Confirm stock adjustment', exact:true}).click();
   await expect(page.getByRole('heading', {name:/^ADJ-/})).toBeVisible();
   await page.goto('/invoices/new/');
-  await page.locator('#id_customer').selectOption({label:'Review A customer 000'});
+  await page.locator('#invoice-customer-search').fill('Review A customer 000');
+  await page.locator('.invoice-extra-details > summary').click();
   await page.locator('#id_buyer_state').selectOption('27');
   await page.locator('#id_place_of_supply').selectOption('27');
   await page.locator('#id_supply_type').selectOption('intra_state');
   await page.locator('#id_delivery_address').fill('Synthetic review delivery address');
-  await page.locator('#id_supported_supply').check();
   await page.locator('#id_lines-0-item').selectOption({label:product});
   await page.locator('#id_lines-0-quantity').fill('10');
   await page.locator('#id_lines-0-unit_price').fill('5');
+  await page.locator('#id_supported_supply').check();
   await page.getByRole('button', {name:'Save draft', exact:true}).click();
   await page.getByRole('button', {name:'Issue invoice', exact:true}).click();
   const invoiceUrl = page.url();

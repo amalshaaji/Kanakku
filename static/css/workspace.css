@@ -214,7 +214,7 @@ body .btn,body .btn-primary,body .btn-outline,body .btn-ghost{box-shadow:none!im
 .workspace-identity{display:flex;align-items:center;gap:11px;min-width:0;margin:0 2px 20px;padding:0 2px 18px;border-bottom:1px solid #e3e6ec}
 .workspace-monogram{display:grid;place-items:center;flex:none;width:40px;height:40px;border:1px solid #dce1e9;border-radius:9px;background:#fff;color:#111;font-size:17px;font-weight:650;box-shadow:0 2px 3px #11111104}
 .workspace-identity-copy{display:grid;gap:3px;min-width:0}
-.workspace-identity-eyebrow{color:#707784;font:8px/1.5 "JetBrains Mono",monospace;letter-spacing:.08em}
+.workspace-identity-eyebrow{color:#626b79;font:8px/1.5 "JetBrains Mono",monospace;letter-spacing:.08em}
 .workspace-identity-copy strong{overflow:hidden;color:#181b22;font-size:12px;font-weight:700;text-overflow:ellipsis;white-space:nowrap}
 .workspace-identity-email{overflow:hidden;color:#697180;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
 .workspace-navigation .workspace-nav-link{display:flex;align-items:center;gap:11px;box-sizing:border-box;width:100%;min-width:0;min-height:40px;margin:0;padding:10px 12px;border:1px solid transparent;border-radius:6px;background:transparent;color:#555e6d;text-decoration:none;font-size:12px;font-weight:550;line-height:1.5;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
@@ -229,7 +229,7 @@ body .btn,body .btn-primary,body .btn-outline,body .btn-ghost{box-shadow:none!im
 .workspace-navigation .workspace-create-bill:hover,.workspace-navigation .workspace-create-bill.is-active{border-color:#2748ca;background:#2748ca;color:#fff}
 .workspace-nav-main{display:grid;gap:20px;min-width:0}
 .workspace-nav-main .workspace-nav-group{display:grid;gap:3px;margin:0}
-.workspace-nav-heading{margin:0 0 5px;padding:0 12px;color:#8a919d;font:9px/1.5 "JetBrains Mono",monospace;letter-spacing:.08em}
+.workspace-nav-heading{margin:0 0 5px;padding:0 12px;color:#626b79;font:9px/1.5 "JetBrains Mono",monospace;letter-spacing:.08em}
 .workspace-nav-disclosure{min-width:0}
 .workspace-nav-disclosure>summary{list-style:none}
 .workspace-nav-disclosure>summary::-webkit-details-marker{display:none}
@@ -242,7 +242,7 @@ body .btn,body .btn-primary,body .btn-outline,body .btn-ghost{box-shadow:none!im
 .workspace-nav-sublink.is-active{background:#e9ecf2;color:#20242e;font-weight:650}
 .workspace-nav-footer{margin-top:auto;padding-top:22px}
 .workspace-nav-footer>.workspace-nav-disclosure{padding-top:12px;border-top:1px solid #e3e6ec}
-.workspace-role{display:flex;align-items:center;gap:7px;margin:13px 12px 0;color:#7b8390;font-size:10px;line-height:1.5}
+.workspace-role{display:flex;align-items:center;gap:7px;margin:13px 12px 0;color:#626b79;font-size:10px;line-height:1.5}
 .workspace-role-mark{width:5px;height:5px;border-radius:50%;background:#9aa2af}
 .workspace-navigation a:focus-visible,.workspace-navigation summary:focus-visible{outline:2px solid #3358e8;outline-offset:2px}
 @media(max-width:1023px){

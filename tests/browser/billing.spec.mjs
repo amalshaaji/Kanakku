@@ -11,10 +11,10 @@ test.beforeEach(async ({ page, baseURL }) => {
 
 async function login(page, state, viewport) {
   await page.goto('/accounts/login/?next=/billing/');
-  await page.getByRole('textbox', { name: 'Email:', exact: true })
+  await page.getByRole('textbox', { name: 'Work email', exact: true })
     .fill(`billing-${state}-${viewport}@pilot.example.test`);
-  await page.getByRole('textbox', { name: 'Password:', exact: true }).fill(password);
-  await page.getByRole('button', { name: 'Sign In', exact: true }).click();
+  await page.locator('input[name="password"]').fill(password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(/\/billing\/$/);
 }
 
