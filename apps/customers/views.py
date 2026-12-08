@@ -115,7 +115,7 @@ def customer_update(request, customer_id):
             updated_at__gte=RecordPresence.active_since(),
         )
         .exclude(user=request.user)
-        .values_list("user__first_name", "user__email")[:5]
+        .values_list("user__full_name", "user__email")[:5]
     )
     form = CustomerForm(
         request.POST if request.method == "POST" else None, instance=customer

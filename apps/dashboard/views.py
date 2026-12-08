@@ -34,7 +34,7 @@ def dashboard(request):
             tenant=request.tenant,
             state=Invoice.State.ISSUED,
             kind=Invoice.Kind.INVOICE,
-        ).select_related("customer")
+        ).select_related("customer", "tenant")
     ).order_by("-issue_date", "-created_at")[:6]
     stock_positions = StockBalance.objects.filter(
         tenant=request.tenant,

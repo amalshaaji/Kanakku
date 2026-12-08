@@ -40,13 +40,19 @@ class PilotAcceptanceTests(TestCase):
         )
         return response
 
-    def signup(self, client, email):
+    def signup(self, client, email, business_name=None):
         client.get(reverse("account_signup"))
         password = "Quartz-Cedar-Lantern-53!"
         self.post(
             client,
             reverse("account_signup"),
-            {"email": email, "password1": password, "password2": password},
+            {
+                "email": email,
+                "full_name": "Pilot operator",
+                "business_name": business_name or f"{email.split('@', 1)[0]} workspace",
+                "password1": password,
+                "password2": password,
+            },
         )
         user = get_user_model().objects.get(email=email)
         self.assertFalse(EmailAddress.objects.get(user=user).verified)
@@ -64,16 +70,8 @@ class PilotAcceptanceTests(TestCase):
         return user
 
     def journey(self):
-        owner = self.signup(self.client, "pilot-owner@example.test")
-        self.post(
-            self.client,
-            reverse("tenants:create"),
-            {
-                "name": "Acceptance business",
-                "country": "IN",
-                "currency": "INR",
-                "timezone": "Asia/Kolkata",
-            },
+        owner = self.signup(
+            self.client, "pilot-owner@example.test", business_name="Acceptance business"
         )
         tenant = Tenant.objects.get(name="Acceptance business")
         self.assertTrue(

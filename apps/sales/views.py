@@ -173,7 +173,7 @@ def invoice_edit(request, invoice_id=None):
                 updated_at__gte=RecordPresence.active_since(),
             )
             .exclude(user=request.user)
-            .values_list("user__first_name", "user__email")[:5]
+            .values_list("user__full_name", "user__email")[:5]
         )
     kind = invoice.kind if invoice else request.GET.get("kind", "invoice")
     parent = invoice.parent if invoice else None

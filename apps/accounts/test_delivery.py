@@ -42,6 +42,8 @@ class DeliveryFlowTests(TestCase):
             reverse("account_signup"),
             {
                 "email": "new@example.test",
+                "full_name": "New Owner",
+                "business_name": "Delivery test business",
                 "password1": "long-password-example-42",
                 "password2": "long-password-example-42",
             },

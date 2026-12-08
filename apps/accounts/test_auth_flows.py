@@ -20,6 +20,8 @@ class SignupAndEmailVerificationTests(TestCase):
             reverse("account_signup"),
             {
                 "email": "new-owner@example.com",
+                "full_name": "New Owner",
+                "business_name": "Signup test business",
                 "password1": "a-long-and-strong-password-42",
                 "password2": "a-long-and-strong-password-42",
             },
@@ -42,6 +44,8 @@ class SignupAndEmailVerificationTests(TestCase):
             reverse("account_signup"),
             {
                 "email": "new-owner@example.com",
+                "full_name": "New Owner",
+                "business_name": "Signup test business",
                 "password1": "a-long-and-strong-password-42",
                 "password2": "a-long-and-strong-password-42",
             },

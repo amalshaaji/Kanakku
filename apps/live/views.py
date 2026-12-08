@@ -156,7 +156,7 @@ def presence(request):
             updated_at__gte=RecordPresence.active_since(),
         )
         .exclude(user=request.user)
-        .values_list("user__first_name", "user__email", "editing")[:10]
+        .values_list("user__full_name", "user__email", "editing")[:10]
     )
     return JsonResponse(
         {

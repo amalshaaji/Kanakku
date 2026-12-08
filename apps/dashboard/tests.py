@@ -46,10 +46,10 @@ class DashboardAccessTests(TestCase):
         self.assertContains(response, 'href="#main-content">Skip to main content')
         self.assertContains(response, 'aria-label="Workspace navigation"')
         self.assertContains(response, 'aria-label="Breadcrumb"')
-        self.assertContains(response, "Active customers")
-        self.assertContains(response, "View customers")
-        self.assertContains(response, "Active catalog items")
-        self.assertContains(response, "View catalog")
+        self.assertContains(response, "0 active customers")
+        self.assertContains(response, f'href="{reverse("customers:list")}"')
+        self.assertContains(response, "0 active products and services")
+        self.assertContains(response, f'href="{reverse("catalog:list")}"')
 
     def test_authenticated_user_without_business_is_sent_to_setup(self):
         get_user_model().objects.create_user(
