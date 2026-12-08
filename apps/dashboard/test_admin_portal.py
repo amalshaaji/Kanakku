@@ -1,16 +1,11 @@
-import time
-
 from allauth.account.models import EmailAddress
-from allauth.mfa.totp.internal.auth import TOTP, format_hotp_value, hotp_value
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.test import TestCase
 from django.urls import reverse
 
-from apps.accounts.security import ADMIN_MFA_SESSION_KEY
 from apps.tenants.models import Tenant, TenantMembership
 
-SECRET = "JBSWY3DPEHPK3PXP"  # Disposable test authenticator only.
 PASSWORD = "portal-test-password-123!"
 
 
@@ -26,11 +21,8 @@ class AdminPortalAccessTests(TestCase):
             user=self.staff, email=self.staff.email, verified=True, primary=True
         )
 
-    def code(self):
-        return format_hotp_value(hotp_value(SECRET, int(time.time()) // 30))
-
     def test_anonymous_users_must_sign_in_before_entering_portal(self):
-        for view in self.protected_views:
+        for view in (*self.protected_views, "admin_portal:signup"):
             with self.subTest(view=view):
                 path = reverse(view)
                 self.assertRedirects(
@@ -46,7 +38,11 @@ class AdminPortalAccessTests(TestCase):
             tenant=tenant, user=owner, role=TenantMembership.Role.OWNER
         )
         self.client.force_login(owner)
-        for view in (*self.protected_views, "admin_portal:login"):
+        for view in (
+            *self.protected_views,
+            "admin_portal:login",
+            "admin_portal:signup",
+        ):
             with self.subTest(view=view):
                 self.assertEqual(self.client.get(reverse(view)).status_code, 403)
 
@@ -64,75 +60,80 @@ class AdminPortalAccessTests(TestCase):
         self.email.verified = False
         self.email.save(update_fields=["verified"])
         self.client.force_login(self.staff)
-        for view in self.protected_views:
+        for view in (*self.protected_views, "admin_portal:signup"):
             with self.subTest(view=view):
                 response = self.client.get(reverse(view))
                 self.assertEqual(response.status_code, 302)
                 self.assertIn(reverse("account_email"), response.url)
 
-    def test_staff_must_enroll_and_complete_mfa_before_entering_portal(self):
+    def test_verified_staff_can_enter_portal_without_authenticator(self):
         self.client.force_login(self.staff)
-        for view in self.protected_views:
-            with self.subTest(view=view, stage="enrollment"):
-                response = self.client.get(reverse(view))
-                self.assertEqual(response.status_code, 302)
-                self.assertIn(reverse("mfa_activate_totp"), response.url)
-        TOTP.activate(self.staff, SECRET)
-        for view in self.protected_views:
-            with self.subTest(view=view, stage="challenge"):
-                response = self.client.get(reverse(view))
-                self.assertEqual(response.status_code, 302)
-                self.assertIn(reverse("mfa_reauthenticate"), response.url)
-
-    def test_admin_sign_in_returns_to_portal_only_after_mfa(self):
-        TOTP.activate(self.staff, SECRET)
-        portal = reverse("admin_portal:dashboard")
-        response = self.client.post(
-            reverse("account_login"),
-            {"login": self.staff.email, "password": PASSWORD, "next": portal},
-        )
-        self.assertEqual(response.status_code, 302)
-        self.assertIn(reverse("mfa_authenticate"), response.url)
-        self.assertNotIn("_auth_user_id", self.client.session)
-        response = self.client.post(reverse("mfa_authenticate"), {"code": self.code()})
-        self.assertRedirects(response, portal)
-        self.assertContains(self.client.get(portal), "Admin dashboard")
+        response = self.client.get(reverse("admin_portal:dashboard"))
+        self.assertContains(response, "Admin dashboard")
+        self.assertNotContains(response, "/accounts/2fa/")
         self.assertRedirects(
             self.client.get(reverse("admin_portal:continue")),
             reverse("admin:index"),
             fetch_redirect_response=False,
         )
-        session = self.client.session
-        session[ADMIN_MFA_SESSION_KEY]["at"] = time.time() - 1000
-        session.save()
-        for view in self.protected_views:
-            with self.subTest(view=view, stage="expired"):
-                response = self.client.get(reverse(view))
-                self.assertEqual(response.status_code, 302)
-                self.assertIn(reverse("mfa_reauthenticate"), response.url)
 
-    def test_admin_sign_in_link_targets_portal(self):
-        response = self.client.get(reverse("admin_portal:login"))
-        self.assertContains(
-            response,
-            f'href="{reverse("admin:login")}?next={reverse("admin_portal:dashboard")}"',
+    def test_admin_sign_in_returns_directly_to_portal(self):
+        portal = reverse("admin_portal:dashboard")
+        response = self.client.post(
+            reverse("admin_portal:login"),
+            {"login": self.staff.email, "password": PASSWORD, "next": portal},
         )
+        self.assertRedirects(response, portal)
+        self.assertEqual(self.client.session["_auth_user_id"], str(self.staff.pk))
 
-    def test_staff_default_sign_in_destination_is_protected_portal(self):
+    def test_admin_sign_in_rejects_business_user_credentials(self):
+        owner = get_user_model().objects.create_user(
+            "portal-owner@example.test", password=PASSWORD
+        )
+        EmailAddress.objects.create(user=owner, email=owner.email, verified=True)
+        response = self.client.post(
+            reverse("admin_portal:login"),
+            {"login": owner.email, "password": PASSWORD},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.context["form"].errors)
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_admin_sign_in_page_describes_email_and_password(self):
+        response = self.client.get(reverse("admin_portal:login"))
+        self.assertContains(response, "administrator email and password")
+        self.assertNotContains(response, "Two-factor verification")
+
+    def test_staff_default_sign_in_destination_is_portal(self):
         self.client.force_login(self.staff)
         self.assertRedirects(
             self.client.get(reverse("billing:after_login")),
             reverse("admin_portal:dashboard"),
             fetch_redirect_response=False,
         )
-        response = self.client.get(reverse("admin_portal:dashboard"))
-        self.assertEqual(response.status_code, 302)
-        self.assertIn(reverse("mfa_activate_totp"), response.url)
+        self.assertContains(
+            self.client.get(reverse("admin_portal:dashboard")), "Admin dashboard"
+        )
 
-    def test_signed_in_staff_are_sent_from_sign_in_to_protected_portal(self):
+    def test_signed_in_staff_are_sent_from_sign_in_to_portal(self):
         self.client.force_login(self.staff)
         self.assertRedirects(
             self.client.get(reverse("admin_portal:login")),
             reverse("admin_portal:dashboard"),
             fetch_redirect_response=False,
+        )
+
+    def test_staff_cannot_provision_other_administrators(self):
+        self.client.force_login(self.staff)
+        response = self.client.post(
+            reverse("admin_portal:signup"),
+            {
+                "email": "new-staff@example.test",
+                "password1": PASSWORD,
+                "password2": PASSWORD,
+            },
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(
+            get_user_model().objects.filter(email="new-staff@example.test").exists()
         )

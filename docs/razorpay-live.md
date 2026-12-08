@@ -40,7 +40,7 @@ The production example now targets Live mode with payment switches initially off
    enable `RAZORPAY_ENABLED=true`. Leave `SUBSCRIPTIONS_ENFORCED=false` and
    `BILLING_ONBOARDING_ENABLED=false` during setup. Leave
    `RAZORPAY_STANDARD_ENABLED=false` unless one-time payments are intended.
-3. A verified platform superuser with MFA provisions and publishes each Live plan
+3. A verified platform superuser provisions and publishes each Live plan
    using the existing admin actions, or these trusted-host commands:
 
    ```bash

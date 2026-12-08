@@ -99,9 +99,10 @@ port 10000 is internal to the Compose network. Assign a Lightsail static IPv4.
 
 Place production settings privately in `/etc/kanakkupro/app.env`, mode 0600,
 using `.env.production.example` as the key reference. Preserve the existing
-`SECRET_KEY`, `MFA_ENCRYPTION_KEYS`, database credentials, direct migration URL,
-email credentials and billing state. Changing MFA encryption keys would make
-existing enrolled secrets unreadable. Do not copy the local development `.env`.
+`SECRET_KEY`, database credentials, direct migration URL, email credentials and
+billing state. Retain legacy MFA encryption keys privately if an older release
+needs to be restored; the current application no longer requires them. Do not copy
+the local development `.env`.
 Keep runtime alert test IDs unset during migration to avoid sending test email.
 
 For an initial platform admin, set `SEED_ADMIN_EMAIL` and
@@ -111,7 +112,7 @@ idempotent: it reuses an existing superuser without changing its password.
 Startup creates a superuser when the email is new, or promotes a matching existing
 account only when its current password matches. Existing superusers are reused;
 their password is never reset from the environment. The configured email is
-trusted and marked verified, but the new admin must still enroll in MFA. Remove
+trusted and marked verified. Remove
 both bootstrap values after the first successful startup unless you specifically
 need the recovery bootstrap to remain available. Never commit or share the
 password.

@@ -79,7 +79,6 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "allauth",
     "allauth.account",
-    "allauth.mfa",
     "apps.accounts.apps.AccountsConfig",
     "apps.tenants.apps.TenantsConfig",
     "apps.audit.apps.AuditConfig",
@@ -122,7 +121,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "allauth.account.middleware.AccountMiddleware",
     "apps.accounts.delivery.EmailDeliveryMiddleware",
-    "apps.accounts.security.AdminMFAMiddleware",
+    "apps.accounts.security.AdminAccessMiddleware",
     "apps.accounts.security.PrivateResponseMiddleware",
     "apps.tenants.middleware.ActiveTenantMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
@@ -186,16 +185,6 @@ ACCOUNT_UNIQUE_EMAIL = True
 ACCOUNT_PREVENT_ENUMERATION = True
 ACCOUNT_LOGOUT_ON_GET = False
 DEPLOYMENT_ENVIRONMENT = "development"
-MFA_ADAPTER = "apps.accounts.mfa.EncryptedMFAAdapter"
-MFA_SUPPORTED_TYPES = ["totp", "recovery_codes"]
-MFA_TOTP_ISSUER = "KankkuPro"
-MFA_TRUST_ENABLED = False
-MFA_ENCRYPTION_KEYS = [
-    key.strip()
-    for key in os.environ.get("MFA_ENCRYPTION_KEYS", "").split(",")
-    if key.strip()
-]
-ADMIN_MFA_MAX_AGE = 900
 ACCOUNT_SESSION_REMEMBER = False
 ACCOUNT_RATE_LIMITS = {
     "login": "10/m/ip",

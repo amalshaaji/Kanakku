@@ -1,5 +1,10 @@
 # Phase 6 verification
 
+Authentication update, 2026-12-08: authenticator-app support was removed locally
+at the owner's request. Historical MFA checks below describe earlier releases;
+see [current security behavior](production-security.md) for the replacement
+verified-email and password access controls. Hosted rollout is separate.
+
 Status: engineering checks passed and the hardening release is deployed. Operational
 gates below remain open; this document does not authorize pilot admission.
 

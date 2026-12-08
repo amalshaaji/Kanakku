@@ -9,7 +9,7 @@ This runbook records the operational controls required before a KankkuPro pilot.
 - Application logs are structured JSON on stdout. Use the response `X-Request-ID` to correlate a request with its application log. Tenant IDs are included as support context; customer payloads and invitation URLs are not.
 - Django production settings enforce HTTPS redirects and secure session/CSRF cookies. The current Render endpoint returned HSTS with a 3,600-second lifetime and includeSubDomains on 2026-11-27; preload is not enabled.
 
-A ready response tests database/cache connectivity. It does not prove migrations are current, email is working, monitoring alerts are routed, or backups can be restored. Production configuration guards, privileged MFA, encrypted secrets, private response headers, and CI security gates are documented in [Production security](production-security.md).
+A ready response tests database/cache connectivity. It does not prove migrations are current, email is working, monitoring alerts are routed, or backups can be restored. Production configuration guards, verified staff access, private response headers, and CI security gates are documented in [Production security](production-security.md).
 
 ## Decisions required before a pilot
 

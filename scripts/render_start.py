@@ -31,7 +31,6 @@ def command_failure(command, stderr):
             "EMAIL_USE_SSL",
             "DEFAULT_FROM_EMAIL",
             "CSRF_TRUSTED_ORIGINS",
-            "MFA_ENCRYPTION_KEYS",
             "TRUST_X_FORWARDED_PROTO",
             "RUNTIME_ALERTS_ENABLED",
             "RUNTIME_ALERT_EMAILS",
@@ -52,7 +51,6 @@ def missing_configuration(env):
     required = [
         "DATABASE_URL",
         "SECRET_KEY",
-        "MFA_ENCRYPTION_KEYS",
         "EMAIL_BACKEND",
         "DEFAULT_FROM_EMAIL",
     ]

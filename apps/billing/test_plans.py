@@ -4,7 +4,6 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from allauth.account.models import EmailAddress
-from allauth.mfa.totp.internal.auth import TOTP
 from django.apps import apps
 from django.contrib import admin
 from django.contrib.auth import get_user_model
@@ -77,7 +76,6 @@ class PlanProvisioningTests(BillingFixtures, TestCase):
         EmailAddress.objects.create(
             user=self.operator, email=self.operator.email, verified=True
         )
-        TOTP.activate(self.operator, "JBSWY3DPEHPK3PXP")
         self.draft_plan = BillingPlan.objects.create(
             code="monthly-draft-fixture",
             name="Monthly",
@@ -205,6 +203,23 @@ class PlanProvisioningTests(BillingFixtures, TestCase):
                 provision_plan(plan_id=self.draft_plan.pk, actor=self.operator)
             api.assert_not_called()
 
+    def test_plan_provisioning_still_requires_active_verified_staff_superuser(self):
+        with patch("apps.billing.plans.api") as api:
+            for field in ("is_active", "is_staff", "is_superuser"):
+                with self.subTest(field=field):
+                    get_user_model().objects.filter(pk=self.operator.pk).update(
+                        **{field: False}
+                    )
+                    with self.assertRaises(PermissionDenied):
+                        provision_plan(plan_id=self.draft_plan.pk, actor=self.operator)
+                    get_user_model().objects.filter(pk=self.operator.pk).update(
+                        **{field: True}
+                    )
+            EmailAddress.objects.filter(user=self.operator).update(verified=False)
+            with self.assertRaises(PermissionDenied):
+                provision_plan(plan_id=self.draft_plan.pk, actor=self.operator)
+            api.assert_not_called()
+
     def test_failed_provision_audit_rolls_back_attempt_before_provider_request(self):
         with (
             patch("apps.billing.plans.api") as api,
@@ -242,8 +257,7 @@ class PlanProvisioningTests(BillingFixtures, TestCase):
             handler.assert_not_called()
         self.client.force_login(self.operator)
         response = self.client.get(reverse("admin:billing_billingplan_changelist"))
-        self.assertEqual(response.status_code, 302)
-        self.assertIn(reverse("mfa_reauthenticate"), response.url)
+        self.assertEqual(response.status_code, 200)
 
     def test_provision_command_can_create_then_publish_without_exposing_payloads(self):
         output = io.StringIO()

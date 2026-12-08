@@ -1,7 +1,6 @@
 import uuid
 
 from allauth.account.models import EmailAddress
-from allauth.mfa.models import Authenticator
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
@@ -43,11 +42,9 @@ class Command(BaseCommand):
             or not EmailAddress.objects.filter(
                 user=actor, email__iexact=actor.email, verified=True
             ).exists()
-            or not Authenticator.objects.filter(user=actor, type="totp").exists()
         ):
             raise CommandError(
-                "An active, verified platform administrator "
-                "with enrolled MFA is required."
+                "An active, verified platform administrator is required."
             )
         plan = BillingPlan(
             code=options["code"],

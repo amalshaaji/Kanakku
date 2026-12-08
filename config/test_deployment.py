@@ -16,13 +16,13 @@ from scripts.restore_drill import assert_empty_target, client_env, drill
 class ReleaseTests(SimpleTestCase):
     def test_failure_diagnostics_only_include_safe_field_names_and_check_ids(self):
         error = command_failure(
-            "check", "SECRET_KEY invalid secret-password; security.W004; postgresql://private"
+            "check",
+            "SECRET_KEY invalid secret-password; security.W004; postgresql://private",
         )
         self.assertIn("SECRET_KEY", str(error))
         self.assertIn("security.W004", str(error))
         self.assertNotIn("secret-password", str(error))
         self.assertNotIn("postgresql", str(error))
-
 
     @patch("scripts.render_start.release")
     @patch("scripts.render_start.sys.stderr")
@@ -32,12 +32,11 @@ class ReleaseTests(SimpleTestCase):
         start.assert_not_called()
         output = "".join(call.args[0] for call in stderr.write.call_args_list)
         self.assertIn("DATABASE_URL", output)
-        self.assertIn("MFA_ENCRYPTION_KEYS", output)
         self.assertNotIn("private-value", output)
 
     def test_smtp_configuration_requires_host(self):
         env = dict.fromkeys(
-            ["DATABASE_URL", "SECRET_KEY", "MFA_ENCRYPTION_KEYS", "DEFAULT_FROM_EMAIL"],
+            ["DATABASE_URL", "SECRET_KEY", "DEFAULT_FROM_EMAIL"],
             "present",
         )
         env["EMAIL_BACKEND"] = "django.core.mail.backends.smtp.EmailBackend"

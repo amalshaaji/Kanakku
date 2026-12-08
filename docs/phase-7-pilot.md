@@ -1,5 +1,10 @@
 # Phase 7 pilot preparation
 
+Authentication update, 2026-12-08: authenticator-app support was removed locally
+at the owner's request. Historical MFA checks below describe earlier releases;
+see [current security behavior](production-security.md) for the replacement
+verified-email and password access controls. Hosted rollout is separate.
+
 Status: pilot preparation tooling is implemented; pilot admission is blocked by the unchecked Phase 6 gates below. The production app now runs on AWS, but a live host alone does not demonstrate pilot readiness.
 
 ## AWS production status — 2026-12-06

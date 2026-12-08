@@ -1,4 +1,39 @@
-# Phase 6: security and release checks
+# Production security and release checks
+
+## Current authentication behavior — 2026-12-08
+
+At the owner's request, authenticator-app support has been removed from the
+application. Platform administrators sign in with email and password. This local
+change must be released separately before it affects the hosted application.
+
+- The admin portal and Django admin still require an active staff account and a
+  verified email address. Platform-wide operations and staff provisioning retain
+  their superuser checks. Business owners do not acquire platform access.
+- Allauth still handles password validation, verified-email sign-in, CSRF,
+  sessions, recovery by email and login throttling. Authenticated and account
+  responses remain private/no-store.
+- Privileged admin requests still create append-only audit events with the actor,
+  request correlation ID, route, method and status. Passwords are not audited.
+- Authenticator enrollment, challenge, deactivation and recovery-code routes under
+  `/accounts/2fa/` are unavailable. The account-security navigation was removed.
+- Deployment validation and release startup no longer require
+  `MFA_ENCRYPTION_KEYS`. Existing settings containing that variable can remain;
+  the current application does not read it.
+- This removal does not delete historical authenticator records, migrations or
+  audit history. Retain any old encryption keys privately if an older release or
+  database backup may need to be restored. Do not unapply allauth MFA migrations.
+
+Before release, install the updated requirements, build assets, run the standard
+Django/deployment checks and regression suite, and restart all app processes.
+There is no new database migration for this change. Check password sign-in,
+verified-email enforcement, denied nonstaff access, superuser-only operations,
+private response headers and admin access auditing. Existing HTTPS, database TLS,
+SMTP, backup and service-recovery requirements still apply.
+
+The sections below record the earlier MFA rollout and verification. Their MFA
+requirements are historical and are superseded by the behavior above.
+
+## Historical security implementation and verification
 
 ## Implemented controls
 

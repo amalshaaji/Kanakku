@@ -96,7 +96,7 @@ python manage.py reconcile_checkout_orders --order LOCAL_ORDER_UUID \
   --provider-id PROVIDER_ORDER_ID --actor OPERATOR_UUID
 ```
 
-The actor must be active, email-verified, a superuser and enrolled in MFA. The
+The actor must be active, email-verified, staff and a superuser. The
 command verifies provider binding before storing the reference. A mismatched,
 uncaptured or ambiguous payment never becomes paid automatically. Configure and
 observe the [billing scheduler](phase-8-subscriptions.md#billing-lifecycle-and-maintenance--2026-12-06)

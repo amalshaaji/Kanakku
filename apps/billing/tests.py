@@ -9,7 +9,6 @@ from threading import Barrier
 from unittest.mock import patch
 
 from allauth.account.models import EmailAddress
-from allauth.mfa.totp.internal.auth import TOTP
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.management import call_command
@@ -141,7 +140,6 @@ class BillingTests(BillingFixtures, TestCase):
             "billing-admin@example.test", "synthetic-test-password"
         )
         EmailAddress.objects.create(user=admin, email=admin.email, verified=True)
-        TOTP.activate(admin, "JBSWY3DPEHPK3PXP")
         call_command(
             "create_billing_plan", actor=str(admin.pk), **values, stdout=io.StringIO()
         )

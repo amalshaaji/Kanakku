@@ -398,7 +398,7 @@ Each card links to its underlying report or inventory view.
 
 Apply `dashboard.0001_initial` before serving this update. The restore manifest
 includes dashboard preferences. The platform overview remains in Django admin
-for superadmins with a current MFA session.
+for active, email-verified superadmins.
 
 The combined release candidate passed 536 PostgreSQL tests and 175 subtests,
 including logical and encrypted restore drills. One optional boto3 test was

@@ -78,4 +78,4 @@ class Command(BaseCommand):
                 email_address.verified = True
                 email_address.save(update_fields=["verified"])
             email_address.set_as_primary()
-        self.stdout.write(result + " MFA setup is required at first sign-in.")
+        self.stdout.write(result)

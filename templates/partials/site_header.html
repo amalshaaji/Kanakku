@@ -36,7 +36,7 @@
       <details class="mobile-account dropdown dropdown-end lg:hidden">
         <summary class="btn btn-ghost btn-sm" aria-label="Open account and business menu">Menu</summary>
         <div class="dropdown-content z-40 mt-3 w-72 rounded-box border border-base-300 bg-base-100 p-4 shadow-lg">
-          <p class="break-all px-2 py-1 text-xs text-base-content/60">{{ request.user.email }}</p>
+          {% if not request.tenant %}<p class="break-all px-2 py-1 text-xs text-base-content/60">{{ request.user.email }}</p>{% endif %}
           {% if request.tenant_memberships|length > 1 %}
             <form method="post" action="{% url 'tenants:switch' %}" class="space-y-2">
               {% csrf_token %}
@@ -48,9 +48,7 @@
               </select>
               <button class="btn btn-primary btn-sm w-full" type="submit">Switch business</button>
             </form>
-          {% elif request.tenant %}
-            <p class="px-2 py-1 text-sm">{{ request.tenant.name }}</p>
-          {% else %}
+          {% elif not request.tenant %}
             <a href="{% url 'tenants:create' %}">Create business</a>
             <a href="{% url 'dashboard:index' %}">Dashboard</a>
           {% endif %}

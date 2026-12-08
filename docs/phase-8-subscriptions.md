@@ -74,9 +74,9 @@ Required arguments are `--actor` (platform administrator UUID), `--code`, `--nam
 `--amount-paise`, `--cycles` and `--razorpay-plan-id`. Optionally set
 `--invoice-limit`; omitting it means unlimited invoices. This import command is
 for plans already created in Razorpay. The command checks that
-the named administrator is active, verified, a superuser and enrolled in MFA;
-the operator host itself must already be trusted. This is not an interactive MFA
-challenge. Duplicate codes/provider plans are rejected. `--publish` additionally
+the named administrator is active, verified, staff and a superuser;
+the operator host itself must already be trusted. Duplicate codes/provider plans
+are rejected. `--publish` additionally
 checks the provider plan. No business member can publish a plan through HTTP.
 
 The product owner approved ₹299/month, 12 monthly cycles and no invoice cap.
@@ -95,7 +95,7 @@ Razorpay or charge anyone. The migration preserves any existing row with that
 code and does not overwrite operator changes.
 
 Platform superusers can open **Admin → Billing → Billing plans** after verified
-sign-in and recent MFA. Plan fields are read-only. Select exactly one plan, then:
+sign-in. Plan fields are read-only. Select exactly one plan, then:
 
 1. Choose **Create the selected monthly plan in Razorpay**. This requires matching
    Test-mode credentials and webhook configuration. Creation records a durable
@@ -374,7 +374,7 @@ python manage.py confirm_billing_cancellation --subscription LOCAL_UUID \
   --actor OPERATOR_UUID --provider-confirmed
 ```
 
-The operator must be active, email-verified, a superuser and enrolled in MFA. This
+The operator must be active, email-verified, staff and a superuser. This
 command records the operator's reviewed evidence and independently refreshes the
 provider state and period. It does not send a second cancellation request. A
 changed period requires investigation before confirmation.

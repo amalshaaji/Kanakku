@@ -20,7 +20,7 @@ def dashboard(request):
 
 
 def login(request):
-    """Dedicated staff-only credential form with allauth's MFA login flow."""
+    """Dedicated staff-only credential form using allauth's login flow."""
     if request.user.is_authenticated:
         if not _is_staff(request.user):
             raise PermissionDenied("Only administrators can access the admin portal.")
@@ -42,8 +42,7 @@ def signup(request):
         form.save(request=request, actor=request.user)
         messages.success(
             request,
-            "Staff account created. The new administrator must verify their email "
-            "and set up two-factor authentication.",
+            "Staff account created. The new administrator must verify their email.",
         )
         return redirect("admin_portal:signup")
     return render(request, "admin_portal/signup.html", {"form": form})

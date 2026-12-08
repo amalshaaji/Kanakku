@@ -22,7 +22,7 @@
           <span>PLATFORM ADMINISTRATION</span>
           <a href="{% url 'admin_portal:login' %}">Admin sign in <b aria-hidden="true">↗</b></a>
           <a href="{% url 'admin_portal:signup' %}">Admin sign up <b aria-hidden="true">↗</b></a>
-          <small>Staff accounts only · MFA required</small>
+          <small>Staff accounts only</small>
         </div>
       </details>
       <a class="swiss-text-link" href="{% url 'account_login' %}">Sign in</a>
@@ -80,7 +80,7 @@
   </div>
 </section>
 <section class="swiss-admin-section" aria-labelledby="admin-heading">
-  <div class="swiss-admin-description"><p class="swiss-kicker">PLATFORM ACCESS</p><h2 id="admin-heading">Administrator workspace.</h2><p>Secure tools for platform staff. Sign in with your administrator account and complete two-factor verification to continue.</p><span class="swiss-admin-restriction">STAFF ACCOUNTS ONLY / MFA REQUIRED</span></div>
+  <div class="swiss-admin-description"><p class="swiss-kicker">PLATFORM ACCESS</p><h2 id="admin-heading">Administrator workspace.</h2><p>Secure tools for platform staff. Sign in with your administrator email and password to continue.</p><span class="swiss-admin-restriction">STAFF ACCOUNTS ONLY</span></div>
   <nav class="swiss-admin-options" aria-label="Platform access">
     <a href="{% url 'admin_portal:login' %}"><span class="swiss-option-number">01</span><span><strong>Admin sign in</strong><small>Continue to your administrator workspace.</small></span><span aria-hidden="true">↗</span></a>
     <a href="{% url 'admin_portal:signup' %}"><span class="swiss-option-number">02</span><span><strong>Admin sign up</strong><small>Create a staff account. Superuser access required.</small></span><span aria-hidden="true">↗</span></a>

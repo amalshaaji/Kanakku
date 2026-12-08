@@ -8,7 +8,6 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from allauth.account.models import EmailAddress
-from allauth.mfa.totp.internal.auth import TOTP
 from django.apps import apps
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied
@@ -226,7 +225,6 @@ class LiveBillingTests(BillingFixtures, TestCase):
             "live-admin@example.test", "synthetic-only-test-password"
         )
         EmailAddress.objects.create(user=operator, email=operator.email, verified=True)
-        TOTP.activate(operator, "JBSWY3DPEHPK3PXP")
         remote = {
             "id": "plan_LiveCreated",
             "entity": "plan",

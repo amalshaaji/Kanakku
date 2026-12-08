@@ -3,13 +3,11 @@ brotli==1.2.1
 certifi==2026.11.20
 cffi==2.1.1
 charset-normalizer==3.5.3
-cryptography==50.0.2
 cssselect2==0.10.1
 dj-database-url==3.1.2
 django==5.2.19
 django-allauth==65.22.1
 django-unfold==0.110.1
-fido2==2.2.1
 fonttools==4.68.0
 gunicorn==23.0.0
 idna==3.20
@@ -21,7 +19,6 @@ pycparser==3.12
 pydyf==0.13.0
 pyphen==0.18.1
 python-dotenv==1.2.4
-qrcode==8.2
 razorpay==2.0.1
 requests==2.34.2
 sqlparse==0.6.1

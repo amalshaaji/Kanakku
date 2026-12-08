@@ -9,7 +9,6 @@ from django.db.migrations.recorder import MigrationRecorder
 MODELS = (
     "accounts.User",
     "account.EmailAddress",
-    "mfa.Authenticator",
     "tenants.Tenant",
     "tenants.TenantMembership",
     "tenants.Invitation",

@@ -30,11 +30,29 @@
   <div class="overview-section-heading"><div><p class="overview-eyebrow">BUSINESS TOTALS</p><h2 id="receivables-title">Sales and receivables</h2></div><a href="{% url 'reports:financial' %}">View financial reports <span aria-hidden="true">↗</span></a></div>
   <p class="overview-caption">All-time issued invoices, after issued corrections, and payments less reversals. Overdue dates follow your workspace time zone.</p>
   <div class="overview-metric-grid">
-    <article><span>Net invoiced</span><strong>INR {{ financial_summary.invoiced|floatformat:2 }}</strong><small>Issued invoices after credit and debit notes</small></article>
+    <article><span>Total billed</span><strong>INR {{ financial_summary.invoiced|floatformat:2 }}</strong><small>All-time issued invoices after credit and debit notes</small></article>
+    <article><span>Net profit · month to date</span>{% if profit_costs_complete %}<strong>INR {{ net_profit|floatformat:2 }}</strong><small>After recorded operating expenses · {{ profit_period_start|date:"d M" }}–{{ profit_period_end|date:"d M Y" }}</small>{% else %}<strong class="overview-metric-unavailable">Needs cost data</strong><small>{{ profit_incomplete_lines }} invoice line{{ profit_incomplete_lines|pluralize }} need full dispatch and cost records</small>{% endif %}</article>
     <article><span>Net received</span><strong>INR {{ financial_summary.receipts|floatformat:2 }}</strong><small>After payment reversals</small></article>
     <article><span>Outstanding</span><strong>INR {{ financial_summary.receivables|floatformat:2 }}</strong><small>Open customer balances</small></article>
     <article class="overview-attention"><span>Overdue</span><strong>INR {{ financial_summary.overdue|floatformat:2 }}</strong><small>{{ financial_summary.overdue_count }} invoice{{ financial_summary.overdue_count|pluralize }} past due</small></article>
   </div>
+</section>
+
+<section class="overview-charts mb-8" aria-label="Billing and stock charts">
+  <article class="overview-chart-panel" aria-labelledby="billing-chart-title">
+    <div class="overview-section-heading"><div><p class="overview-eyebrow">LAST 7 DAYS</p><h2 id="billing-chart-title">Billed each day</h2></div><span class="overview-chart-total">INR {{ financial_summary.invoiced|floatformat:2 }} total billed</span></div>
+    <div class="overview-bar-chart" role="img" aria-label="Daily billed amounts over the last seven days">
+      {% for day in billing_chart %}<div class="overview-bar-column"><div class="overview-bar-track"><span class="overview-bar overview-bar-sales" style="height: {{ day.height }}%" title="INR {{ day.amount|floatformat:2 }}"></span></div><span class="overview-bar-value">{{ day.amount|floatformat:0 }}</span><span class="overview-bar-label">{{ day.date|date:"D" }}</span></div>{% endfor %}
+    </div>
+    <p class="overview-chart-footnote">Issued invoices less credit notes. Values are in INR.</p>
+  </article>
+  <article class="overview-chart-panel" aria-labelledby="stock-chart-title">
+    <div class="overview-section-heading"><div><p class="overview-eyebrow">ON HAND</p><h2 id="stock-chart-title">Stock by product</h2></div><a href="{% url 'inventory:stock' %}">All stock ↗</a></div>
+    {% if stock_chart %}<div class="overview-stock-chart" role="img" aria-label="Quantity on hand for the five products with the most stock">
+      {% for item in stock_chart %}<div class="overview-stock-row"><span title="{{ item.item__name }}">{{ item.item__name }}</span><div class="overview-stock-track"><span style="width: {{ item.height }}%"></span></div><strong>{{ item.quantity|floatformat:2 }} {{ item.unit }}</strong></div>{% endfor %}
+    </div>{% else %}<p class="overview-chart-empty">No product stock on hand yet.</p>{% endif %}
+    <p class="overview-chart-footnote">Top five active products by combined warehouse quantity.</p>
+  </article>
 </section>
 
 <section class="overview-stock mb-8" aria-labelledby="stock-overview-title">

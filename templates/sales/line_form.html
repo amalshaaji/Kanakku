@@ -1,13 +1,19 @@
 <fieldset class="invoice-line-row">
   <legend class="sr-only">Invoice item</legend>
   {% if line_form.non_field_errors %}<div class="alert alert-error invoice-line-error" role="alert">{{ line_form.non_field_errors }}</div>{% endif %}
-  {% for field in line_form %}
-    {% if field.name == 'item' or field.name == 'source_line' %}<div class="invoice-line-field invoice-line-item">{% include "partials/form_field.html" with field=field %}{% if field.name == 'item' %}<p class="invoice-stock-hint">Stock levels appear when available.</p>{% endif %}</div>
-    {% elif field.name == 'quantity' %}<div class="invoice-line-field invoice-line-quantity">{% include "partials/form_field.html" with field=field %}</div>
-    {% elif field.name == 'unit_price' %}<div class="invoice-line-field invoice-line-price">{% include "partials/form_field.html" with field=field %}</div>
-    {% elif field.name == 'discount' %}<div class="invoice-line-field invoice-line-discount">{% include "partials/form_field.html" with field=field %}</div>
-    {% elif field.name == 'description' %}<details class="invoice-line-description"><summary>Add a description <span>Optional</span></summary>{% include "partials/form_field.html" with field=field %}</details>
-    {% elif field.name == 'DELETE' %}<div class="invoice-line-delete">{% include "partials/form_field.html" with field=field %}</div>
-    {% endif %}
-  {% endfor %}
+  {% if line_form.item %}
+    <div class="invoice-line-field invoice-line-item">{% include "partials/form_field.html" with field=line_form.item %}<p class="invoice-stock-hint">Stock levels appear when available.</p></div>
+  {% elif line_form.source_line %}
+    <div class="invoice-line-field invoice-line-item">{% include "partials/form_field.html" with field=line_form.source_line %}</div>
+  {% endif %}
+  <div class="invoice-line-field invoice-line-quantity">{% include "partials/form_field.html" with field=line_form.quantity %}</div>
+  <div class="invoice-line-field invoice-line-price">{% include "partials/form_field.html" with field=line_form.unit_price %}</div>
+  <div class="invoice-line-field invoice-line-discount">{% include "partials/form_field.html" with field=line_form.discount %}</div>
+  {% if line_form.DELETE %}
+    <div class="invoice-line-delete">
+      <label class="invoice-line-remove" for="{{ line_form.DELETE.id_for_label }}">{{ line_form.DELETE }}<span>{{ line_form.DELETE.label }}</span></label>
+      {% if line_form.DELETE.errors %}<ul id="{{ line_form.DELETE.id_for_label }}_errors" class="mt-1 text-sm text-error" role="alert">{% for error in line_form.DELETE.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+    </div>
+  {% endif %}
+  {% if line_form.description %}<details class="invoice-line-description"><summary>Add a description <span>Optional</span></summary>{% include "partials/form_field.html" with field=line_form.description %}</details>{% endif %}
 </fieldset>

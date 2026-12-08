@@ -2,14 +2,14 @@
 {% block title %}Admin sign in | KanakkuPro{% endblock %}
 {% block admin_portal_content %}
 <section class="admin-portal-card">
-  <p class="admin-portal-kicker">PLATFORM ACCESS <span>01 / 02</span></p>
+  <p class="admin-portal-kicker">PLATFORM ACCESS</p>
   <nav class="auth-mode-switch" aria-label="Account access">
     <a href="{% url 'account_login' %}">User login</a>
     <a href="{% url 'account_signup' %}">User sign up</a>
     <a class="is-active" aria-current="page" href="{% url 'admin_portal:login' %}">Admin login</a>
   </nav>
   <h1>Admin sign in</h1>
-  <p class="admin-portal-description">This sign-in is for platform administrators. Business user accounts must use the separate user sign-in. Two-factor verification is required.</p>
+  <p class="admin-portal-description">Sign in with your administrator email and password. Business user accounts must use the separate user sign-in.</p>
   <form method="post" class="admin-portal-form">
     {% csrf_token %}
     {{ redirect_field }}

@@ -24,8 +24,6 @@ services:
         value: "1"
       - key: SECRET_KEY
         sync: false
-      - key: MFA_ENCRYPTION_KEYS
-        sync: false
       - key: DATABASE_URL
         sync: false
       - key: EMAIL_BACKEND

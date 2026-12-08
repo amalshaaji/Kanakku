@@ -1,6 +1,5 @@
 from urllib.parse import parse_qs, urlsplit
 
-from cryptography.fernet import Fernet
 from django.core.exceptions import ImproperlyConfigured
 
 
@@ -73,19 +72,5 @@ def validate_production_environment(env):
                     "Production CSRF_TRUSTED_ORIGINS must be HTTPS origins "
                     "without paths."
                 )
-    keys = [
-        key.strip()
-        for key in env.get("MFA_ENCRYPTION_KEYS", "").split(",")
-        if key.strip()
-    ]
-    if not keys:
-        raise ImproperlyConfigured("Set MFA_ENCRYPTION_KEYS for encrypted MFA secrets.")
-    try:
-        for key in keys:
-            Fernet(key.encode("ascii"))
-    except (ValueError, UnicodeError) as error:
-        raise ImproperlyConfigured(
-            "MFA_ENCRYPTION_KEYS must contain valid Fernet keys."
-        ) from error
     if env.get("TRUST_X_FORWARDED_PROTO", "False").lower() not in {"true", "false"}:
         raise ImproperlyConfigured("TRUST_X_FORWARDED_PROTO must be True or False.")

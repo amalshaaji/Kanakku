@@ -4,7 +4,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-from cryptography.fernet import Fernet
 from django.core.exceptions import ImproperlyConfigured
 from django.test import SimpleTestCase
 
@@ -26,7 +25,6 @@ class ProductionValidationTests(SimpleTestCase):
             "EMAIL_BACKEND": "django.core.mail.backends.smtp.EmailBackend",
             "EMAIL_HOST": "smtp.example.test",
             "DEFAULT_FROM_EMAIL": "no-reply@example.test",
-            "MFA_ENCRYPTION_KEYS": Fernet.generate_key().decode(),
             "SECURE_HSTS_SECONDS": "3600",
             "CSRF_TRUSTED_ORIGINS": "https://erp.example.test",
         }
@@ -53,8 +51,6 @@ class ProductionValidationTests(SimpleTestCase):
             {"DEFAULT_FROM_EMAIL": ""},
             {"CSRF_TRUSTED_ORIGINS": "http://erp.example.test"},
             {"CSRF_TRUSTED_ORIGINS": "https://erp.example.test/path"},
-            {"MFA_ENCRYPTION_KEYS": ""},
-            {"MFA_ENCRYPTION_KEYS": "secret"},
             {"TRUST_X_FORWARDED_PROTO": "maybe"},
         )
         for overrides in cases:

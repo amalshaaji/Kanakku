@@ -29,7 +29,6 @@ Set `PYTHON_VERSION=3.12.12`, `NODE_VERSION=22`, `DJANGO_SETTINGS_MODULE=config.
    - `DATABASE_URL`: the staging Neon **direct** URL, with `sslmode=require` or stronger verification.
    - Optional `MIGRATION_DATABASE_URL`: add this only when using a pooled `DATABASE_URL`. It must be the same database's direct, non-pooler URL, with TLS.
    - `SECRET_KEY`: a securely generated Django secret of at least 50 characters.
-   - `MFA_ENCRYPTION_KEYS`: a separately generated Fernet key. Preserve protected recovery copies outside database backups.
    - `EMAIL_HOST`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, and `DEFAULT_FROM_EMAIL`: a verified email provider. The free staging template uses STARTTLS on port 2525. Use this only with a provider that supports that port, or change the deployment to an appropriate API email backend/paid plan after a separate decision.
 4. Render assigns the `onrender.com` hostname. `config.settings.render` derives allowed hosts and the HTTPS CSRF origin from `RENDER_EXTERNAL_HOSTNAME` unless explicitly configured. Set explicit host/origin lists if adding a custom domain.
 5. Deploy manually. Render's managed HTTPS proxy is the transport boundary; the Blueprint opts into its forwarded-protocol header and enables one-hour HSTS for the assigned HTTPS staging hostname. HSTS preload stays disabled.
@@ -51,7 +50,7 @@ The service binds to Render's `PORT`, uses one synchronous worker by default to 
 - Both `/health/live/` and `/health/ready/` must return 200 over HTTPS. Readiness includes the shared authentication cache table.
 - Confirm static CSS/HTMX load, HTTP redirects to HTTPS, allowed-host handling, secure cookies, and private/no-store authenticated responses.
 - Verify actual signup/confirmation and password-reset email delivery to an operator-controlled inbox. A configured backend is not evidence of delivery.
-- Create the platform administrator through an authorized operator session using the staging environment and direct Neon connection. Verify email and enroll MFA before using `/admin/`. Do not seed a default administrator or password into the repository.
+- Create the platform administrator through an authorized operator session using the staging environment and direct Neon connection. Verify email before using `/admin/`. Do not seed a default administrator or password into the repository.
 - Run the customer → catalog → draft → issue → PDF → partial/final payment → reversal/correction journey. Test a separate tenant and denied cross-tenant identifiers.
 - Route uptime/error alerts to a named operator before pilot. Render log availability alone is not configured external alerting.
 

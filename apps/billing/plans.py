@@ -3,7 +3,6 @@
 import re
 
 from allauth.account.models import EmailAddress
-from allauth.mfa.models import Authenticator
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -32,7 +31,6 @@ def require_plan_operator(actor):
         or not EmailAddress.objects.filter(
             user=operator, email__iexact=operator.email, verified=True
         ).exists()
-        or not Authenticator.objects.filter(user=operator, type="totp").exists()
     ):
         raise PermissionDenied
 

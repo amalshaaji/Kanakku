@@ -4,7 +4,7 @@
 <section class="admin-portal-card">
   <p class="admin-portal-kicker">PLATFORM ACCESS <span>02 / 02</span></p>
   <h1>Create an admin account</h1>
-  <p class="admin-portal-description">Provision staff access for a trusted administrator. The new account must verify its email and set up two-factor authentication before entering the portal.</p>
+  <p class="admin-portal-description">Provision staff access for a trusted administrator. The new account must verify its email before entering the portal.</p>
   <form method="post" class="admin-portal-form">
     {% csrf_token %}
     {% if form.non_field_errors %}<div class="admin-portal-errors">{{ form.non_field_errors }}</div>{% endif %}
