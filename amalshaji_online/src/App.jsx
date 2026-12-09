@@ -14,7 +14,18 @@ function Work() {
           <p>Selected AI and full-stack engineering projects in natural language processing, computer vision, and business software.</p>
         </div>
         <div className="projects">
-          <article className="proj project-lavender project-featured" data-reveal>
+          <article className="proj project-sand project-featured" data-reveal>
+            <div className="thumb"><svg viewBox="0 0 300 200" role="img" aria-label="An invoice beside a business dashboard with payment totals"><rect width="300" height="200" fill="var(--illustration-surface)"/><rect x="32" y="28" width="116" height="146" rx="4" fill="#fff" stroke="var(--illustration-ink)" strokeWidth="1.5"/><path d="M48 48h54M48 62h34M48 84h84M48 108h84M48 132h84" stroke="var(--illustration-detail)" strokeWidth="3"/><path d="M48 96h44M112 96h20M48 120h34M112 120h20M48 154h34M104 154h28" stroke="var(--illustration-ink)" strokeWidth="2"/><rect x="170" y="40" width="98" height="112" rx="4" fill="#fff" stroke="var(--illustration-ink)" strokeWidth="1.5"/><path d="M182 56h48M182 68h30" stroke="var(--illustration-detail)" strokeWidth="3"/><path d="M182 132h74" stroke="var(--illustration-ink)" strokeWidth="1.5"/><g fill="var(--illustration-ink)"><rect x="186" y="110" width="14" height="22"/><rect x="210" y="98" width="14" height="34"/><rect x="234" y="84" width="14" height="48"/></g><circle cx="244" cy="158" r="22" fill="var(--illustration-surface)" stroke="var(--illustration-ink)" strokeWidth="1.5"/><g className="project-checks" fill="none" stroke="var(--illustration-ink)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M234 158l7 7 13-15" pathLength="1"/></g></svg></div>
+            <div className="project-copy">
+              <span className="eyebrow">Full-stack · business finance</span>
+              <h3>Kanakku</h3>
+              <p className="proj-summary">Manages invoicing, payments, and financial reporting for business workspaces.</p>
+              <p>Built a multi-tenant ERP with Django and PostgreSQL, including role-based teams, customer and catalog management, GST invoices, PDF downloads, and payment tracking. Added interactive workflows with HTMX and deployed the application on AWS.</p>
+              <ul className="chips"><li>Python</li><li>Django</li><li>PostgreSQL</li><li>HTMX</li><li>Tailwind CSS</li><li>AWS</li></ul>
+              <a className="repo" href={kanakkuRepo} aria-label="View Kanakku on GitHub">View on GitHub <span aria-hidden="true">↗</span></a>
+            </div>
+          </article>
+          <article className="proj project-lavender" data-reveal style={{ '--i': '0' }}>
             <div className="thumb"><svg viewBox="0 0 300 200" role="img" aria-label="A policy document checked against articles, with a compliance score ring"><rect width="300" height="200" fill="var(--illustration-surface)"/><rect x="40" y="28" width="120" height="144" fill="#fff" stroke="var(--illustration-ink)" strokeWidth="1.5"/><g fill="none" stroke="var(--illustration-ink)" strokeWidth="1.5"><rect x="54" y="46" width="12" height="12"/><rect x="54" y="72" width="12" height="12"/><rect x="54" y="98" width="12" height="12"/><rect x="54" y="124" width="12" height="12"/></g><g className="project-checks" fill="none" stroke="var(--illustration-ink)" strokeWidth="2"><path d="M56 52l3 3 6-7" pathLength="1"/><path d="M56 78l3 3 6-7" pathLength="1"/><path d="M56 130l3 3 6-7" pathLength="1"/></g><path d="M57 101l6 6M63 101l-6 6" stroke="var(--illustration-ink)" strokeWidth="2"/><path d="M76 52h70M76 78h56M76 104h66M76 130h48M54 152h80" stroke="var(--illustration-detail)" strokeWidth="3"/><circle cx="222" cy="100" r="40" fill="none" stroke="#fff" strokeWidth="8"/><path d="M222 60a40 40 0 1 1-38 52" fill="none" stroke="var(--illustration-ink)" strokeWidth="8"/><path d="M208 100l10 10 18-22" fill="none" stroke="var(--illustration-ink)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/></svg></div>
             <div className="project-copy">
               <span className="eyebrow">AI compliance · NLP · RAG</span>
@@ -25,7 +36,7 @@ function Work() {
               <a className="repo" href={klarkiRepo} aria-label="View KlarKI on GitHub">View on GitHub <span aria-hidden="true">↗</span></a>
             </div>
           </article>
-          <article className="proj project-clay" data-reveal style={{ '--i': '0' }}>
+          <article className="proj project-clay" data-reveal style={{ '--i': '1' }}>
             <div className="thumb"><svg viewBox="0 0 300 200" role="img" aria-label="A speech bubble scored against emotion labels"><rect width="300" height="200" fill="var(--illustration-surface)"/><path d="M36 48h104v64H84l-20 20v-20H36z" fill="#fff" stroke="var(--illustration-ink)" strokeWidth="1.5" strokeLinejoin="round"/><path d="M50 68h76M50 84h56" stroke="var(--illustration-detail)" strokeWidth="3"/><g stroke="var(--illustration-ink)" strokeWidth="1.5" fill="#fff"><rect x="172" y="46" width="92" height="12"/><rect x="172" y="72" width="92" height="12"/><rect x="172" y="98" width="92" height="12"/><rect x="172" y="124" width="92" height="12"/><rect x="172" y="150" width="92" height="12"/></g><g fill="var(--illustration-ink)"><rect x="172" y="46" width="78" height="12"/><rect x="172" y="72" width="22" height="12"/><rect x="172" y="98" width="54" height="12"/><rect x="172" y="124" width="12" height="12"/><rect x="172" y="150" width="34" height="12"/></g></svg></div>
             <div className="project-copy">
               <span className="eyebrow">NLP · machine learning</span>
@@ -35,7 +46,7 @@ function Work() {
               <ul className="chips"><li>Django</li><li>React</li><li>TypeScript</li><li>BERT</li><li>Docker</li></ul>
             </div>
           </article>
-          <article className="proj project-sage" data-reveal style={{ '--i': '1' }}>
+          <article className="proj project-sage" data-reveal style={{ '--i': '2' }}>
             <div className="thumb"><svg viewBox="0 0 300 200" role="img" aria-label="Top-down road with vehicles outlined by detection boxes"><rect width="300" height="200" fill="var(--illustration-surface)"/><path d="M0 70h300M0 130h300" stroke="var(--illustration-ink)" strokeWidth="1.5"/><path d="M10 100h30M70 100h30M130 100h30M190 100h30M250 100h30" stroke="var(--illustration-detail)" strokeWidth="3"/><g fill="var(--illustration-ink)"><rect x="52" y="78" width="34" height="16"/><rect x="204" y="106" width="46" height="18"/></g><rect x="128" y="77" width="28" height="15" fill="#fff" stroke="var(--illustration-ink)" strokeWidth="1.5"/><g className="project-detections" fill="none" stroke="var(--illustration-ink)" strokeWidth="1.5" strokeDasharray="5 4"><rect x="44" y="70" width="50" height="32"/><rect x="120" y="69" width="44" height="31"/><rect x="196" y="98" width="62" height="34"/></g><circle cx="98" cy="160" r="5" fill="var(--illustration-ink)"/><circle cx="98" cy="160" r="11" fill="none" stroke="var(--illustration-ink)" strokeWidth="1.5" strokeDasharray="4 3"/><path d="M150 20v22M139 31h22" stroke="var(--illustration-ink)" strokeWidth="1.5"/><circle cx="150" cy="31" r="7" fill="none" stroke="var(--illustration-ink)" strokeWidth="1.5"/></svg></div>
             <div className="project-copy">
               <span className="eyebrow">Computer vision</span>
@@ -44,17 +55,6 @@ function Work() {
               <p>Built an object detection and multi-object tracking pipeline for the 10 VisDrone2019 classes. Developed a Streamlit dashboard to review traffic analytics.</p>
               <ul className="chips"><li>Python</li><li>PyTorch</li><li>Ultralytics</li><li>OpenCV</li><li>SAHI</li><li>Streamlit</li><li>ONNX</li></ul>
               <a className="repo" href={aerialVisionRepo} aria-label="View Smart Aerial Vision on GitHub">View on GitHub <span aria-hidden="true">↗</span></a>
-            </div>
-          </article>
-          <article className="proj project-sand" data-reveal style={{ '--i': '2' }}>
-            <div className="thumb"><svg viewBox="0 0 300 200" role="img" aria-label="An invoice beside a business dashboard with payment totals"><rect width="300" height="200" fill="var(--illustration-surface)"/><rect x="32" y="28" width="116" height="146" rx="4" fill="#fff" stroke="var(--illustration-ink)" strokeWidth="1.5"/><path d="M48 48h54M48 62h34M48 84h84M48 108h84M48 132h84" stroke="var(--illustration-detail)" strokeWidth="3"/><path d="M48 96h44M112 96h20M48 120h34M112 120h20M48 154h34M104 154h28" stroke="var(--illustration-ink)" strokeWidth="2"/><rect x="170" y="40" width="98" height="112" rx="4" fill="#fff" stroke="var(--illustration-ink)" strokeWidth="1.5"/><path d="M182 56h48M182 68h30" stroke="var(--illustration-detail)" strokeWidth="3"/><path d="M182 132h74" stroke="var(--illustration-ink)" strokeWidth="1.5"/><g fill="var(--illustration-ink)"><rect x="186" y="110" width="14" height="22"/><rect x="210" y="98" width="14" height="34"/><rect x="234" y="84" width="14" height="48"/></g><circle cx="244" cy="158" r="22" fill="var(--illustration-surface)" stroke="var(--illustration-ink)" strokeWidth="1.5"/><g className="project-checks" fill="none" stroke="var(--illustration-ink)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M234 158l7 7 13-15" pathLength="1"/></g></svg></div>
-            <div className="project-copy">
-              <span className="eyebrow">Full-stack · business finance</span>
-              <h3>Kanakku</h3>
-              <p className="proj-summary">Manages invoicing, payments, and financial reporting for business workspaces.</p>
-              <p>Built a multi-tenant ERP with Django and PostgreSQL, including role-based teams, customer and catalog management, GST invoices, PDF downloads, and payment tracking. Added interactive workflows with HTMX and deployed the application on AWS.</p>
-              <ul className="chips"><li>Python</li><li>Django</li><li>PostgreSQL</li><li>HTMX</li><li>Tailwind CSS</li><li>AWS</li></ul>
-              <a className="repo" href={kanakkuRepo} aria-label="View Kanakku on GitHub">View on GitHub <span aria-hidden="true">↗</span></a>
             </div>
           </article>
         </div>
