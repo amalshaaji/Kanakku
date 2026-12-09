@@ -50,11 +50,11 @@ function Work() {
             <div className="thumb"><svg viewBox="0 0 300 200" role="img" aria-label="An invoice beside a business dashboard with payment totals"><rect width="300" height="200" fill="var(--illustration-surface)"/><rect x="32" y="28" width="116" height="146" rx="4" fill="#fff" stroke="var(--illustration-ink)" strokeWidth="1.5"/><path d="M48 48h54M48 62h34M48 84h84M48 108h84M48 132h84" stroke="var(--illustration-detail)" strokeWidth="3"/><path d="M48 96h44M112 96h20M48 120h34M112 120h20M48 154h34M104 154h28" stroke="var(--illustration-ink)" strokeWidth="2"/><rect x="170" y="40" width="98" height="112" rx="4" fill="#fff" stroke="var(--illustration-ink)" strokeWidth="1.5"/><path d="M182 56h48M182 68h30" stroke="var(--illustration-detail)" strokeWidth="3"/><path d="M182 132h74" stroke="var(--illustration-ink)" strokeWidth="1.5"/><g fill="var(--illustration-ink)"><rect x="186" y="110" width="14" height="22"/><rect x="210" y="98" width="14" height="34"/><rect x="234" y="84" width="14" height="48"/></g><circle cx="244" cy="158" r="22" fill="var(--illustration-surface)" stroke="var(--illustration-ink)" strokeWidth="1.5"/><g className="project-checks" fill="none" stroke="var(--illustration-ink)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M234 158l7 7 13-15" pathLength="1"/></g></svg></div>
             <div className="project-copy">
               <span className="eyebrow">Full-stack · business finance</span>
-              <h3>KanakkuPro</h3>
+              <h3>Kanakku</h3>
               <p className="proj-summary">Manages invoicing, payments, and financial reporting for business workspaces.</p>
               <p>Built a multi-tenant ERP with Django and PostgreSQL, including role-based teams, customer and catalog management, GST invoices, PDF downloads, and payment tracking. Added interactive workflows with HTMX and deployed the application on AWS.</p>
               <ul className="chips"><li>Python</li><li>Django</li><li>PostgreSQL</li><li>HTMX</li><li>Tailwind CSS</li><li>AWS</li></ul>
-              <a className="repo" href={kanakkuRepo} aria-label="View KanakkuPro on GitHub">View on GitHub <span aria-hidden="true">↗</span></a>
+              <a className="repo" href={kanakkuRepo} aria-label="View Kanakku on GitHub">View on GitHub <span aria-hidden="true">↗</span></a>
             </div>
           </article>
         </div>
