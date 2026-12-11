@@ -1,4 +1,6 @@
 {% extends "base.html" %}
+{% load static %}
+{% block extra_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/platform-admin.css' %}">{% endblock %}
 {% block main_class %}admin-portal-main{% endblock %}
 {% block content %}
 <div class="admin-portal-shell">

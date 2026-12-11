@@ -5,6 +5,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 import dj_database_url
+from django.templatetags.static import static
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
@@ -68,6 +69,12 @@ ALLOWED_HOSTS = [
     for host in os.environ.get("ALLOWED_HOSTS", "").split(",")
     if host.strip()
 ]
+
+UNFOLD = {
+    "SITE_TITLE": "Kanakku Admin",
+    "SITE_HEADER": "Kanakku Admin",
+    "STYLES": [lambda request: static("css/platform-admin.css")],
+}
 
 INSTALLED_APPS = [
     "unfold",

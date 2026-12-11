@@ -5,6 +5,7 @@ from django.core.exceptions import PermissionDenied
 from django.shortcuts import redirect, render
 
 from .forms import AdminPortalLoginForm, AdminStaffSignupForm
+from .platform import platform_overview
 
 
 def _is_staff(user):
@@ -16,7 +17,12 @@ def dashboard(request):
     """Separate visual landing page for platform administrators."""
     if not _is_staff(request.user):
         raise PermissionDenied("Only administrators can access the admin portal.")
-    return render(request, "admin_portal/dashboard.html")
+    context = (
+        platform_overview()
+        if request.user.is_superuser and request.privileged_admin_access
+        else {}
+    )
+    return render(request, "admin_portal/dashboard.html", context)
 
 
 def login(request):

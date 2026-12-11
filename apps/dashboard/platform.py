@@ -12,26 +12,24 @@ def with_platform_overview(admin_index):
         ):
             return admin_index(request, extra_context)
 
-        workspaces = Tenant.objects.aggregate(
-            total=Count("pk"),
-            active=Count("pk", filter=Q(status=Tenant.Status.ACTIVE)),
-            suspended=Count("pk", filter=Q(status=Tenant.Status.SUSPENDED)),
-        )
-        subscriptions = (
-            Subscription.objects.values("plan__mode", "status")
-            .annotate(count=Count("pk"))
-            .order_by("plan__mode", "status")
-        )
-        return admin_index(
-            request,
-            {
-                **(extra_context or {}),
-                "platform_workspaces": workspaces,
-                "platform_subscriptions": list(subscriptions),
-                "platform_maintenance": list(
-                    BillingMaintenance.objects.order_by("mode")
-                ),
-            },
-        )
+        return admin_index(request, {**(extra_context or {}), **platform_overview()})
 
     return index
+
+
+def platform_overview():
+    workspaces = Tenant.objects.aggregate(
+        total=Count("pk"),
+        active=Count("pk", filter=Q(status=Tenant.Status.ACTIVE)),
+        suspended=Count("pk", filter=Q(status=Tenant.Status.SUSPENDED)),
+    )
+    subscriptions = (
+        Subscription.objects.values("plan__mode", "status")
+        .annotate(count=Count("pk"))
+        .order_by("plan__mode", "status")
+    )
+    return {
+        "platform_workspaces": workspaces,
+        "platform_subscriptions": list(subscriptions),
+        "platform_maintenance": list(BillingMaintenance.objects.order_by("mode")),
+    }

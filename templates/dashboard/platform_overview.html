@@ -1,0 +1,28 @@
+{% if platform_workspaces %}
+<section class="kp-overview" aria-labelledby="platform-overview">
+  <h2 id="platform-overview">Platform overview</h2>
+  <dl class="kp-metrics">
+    <div><dt>Total workspaces</dt><dd>{{ platform_workspaces.total }}</dd></div>
+    <div><dt>Active workspaces</dt><dd>{{ platform_workspaces.active }}</dd></div>
+    <div><dt>Suspended workspaces</dt><dd>{{ platform_workspaces.suspended }}</dd></div>
+  </dl>
+  <div class="kp-operations">
+    <section>
+      <h3>Subscriptions</h3>
+      <ul>
+        {% for row in platform_subscriptions %}
+          <li><span>{{ row.plan__mode|title }} · {{ row.status|capfirst }}</span><strong>{{ row.count }}</strong></li>
+        {% empty %}<li>No subscriptions recorded.</li>{% endfor %}
+      </ul>
+    </section>
+    <section>
+      <h3>Billing maintenance</h3>
+      <ul>
+        {% for run in platform_maintenance %}
+          <li><span>{{ run.get_mode_display }} · {{ run.succeeded_at|date:"j M Y, H:i T"|default:"Never run" }}</span><strong>{{ run.failures }} failures</strong></li>
+        {% empty %}<li>No maintenance runs recorded.</li>{% endfor %}
+      </ul>
+    </section>
+  </div>
+</section>
+{% endif %}

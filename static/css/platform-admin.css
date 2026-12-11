@@ -1,0 +1,99 @@
+.kp-dashboard-main .admin-portal-shell { max-width: 1160px; }
+.admin-portal-main { background: #f4f6f9; }
+.admin-portal-card { border-radius: 20px; box-shadow: 0 12px 40px #18392c12; }
+.kp-hero, .kp-console-heading {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 1.25rem; padding: clamp(1.25rem, 3vw, 1.875rem);
+  border: 1px solid #dce3eb; border-radius: 12px; background: #fff; color: #142235;
+}
+.kp-hero h1, .kp-console-heading h1 {
+  font-size: clamp(1.65rem, 4vw, 2.125rem); font-weight: 700;
+  letter-spacing: -.025em; line-height: 1.15;
+}
+.kp-button, .kp-console-heading a {
+  display: inline-flex; align-items: center; gap: .65rem;
+  border: 1px solid transparent; border-radius: 8px; padding: .65rem .9rem;
+  font-size: .875rem; font-weight: 650; text-decoration: none;
+}
+.kp-button { background: #21594e; color: #fff; }
+.kp-button:hover { background: #18473d; }
+.kp-console-heading a { border-color: #dce3eb; background: #f8fafc; color: #243951; }
+.kp-console-heading a:hover { background: #edf2f6; }
+.kp-overview { margin-block: 1.75rem; }
+.kp-overview h2 { font-size: 1.125rem; font-weight: 700; margin-bottom: .85rem; }
+.kp-metrics, .kp-operations { display: grid; gap: 1rem; }
+.kp-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.kp-operations { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.kp-operations { margin-top: 1rem; }
+.kp-metrics > div, .kp-operations > section {
+  background: #fff; color: #142235; border: 1px solid #dce3eb;
+  border-radius: 12px; padding: 1.25rem; min-width: 0;
+}
+.kp-metrics dt { color: #47586e; font-size: .875rem; font-weight: 600; }
+.kp-metrics dd { margin-top: .35rem; font-size: 2.25rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.kp-operations h3 { font-weight: 700; margin-bottom: .75rem; }
+.kp-operations li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; padding-block: .4rem; }
+.kp-hero a:focus-visible, .kp-console a:focus-visible {
+  outline: 2px solid currentColor; outline-offset: 4px;
+}
+.dark .kp-console :is(.kp-metrics > div, .kp-operations > section) {
+  background: #202c27; border-color: #43584c; color: #f0f7f2;
+}
+.dark .kp-console .kp-metrics dt { color: #bdd0c4; }
+@media (max-width: 620px) {
+  .kp-metrics, .kp-operations { grid-template-columns: 1fr; }
+  .kp-metrics > div { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .kp-metrics dd { margin-top: 0; font-size: 1.65rem; }
+}
+
+.kp-hero .kp-eyebrow, .kp-console-heading .kp-eyebrow {
+  margin: 0 0 .6rem; font-size: .75rem; font-weight: 700;
+  color: #47586e; letter-spacing: .065em; text-transform: uppercase;
+}
+.kp-directory { margin-block: 2rem; }
+.kp-directory h2 { font-size: 1.25rem; font-weight: 700; margin-bottom: 1rem; }
+.kp-directory-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 1rem;
+}
+.kp-directory-card {
+  min-width: 0; border: 1px solid #dce3eb; background: #fff; color: #142235;
+  border-radius: 12px; overflow: hidden;
+}
+.kp-directory-card h3 {
+  background: #f2f5f9; padding: .85rem 1rem; font-size: .9rem; font-weight: 700;
+}
+.kp-directory-card h3 a, .kp-model-link { overflow-wrap: anywhere; }
+.kp-directory-card li {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: .75rem; padding: .75rem 1rem;
+}
+.kp-directory-card li + li { border-top: 1px solid #dce3eb; }
+.kp-model-link { font-size: .875rem; font-weight: 600; }
+.kp-add-link {
+  flex: none; padding: .3rem .6rem; border-radius: 7px; background: #eef3f7;
+  color: #243951; font-size: .8rem; font-weight: 700;
+}
+.kp-directory-card a:hover, .kp-dashboard-footer a:hover { text-decoration: underline; }
+.kp-console :is(.kp-directory-card a, .kp-add-link):focus-visible,
+.kp-dashboard-footer a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.dark .kp-directory-card { background: #202c27; border-color: #43584c; color: #f0f7f2; }
+.dark .kp-directory-card h3 { background: #2b3d34; }
+.dark .kp-directory-card li + li { border-color: #43584c; }
+.kp-dashboard-footer {
+  display: flex; flex-wrap: wrap; justify-content: flex-end;
+  gap: .6rem 1.25rem; border-top: 1px solid #dce3eb; margin-top: 1.5rem; padding-block: 1rem;
+}
+.kp-dashboard-footer a { color: #245b46; font-size: .875rem; font-weight: 700; padding-block: .35rem; }
+
+.kp-metrics > div:first-child {
+  border-inline-start: 3px solid #357567;
+}
+.dark .kp-console-heading {
+  background: #1b2636; border-color: #415269; color: #f0f4fb;
+}
+.dark .kp-console-heading .kp-eyebrow { color: #b3c1d4; }
+.dark .kp-console-heading a {
+  background: #27364a; border-color: #516782; color: #f0f4fb;
+}
+.dark .kp-console-heading a:hover { background: #354860; }

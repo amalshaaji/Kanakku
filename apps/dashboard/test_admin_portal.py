@@ -70,12 +70,25 @@ class AdminPortalAccessTests(TestCase):
         self.client.force_login(self.staff)
         response = self.client.get(reverse("admin_portal:dashboard"))
         self.assertContains(response, "Admin dashboard")
+        self.assertNotContains(response, "Total workspaces")
         self.assertNotContains(response, "/accounts/2fa/")
         self.assertRedirects(
             self.client.get(reverse("admin_portal:continue")),
             reverse("admin:index"),
             fetch_redirect_response=False,
         )
+
+    def test_superuser_sees_empty_platform_overview_in_both_dashboards(self):
+        self.staff.is_superuser = True
+        self.staff.save(update_fields=["is_superuser"])
+        self.client.force_login(self.staff)
+        for view in ("admin_portal:dashboard", "admin:index"):
+            with self.subTest(view=view):
+                response = self.client.get(reverse(view))
+                self.assertContains(
+                    response, "<dt>Total workspaces</dt><dd>0</dd>", html=True
+                )
+                self.assertContains(response, "platform-admin.css")
 
     def test_admin_sign_in_returns_directly_to_portal(self):
         portal = reverse("admin_portal:dashboard")
