@@ -8,7 +8,49 @@ verified-email and password access controls. Hosted rollout is separate.
 Status: engineering checks passed and the hardening release is deployed. Operational
 gates below remain open; this document does not authorize pilot admission.
 
-## Verified release
+## Current verification - December 11, 2026
+
+Phase 6 remains open. The current checkout (`069787f`) passed 543 PostgreSQL
+tests and 196 subtests, including real nonempty logical and encrypted financial
+restore drills. One optional boto3 check was skipped; the backup workflow installs
+that SDK. Desktop/mobile browser acceptance passed 39 cases with three
+viewport-specific skips and no failures. Ruff, Django checks, migration-drift
+checks, the frontend build and synthetic production deployment checks passed.
+Python (38 locked packages) and npm audits reported no known vulnerabilities.
+
+Verification used isolated loopback PostgreSQL and synthetic businesses; the
+application `.env` and Neon were not changed. Missing local PDF libraries were
+installed only under `.venv`, then the entire backend suite was rerun. The
+four-client authenticated HTTP/PDF workload preserved financial totals and
+returned 404 for foreign-tenant access. Its 84 ordinary requests had p95 111.46 ms;
+the PDF request took 67.27 ms. These are local results, not AWS latency or
+cold-start measurements.
+
+Fresh anonymous AWS GETs returned 200 for home, login, liveness and readiness,
+302 for admin and Pilot guide, and 301 from `www` to the apex. Login had private
+no-store caching; the apex responses included HSTS, DENY framing, nosniff and
+same-origin referrer policy. These checks do not establish authenticated behavior
+or the exact deployed commit. The standalone readiness checker now defaults to
+AWS, matching its workflow, and passed against the live endpoint. Hosted
+workflow execution of this source correction has not yet been verified.
+
+The repository now resolves to `amalshaaji/Kanakku`. Its latest CI run passed at
+`3c8ef4b`; changes after the local checkout are confined to the unrelated portfolio
+directory. The latest verified scheduled backup upload began December 10 at
+16:49:11 UTC and was 17.114 hours old when checked. A scheduled availability run
+also passed. Neither proves notification receipt, uninterrupted scheduling or
+end-to-end recovery. See the [sanitized verification evidence](evidence/phase6-reverification-2026-12-11.json).
+
+The AWS operator session has expired, so the deployed release, logs, SMTP
+configuration and authenticated production journey could not be rechecked.
+Remaining gates are real inbox/invitation acceptance, independent alert receipt,
+provider-to-service recovery with protected secrets and measured RPO/RTO,
+authenticated AWS performance, manual accessibility, and pilot operating/privacy
+decisions. Current admin verification must follow the December 8 email/password
+and verified-email policy above; historical MFA instructions are not current
+acceptance criteria. No email, invitation, pilot admission or charge was made.
+
+## Historical verified release - November 27, 2026
 
 [CI run 38](https://github.com/amalshaaji/kanakkupro/actions/runs/46025851685)
 passed all three jobs for commit `22ac7484c0a0328f24d729f72d8f27460daf89b1`:

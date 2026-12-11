@@ -7,6 +7,18 @@ verified-email and password access controls. Hosted rollout is separate.
 
 Status: pilot preparation tooling is implemented; pilot admission is blocked by the unchecked Phase 6 gates below. The production app now runs on AWS, but a live host alone does not demonstrate pilot readiness.
 
+## Current handoff - December 11, 2026
+
+The [Phase 6 recheck](phase-6-verification.md#current-verification---december-11-2026)
+passed 543 backend tests, 196 subtests, 39 desktop/mobile browser cases, real local
+logical/encrypted restores, dependency audits and anonymous AWS health/security
+checks. Scheduled backup freshness was verified. This does not close the external
+gates or admit a business. Host verification awaits renewal of the expired AWS
+operator session; email placement/acceptance, alert receipt, full service
+recovery, authenticated AWS performance, manual accessibility and operator
+decisions remain outstanding. The records below are historical evidence where
+dated; use the December 8 security policy for current admin behavior.
+
 ## AWS production status — 2026-12-06
 
 `kanakku.online` and `www.kanakku.online` point to the AWS Lightsail host;
@@ -52,7 +64,7 @@ the current [AWS migration status](aws-migration.md).
 | External error alerts | Payload-free runtime email alerts are enabled. The approved probe arrived in Gmail at 15:39:09 UTC on 2026-11-27 and matched the Render log request ID. Gmail placed it in Spam | Resolve dependable inbox placement; retain independent availability monitoring |
 | Protected backup coverage | Live Neon Free coverage is 6 hours; the isolated point-in-time drill matched all 19 checked tables. See [drill evidence](recovery-drill-2026-11-26.md); financial tables were empty. The operator approved the transfer and confirmed separate key custody. Backups are enabled; [manual run 10](https://github.com/amalshaaji/kanakkupro/actions/runs/46057506524) verified encrypted upload, version, SHA-256 readback and 30-day COMPLIANCE retention. On 2026-11-28 the exact object passed strict local logical-archive recovery including the genuine Neon JWT extension, with no omissions. All 18 model digests matched the earlier restore, with 44 applied migrations and ten financial/audit guards; financial tables were empty. A [later scheduled upload](https://github.com/amalshaaji/kanakkupro/actions/runs/46134688009) also passed, verified on 2026-11-29. See [recovery limits](encrypted-backups.md) | Verify provider configuration, application/MFA secrets and incident-to-service recovery; measure end-to-end RPO/RTO |
 | Performance | Five warm Neon round trips averaged about 187 ms. On 2026-12-06, three anonymous GETs per public route returned 200 for home/login/health and 302 for the signed-in Inventory page; medians ranged 0.89–1.32 s, with readiness max 2.55 s. These end-to-end timings include client/network/TLS and are not authenticated workload or cold-start measurements. See [round-trip evidence](evidence/aws-db-roundtrip-2026-12-06.json) and [anonymous latency evidence](evidence/aws-anonymous-latency-2026-12-06.json) | Measure authenticated AWS latency and cold starts with representative tenant data; confirm the selected host meets the approved pilot target |
-| Security / access | Production configuration and tenant/permission tests are implemented. AWS login returned 200 in a 47 ms sample with HSTS, `DENY` framing, `nosniff`, same-origin referrer policy and private no-store caching. See [AWS header evidence](evidence/aws-public-security-headers-2026-12-06.json) | Verify deployed platform-admin MFA enrollment/recovery and least-privilege database/operator access; rotate any exposed credentials |
+| Security / access | Production configuration and tenant/permission tests are implemented; December 11 anonymous AWS checks confirmed login security headers and private no-store caching. Authenticator support was removed locally at the owner's request on December 8; see [current controls](production-security.md). | Verify the exact hosted release, password sign-in, verified-email/staff/superuser restrictions, email recovery, privileged auditing and least-privilege database/operator access; rotate any exposed credentials |
 | Accessibility / support / privacy | CI desktop/mobile scans and keyboard journeys passed after contrast, skip-target and scroll-region fixes. The live AWS page was rechecked at 320, 640 and 1024 CSS px after commit `a017599`; “Sign up” is present at 320 px and all three widths have no horizontal overflow. See [mobile review evidence](evidence/aws-mobile-header-review-2026-12-06.json). Screen-reader/device/zoom review and operator approvals remain open | Complete screen-reader, zoom and physical-device review; approve support, incident, retention/deletion, privacy and terms procedures |
 
 ## Pilot guide in the app

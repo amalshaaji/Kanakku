@@ -18,9 +18,9 @@ def check_service(base_url):
 
 if __name__ == "__main__":
     try:
-        check_service(os.environ.get("SERVICE_URL", "https://kanakkupro.onrender.com"))
+        check_service(os.environ.get("SERVICE_URL", "https://kanakku.online"))
     except Exception:
         # Response bodies and connection details are deliberately excluded.
-        print("Readiness check failed. Inspect Render logs and provider status.")
+        print("Readiness check failed. Inspect application logs and provider status.")
         raise SystemExit(1) from None
     print("Service readiness verified.")

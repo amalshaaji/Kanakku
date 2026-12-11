@@ -8,6 +8,21 @@ verified-email and password access controls. Hosted rollout is separate.
 Prepared on December 2, 2026. Status: preparation started; no businesses admitted.
 The [Phase 6 gate register](phase-7-pilot.md#phase-6-gate-register) remains open.
 
+## Current execution handoff - December 11, 2026
+
+The owner confirmed the sequence: close Phase 6 verification, execute the pilot,
+then complete Phase 8 payment activation. Optional expansion is separate.
+The [current Phase 6 evidence](evidence/phase6-reverification-2026-12-11.json)
+records successful isolated engineering/browser/restore checks, anonymous AWS
+checks and backup freshness. It does not establish authenticated production
+acceptance, email delivery, alert receipt, full service recovery or manual review.
+The AWS session has expired and needs operator reauthentication. No pilot business
+has been admitted. Segment, operator/support arrangements and pilot-environment
+decisions below remain unfilled; do not invent participants or consent.
+
+For step 1 below, use the December 8 password/verified-email admin policy instead
+of the historical MFA criteria. The December 7 handoff remains historical.
+
 ## Execution handoff — December 7, 2026
 
 Pilot guide, setup timing, feedback tracking, onboarding review and the read-only

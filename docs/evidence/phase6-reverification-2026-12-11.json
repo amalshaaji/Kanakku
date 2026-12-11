@@ -1,0 +1,316 @@
+{
+  "checked_at_utc": "2026-12-11T10:01:48.374443+00:00",
+  "status": "phase_6_open",
+  "source_commit": "069787ff8de0c6bbc98ae25d6b2f59bcc4758ccb",
+  "remote_commit": "3c8ef4b6eed2a8c39701248379e49347e6cc673e",
+  "remote_difference": "Only amalshaji_online portfolio files differ; ERP source is identical before the local readiness-check correction.",
+  "environment": {
+    "database": "isolated local PostgreSQL 18.6 on loopback port 55432",
+    "python": "3.14",
+    "production_database_accessed": false,
+    "application_dotenv_changed": false,
+    "outbound_email_sent": false,
+    "provider_billing_calls_made": false
+  },
+  "engineering": {
+    "ruff": "passed",
+    "django_system_check": "passed",
+    "migration_drift": "none",
+    "frontend_build": "passed",
+    "synthetic_production_deployment_check": "passed",
+    "backend": {
+      "passed": 543,
+      "subtests_passed": 196,
+      "failed": 0,
+      "skipped": 1,
+      "skipped_reason": "Optional boto3 SDK check; backup workflow installs SDK",
+      "logical_financial_restore": "passed",
+      "encrypted_financial_restore": "passed"
+    },
+    "browser": {
+      "passed": 39,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 3,
+      "skip_reason": "Viewport-specific cases",
+      "viewports": [
+        "1440x1000",
+        "390x844"
+      ],
+      "external_provider_responses": "synthetic"
+    },
+    "python_audit": {
+      "packages": 38,
+      "vulnerabilities": 0
+    },
+    "npm_audit": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "readiness_checker": {
+      "default_origin": "https://kanakku.online",
+      "default_invocation_live_check": "passed",
+      "change_deployed": false
+    },
+    "benchmark": {
+      "captured_at": "2026-12-11T10:00:26.672890+00:00",
+      "scope": "isolated_local_http",
+      "concurrent_clients": 4,
+      "tenants": 2,
+      "customers": 100,
+      "catalog_items": 20,
+      "issued_documents": 214,
+      "invoice_lines": 1014,
+      "routes": {
+        "dashboard:index": {
+          "samples": 12,
+          "median_ms": 109.91,
+          "p95_ms": 115.79,
+          "max_ms": 115.79
+        },
+        "customers:list": {
+          "samples": 12,
+          "median_ms": 20.75,
+          "p95_ms": 23.67,
+          "max_ms": 23.67
+        },
+        "catalog:list": {
+          "samples": 12,
+          "median_ms": 19.95,
+          "p95_ms": 24.8,
+          "max_ms": 24.8
+        },
+        "sales:list": {
+          "samples": 12,
+          "median_ms": 32.08,
+          "p95_ms": 82.37,
+          "max_ms": 82.37
+        },
+        "reports:financial": {
+          "samples": 12,
+          "median_ms": 42.93,
+          "p95_ms": 97.48,
+          "max_ms": 97.48
+        },
+        "dashboard:pilot": {
+          "samples": 12,
+          "median_ms": 42.21,
+          "p95_ms": 44.75,
+          "max_ms": 44.75
+        },
+        "sales:detail": {
+          "samples": 12,
+          "median_ms": 39.12,
+          "p95_ms": 44.47,
+          "max_ms": 44.47
+        }
+      },
+      "all_routes": {
+        "samples": 84,
+        "median_ms": 39.48,
+        "p95_ms": 111.46,
+        "max_ms": 115.79
+      },
+      "first_measured_request_ms": 56.02,
+      "cross_tenant_404_ms": 13.96,
+      "pdf_ms": 67.27,
+      "financial_totals_unchanged": true,
+      "production_latency_or_cold_start_verified": false
+    }
+  },
+  "anonymous_production": {
+    "checked_at_utc": "2026-12-11T09:53:58.221827+00:00",
+    "method": "anonymous GET without following redirects",
+    "checks": [
+      {
+        "url": "https://kanakku.online/",
+        "curl_exit_code": 0,
+        "status": 200,
+        "elapsed_seconds": 1.157313,
+        "headers": {
+          "content-type": "text/html; charset=utf-8",
+          "referrer-policy": "same-origin",
+          "strict-transport-security": "max-age=3600; includeSubDomains",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY",
+          "x-request-id": "ff7bc2adcd6d497bb98a110df4b0e2bf"
+        }
+      },
+      {
+        "url": "https://kanakku.online/accounts/login/",
+        "curl_exit_code": 0,
+        "status": 200,
+        "elapsed_seconds": 1.039289,
+        "headers": {
+          "cache-control": "max-age=0, no-cache, no-store, must-revalidate, private",
+          "content-type": "text/html; charset=utf-8",
+          "referrer-policy": "same-origin",
+          "strict-transport-security": "max-age=3600; includeSubDomains",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY",
+          "x-request-id": "35cbc2c657994c95b044aa45b361b088"
+        }
+      },
+      {
+        "url": "https://kanakku.online/health/live/",
+        "curl_exit_code": 0,
+        "status": 200,
+        "elapsed_seconds": 1.501753,
+        "headers": {
+          "cache-control": "max-age=0, no-cache, no-store, must-revalidate, private",
+          "content-type": "application/json",
+          "referrer-policy": "same-origin",
+          "strict-transport-security": "max-age=3600; includeSubDomains",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY",
+          "x-request-id": "e2e4d0baa7a04d0a8ce0d6dd98a42521"
+        },
+        "health_body": {
+          "status": "ok",
+          "request_id": "7bff72b42f664f69bbfeef2edd05127f"
+        }
+      },
+      {
+        "url": "https://kanakku.online/health/ready/",
+        "curl_exit_code": 0,
+        "status": 200,
+        "elapsed_seconds": 1.421162,
+        "headers": {
+          "cache-control": "max-age=0, no-cache, no-store, must-revalidate, private",
+          "content-type": "application/json",
+          "referrer-policy": "same-origin",
+          "strict-transport-security": "max-age=3600; includeSubDomains",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY",
+          "x-request-id": "8f6c0c387953459d949278aab42e310f"
+        },
+        "health_body": {
+          "status": "ok",
+          "request_id": "509652b6f3bd4ff3bc3540b3db5c7f53"
+        }
+      },
+      {
+        "url": "https://kanakku.online/admin/",
+        "curl_exit_code": 0,
+        "status": 302,
+        "elapsed_seconds": 0.876206,
+        "headers": {
+          "cache-control": "max-age=0, no-cache, no-store, must-revalidate, private",
+          "content-type": "text/html; charset=utf-8",
+          "location": "/admin/login/?next=/admin/",
+          "referrer-policy": "same-origin",
+          "strict-transport-security": "max-age=3600; includeSubDomains",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY",
+          "x-request-id": "881e6e09701045e58381cc90d7fc5ffa"
+        }
+      },
+      {
+        "url": "https://kanakku.online/dashboard/pilot/",
+        "curl_exit_code": 0,
+        "status": 302,
+        "elapsed_seconds": 0.883613,
+        "headers": {
+          "content-type": "text/html; charset=utf-8",
+          "location": "/accounts/login/?next=/dashboard/pilot/",
+          "referrer-policy": "same-origin",
+          "strict-transport-security": "max-age=3600; includeSubDomains",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY",
+          "x-request-id": "f683aaf16f654b4f800fe05bf72196c3"
+        }
+      },
+      {
+        "url": "https://www.kanakku.online/",
+        "curl_exit_code": 0,
+        "status": 301,
+        "elapsed_seconds": 0.865779,
+        "headers": {
+          "location": "https://kanakku.online/"
+        }
+      }
+    ],
+    "authenticated_workflows_verified": false
+  },
+  "github": {
+    "repository": "amalshaaji/Kanakku",
+    "recent_ci": [
+      {
+        "id": 48389051832,
+        "head_sha": "3c8ef4b6eed2a8c39701248379e49347e6cc673e",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-12-09T19:42:24Z",
+        "html_url": "https://github.com/amalshaaji/Kanakku/actions/runs/48389051832"
+      },
+      {
+        "id": 48384471321,
+        "head_sha": "6c406e5654a4c4dd92a075ed8d9bac1bace1c982",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-12-09T19:19:18Z",
+        "html_url": "https://github.com/amalshaaji/Kanakku/actions/runs/48384471321"
+      },
+      {
+        "id": 48383932243,
+        "head_sha": "6d05cd5cf1508962c9e3455024d5a9ee0908b630",
+        "status": "completed",
+        "conclusion": "success",
+        "created_at": "2026-12-09T19:16:35Z",
+        "html_url": "https://github.com/amalshaaji/Kanakku/actions/runs/48383932243"
+      }
+    ],
+    "backup_freshness": {
+      "run_id": 48597397852,
+      "event": "schedule",
+      "status": "fresh",
+      "verified_upload_started_at": "2026-12-10T16:49:11+00:00",
+      "age_hours": 17.114,
+      "max_age_hours": 24
+    },
+    "recent_availability": [
+      {
+        "id": 48701301706,
+        "head_sha": "3c8ef4b6eed2a8c39701248379e49347e6cc673e",
+        "event": "schedule",
+        "conclusion": "success",
+        "status": "completed",
+        "created_at": "2026-12-11T02:50:48Z",
+        "html_url": "https://github.com/amalshaaji/Kanakku/actions/runs/48701301706"
+      },
+      {
+        "id": 48513943645,
+        "head_sha": "3c8ef4b6eed2a8c39701248379e49347e6cc673e",
+        "event": "schedule",
+        "conclusion": "success",
+        "status": "completed",
+        "created_at": "2026-12-10T09:22:55Z",
+        "html_url": "https://github.com/amalshaaji/Kanakku/actions/runs/48513943645"
+      },
+      {
+        "id": 48399268588,
+        "head_sha": "3c8ef4b6eed2a8c39701248379e49347e6cc673e",
+        "event": "schedule",
+        "conclusion": "success",
+        "status": "completed",
+        "created_at": "2026-12-09T20:34:43Z",
+        "html_url": "https://github.com/amalshaaji/Kanakku/actions/runs/48399268588"
+      }
+    ]
+  },
+  "remaining_gates": [
+    "AWS operator session expired; verify exact deployed release, migrations, runtime logs and current admin controls after reauthentication.",
+    "Verify signed-in AWS workflow and representative production latency/cold starts.",
+    "Verify email verification/reset/invitation inbox placement and invitation acceptance; no test messages sent in this run.",
+    "Verify independent availability/error/backup-failure alert receipt by named operator.",
+    "Verify provider-to-service recovery and protected secret recovery against RPO 24h/RTO 4h; local restore is not service recovery.",
+    "Complete screen-reader, zoom and physical-device accessibility review.",
+    "Record pilot segment, operator/backup, support hours, incident channel, pilot environment, privacy/terms and retention/deletion procedures."
+  ],
+  "phase_7": "Preparation only; no businesses admitted. Wait for Phase 6 gates and operator decisions.",
+  "phase_8": "Payment activation remains deferred until pilot closeout and existing provider/commercial gates."
+}
