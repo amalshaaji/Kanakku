@@ -1,10 +1,11 @@
 import uuid
+from datetime import timedelta
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
-from django.db.models import F, Q
+from django.db.models import F, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
@@ -21,6 +22,7 @@ from apps.inventory.forms import (
 )
 from apps.inventory.models import (
     GoodsReceipt,
+    GoodsReceiptLine,
     StockAdjustment,
     StockBalance,
     StockMovement,
@@ -196,6 +198,11 @@ def receive(request, order_id):
                 {
                     "order_line_id": line.cleaned_data["order_line_id"],
                     "quantity": line.cleaned_data["quantity"],
+                    **{
+                        field: line.cleaned_data[field]
+                        for field in ("batch_code", "expires_on")
+                        if line.cleaned_data.get(field)
+                    },
                 }
                 for line in lines
                 if line.cleaned_data.get("quantity")
@@ -227,6 +234,48 @@ def receive(request, order_id):
             form=form,
             line_formset=lines,
             has_remaining=bool(rows),
+        ),
+    )
+
+
+@login_required
+@require_GET
+@tenant_permission_required("inventory.view")
+def batch_register(request):
+    today = today_for(request.tenant)
+    search = request.GET.get("q", "").strip()[:100]
+    expiry = request.GET.get("expiry", "all")
+    if expiry not in {"all", "expired", "soon"}:
+        expiry = "all"
+    lines = (
+        GoodsReceiptLine.objects.filter(
+            receipt__tenant=request.tenant, receipt__reversed_at__isnull=True
+        )
+        .exclude(batch_code="")
+        .annotate(tracked_remaining=Sum("batch_movements__quantity"))
+        .select_related("receipt__warehouse", "order_line__item")
+    )
+    if search:
+        lines = lines.filter(
+            Q(batch_code__icontains=search)
+            | Q(order_line__description__icontains=search)
+            | Q(order_line__item__sku__icontains=search)
+        )
+    if expiry == "expired":
+        lines = lines.filter(expires_on__lt=today)
+    elif expiry == "soon":
+        lines = lines.filter(expires_on__range=(today, today + timedelta(days=30)))
+    return render(
+        request,
+        "inventory/batch_register.html",
+        common(
+            request,
+            page_obj=Paginator(
+                lines.order_by("expires_on", "-receipt__received_on", "pk"), 25
+            ).get_page(request.GET.get("page")),
+            search=search,
+            expiry=expiry,
+            today=today,
         ),
     )
 

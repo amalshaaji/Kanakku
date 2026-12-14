@@ -97,8 +97,8 @@ cashier-entered count. Counts are calculated on demand.
 | Phase | Status | Next or remaining work |
 | --- | --- | --- |
 | 9.1 Retail counter | Implemented locally | Release verification and deployment |
-| 9.2 Inventory traceability | Planned | Batch, expiry, serial and IMEI tracking |
-| 9.3 Accounting and compliance | Planned | General ledger and reconciliation |
+| 9.2 Inventory traceability | Complete per owner review | Batch and expiry workflows delivered |
+| 9.3 Accounting and compliance | In progress | Supplier accounting, journal entries, bank reconciliation and GST exports |
 | 9.4 CRM and service | Planned | Leads, loyalty and support |
 | 9.5 Customer communications | Planned | Consent, messaging and campaigns |
 | 9.6 Online commerce and logistics | Planned | Storefront, courier and COD |
@@ -110,6 +110,36 @@ Statuses cover the expansion scope above. Existing sales and inventory features
 are already recorded in the feature comparison.
 The expansion phases build on Kanakku's current invoicing and inventory
 services. Payment rollout continues under Phase 8.
+
+### Phase 9.2 receipt batches
+
+Goods receipts can record an optional batch code and expiry date per purchase
+order line. Split a delivery into separate receipts when one line contains
+multiple batches. **Inventory → Received batches** supports batch, product
+and SKU search and filters for expired batches and the next 30 days.
+Reversed receipts remain visible in receipt history and are excluded from
+the register. The register shows quantities received and remaining tracked quantities across
+warehouses. New batch receipts are tracked from posting. Earlier receipts
+retain their recorded labels and are shown as untracked because their batch
+movements cannot be reconstructed. Dispatch uses the earliest eligible expiry
+first and skips batches that expired before the dispatch date. Transfers carry
+the batch identity. Partial returns restore batches in original allocation
+order. Positive stocktakes are untracked and negative stocktakes consume
+tracked stock in expiry order. The owner closed Phase 9.2 after the batch
+workflows. Serial and IMEI tracking and manual batch selection for returns
+remain in the backlog.
+
+### Phase 9.3 sales and purchase ledgers
+
+Reports links to the existing sales ledger and receipts and the new purchase
+order ledger. The purchase ledger filters issued and cancelled orders by order
+date, shows their totals separately, and offers a role-controlled CSV export.
+These totals describe purchase orders. Supplier bills and bank reconciliation
+are separate accounting work.
+
+Reports also includes a sales general ledger with period debit and credit
+totals for receivables, sales revenue, output GST, and payment methods.
+It derives balances from issued documents and cash movement records.
 
 ## Supplier directory
 

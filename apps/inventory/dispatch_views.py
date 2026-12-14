@@ -13,7 +13,7 @@ from apps.inventory.dispatches import (
     reverse_dispatch,
 )
 from apps.inventory.forms import DispatchForm, DispatchLineFormSet, DispatchReversalForm
-from apps.inventory.models import SalesDispatch, Warehouse
+from apps.inventory.models import BatchMovement, SalesDispatch, Warehouse
 from apps.inventory.views import common
 from apps.sales.models import Invoice
 from apps.sales.services import today_for
@@ -131,6 +131,17 @@ def dispatch_return_lines(dispatch):
     )
 
 
+def dispatch_batch_history(dispatch):
+    return (
+        BatchMovement.objects.filter(
+            movement__tenant_id=dispatch.tenant_id,
+            movement__dispatch_line__dispatch=dispatch,
+        )
+        .select_related("receipt_line__receipt", "movement")
+        .order_by("movement__created_at", "pk")
+    )
+
+
 @login_required
 @require_GET
 @tenant_permission_required("inventory.view")
@@ -143,6 +154,7 @@ def dispatch_detail(request, dispatch_id):
             request,
             dispatch=obj,
             lines=dispatch_return_lines(obj),
+            batch_history=dispatch_batch_history(obj),
             form=DispatchReversalForm(),
         ),
     )
@@ -189,6 +201,7 @@ def dispatch_reverse(request, dispatch_id):
             request,
             dispatch=obj,
             lines=dispatch_return_lines(obj),
+            batch_history=dispatch_batch_history(obj),
             form=form,
         ),
         status=400,

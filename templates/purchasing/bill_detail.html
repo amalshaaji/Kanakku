@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Supplier bill {{ bill.reference }} | KanakkuPro{% endblock %}
+{% block content %}
+{% include "partials/page_heading.html" with heading=bill.reference eyebrow=bill.supplier.name %}
+<a class="link" href="{% url 'purchasing:bills' %}">Back to supplier bills</a>
+<dl class="my-4 grid gap-3 sm:grid-cols-3">
+  <div><dt>Bill total</dt><dd>{{ request.tenant.currency }} {{ bill.total|floatformat:2 }}</dd></div>
+  <div><dt>Outstanding</dt><dd>{{ request.tenant.currency }} {{ bill.outstanding|floatformat:2 }}</dd></div>
+  <div><dt>Due date</dt><dd>{{ bill.due_date }}</dd></div>
+</dl>
+<h2 class="text-lg font-semibold">Payments and credits</h2>
+<ul class="mb-4">{% for payment in payments %}
+<li>{{ payment.get_kind_display }} · {{ payment.paid_on }} · {{ payment.reference }} · {{ request.tenant.currency }} {{ payment.amount|floatformat:2 }}</li>
+{% empty %}<li>No payments or credits recorded.</li>{% endfor %}</ul>
+{% if can_manage and bill.outstanding > 0 %}
+<form method="post" class="max-w-xl card bg-base-100 border border-base-300">
+  {% csrf_token %}
+  <div class="card-body">
+    <h2 class="card-title">Record a payment or supplier credit note</h2>
+    {{ form.non_field_errors }}
+    <label for="supplier-entry-kind">Entry type</label>
+    <select id="supplier-entry-kind" name="kind" class="select select-bordered">
+      <option value="payment">Payment already made</option>
+      <option value="credit"{% if is_credit %} selected{% endif %}>Supplier credit note</option>
+    </select>
+    {% for field in form %}{% include "partials/form_field.html" with field=field %}{% endfor %}
+    <button class="btn btn-primary self-start">Save record</button>
+  </div>
+</form>
+{% endif %}
+{% endblock %}

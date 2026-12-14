@@ -327,16 +327,15 @@ def reverse_dispatch(
         change(row, quantity)
         add_valuation(row, quantity, original.unit_cost, value_delta=value)
         persist_balance(row)
-        StockMovement.objects.create(
-            tenant=tenant,
-            warehouse=wh,
-            item=item,
+        movement(
+            tenant,
+            wh,
+            item,
+            quantity,
+            StockMovement.Kind.DISPATCH_REVERSE,
+            actor,
             item_name=line.item_name,
-            unit=line.unit,
-            kind=StockMovement.Kind.DISPATCH_REVERSE,
-            quantity=quantity,
             dispatch_line=line,
-            created_by=actor,
             unit_cost=original.unit_cost,
             value_delta=value,
         )

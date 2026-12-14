@@ -23,6 +23,7 @@ from apps.inventory.dispatches import (
 )
 from apps.inventory.models import (
     MAX_STOCK,
+    BatchMovement,
     SalesDispatch,
     SalesDispatchLine,
     SalesDispatchReversal,
@@ -397,6 +398,71 @@ class SalesDispatchTests(DispatchFixtures, TestCase):
         self.assertRedirects(self.client.post(url, data), url)
         self.assertContains(self.client.get(url), "receipt-42")
         self.assertContains(self.client.post(url, data), "already has a settlement.")
+
+    def test_dispatch_allocates_earliest_expiry_and_return_restores_batch(self):
+        from apps.inventory.services import receive_goods
+        from apps.purchasing.models import Supplier
+        from apps.purchasing.orders import save_order, transition_order
+
+        supplier = Supplier.objects.create(
+            tenant=self.tenant, name="Sample supplier", created_by=self.owner
+        )
+        order = save_order(
+            tenant=self.tenant,
+            actor=self.owner,
+            key=uuid.uuid4(),
+            data={
+                "supplier_id": supplier.pk,
+                "order_date": self.today,
+                "delivery_address": "Warehouse",
+            },
+            lines=[{"item_id": self.product.pk, "quantity": "8", "unit_price": "3"}],
+        )
+        order = transition_order(
+            tenant=self.tenant,
+            actor=self.owner,
+            key=uuid.uuid4(),
+            action="issue",
+            order_id=order.pk,
+            revision=order.revision,
+        )
+        for label, days in (("LATER", 60), ("SOON", 7)):
+            receive_goods(
+                tenant=self.tenant,
+                actor=self.owner,
+                order_id=order.pk,
+                warehouse_id=self.wh.pk,
+                received_on=self.today,
+                reference=label,
+                lines=[
+                    {
+                        "order_line_id": order.lines.get().pk,
+                        "quantity": "4",
+                        "batch_code": label,
+                        "expires_on": self.today + timedelta(days=days),
+                    }
+                ],
+                key=uuid.uuid4(),
+            )
+        dispatch = self.dispatch()
+        allocation = BatchMovement.objects.get(
+            movement__dispatch_line__dispatch=dispatch
+        )
+        self.assertEqual(allocation.receipt_line.batch_code, "SOON")
+        self.assertEqual(allocation.quantity, -4)
+        self.reverse(dispatch, quantities={str(dispatch.lines.get().pk): "1"})
+        returned = BatchMovement.objects.get(
+            movement__dispatch_line__dispatch=dispatch,
+            movement__kind="dispatch_reverse",
+        )
+        self.assertEqual(returned.receipt_line_id, allocation.receipt_line_id)
+        self.assertEqual(returned.quantity, 1)
+        detail = self.client.get(
+            reverse("inventory:dispatch_detail", args=[dispatch.pk])
+        )
+        self.assertContains(detail, "Batch history")
+        self.assertContains(detail, "<td>Returned</td>", html=True)
+        self.assertContains(detail, "-4 pcs")
 
     def test_partial_return_and_full_reversal_restore_only_remaining_stock(self):
         obj = self.dispatch()

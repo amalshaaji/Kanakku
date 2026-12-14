@@ -172,6 +172,8 @@ class GoodsReceiptLine(ImmutableLedger):
     )
     quantity = models.DecimalField(max_digits=10, decimal_places=4)
     unit = models.CharField(max_length=40)
+    batch_code = models.CharField(max_length=80, blank=True, default="")
+    expires_on = models.DateField(null=True, blank=True)
     unit_cost = models.DecimalField(
         max_digits=20, decimal_places=6, null=True, blank=True
     )
@@ -179,6 +181,10 @@ class GoodsReceiptLine(ImmutableLedger):
     class Meta:
         ordering = ["id"]
         constraints = [
+            models.CheckConstraint(
+                condition=Q(expires_on__isnull=True) | ~Q(batch_code=""),
+                name="stock_receipt_expiry_requires_batch",
+            ),
             models.UniqueConstraint(
                 fields=["receipt", "order_line"], name="stock_receipt_line_unique"
             ),
@@ -488,5 +494,27 @@ class StockMovement(ImmutableLedger):
                     )
                 ),
                 name="stock_movement_source_valid",
+            ),
+        ]
+
+
+class BatchMovement(ImmutableLedger):
+    """The tracked portion of an inventory movement, by originating receipt line."""
+
+    movement = models.ForeignKey(
+        StockMovement, on_delete=models.PROTECT, related_name="batch_movements"
+    )
+    receipt_line = models.ForeignKey(
+        GoodsReceiptLine, on_delete=models.PROTECT, related_name="batch_movements"
+    )
+    quantity = models.DecimalField(max_digits=18, decimal_places=4)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["movement", "receipt_line"], name="stock_batch_movement_unique"
+            ),
+            models.CheckConstraint(
+                condition=~Q(quantity=0), name="stock_batch_movement_nonzero"
             ),
         ]

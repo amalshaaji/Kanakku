@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Bank reconciliation | KanakkuPro{% endblock %}
+{% block content %}
+{% include "partials/page_heading.html" with heading="Bank reconciliation" description="Match a statement line to an existing payment." %}
+<form method="post" class="card border border-base-300 bg-base-100 mb-6">
+  {% csrf_token %}
+  <div class="card-body">{{ form.non_field_errors }}
+    <div class="grid gap-4 sm:grid-cols-2">
+      {% for field in form %}<div>{% include "partials/form_field.html" with field=field %}</div>{% endfor %}
+    </div>
+    <button class="btn btn-primary self-start">Save match</button>
+  </div>
+</form>
+<h2 class="text-xl font-semibold mb-3">Statement matches</h2>
+<div class="overflow-x-auto" tabindex="0" role="region" aria-label="Statement matches">
+<table class="table">
+  <thead><tr><th>Date</th><th>Bank account</th><th>Reference</th><th>Amount</th><th>Source</th></tr></thead>
+  <tbody>{% for match in page_obj %}
+  <tr>
+    <td>{{ match.statement_date }}</td><td>{{ match.account_label }}</td><th scope="row">{{ match.reference }}</th><td>{{ match.amount|floatformat:2 }}</td>
+    <td>{% if match.customer_payment_id %}
+      <a class="link" href="{% url 'sales:detail' match.customer_payment.invoice_id %}">{{ match.customer_payment.invoice.number }}</a>
+      {% if match.customer_payment.reversal %}<span>· Payment later reversed</span>{% endif %}
+    {% else %}
+      <a class="link" href="{% url 'purchasing:bill_detail' match.supplier_payment.bill_id %}">{{ match.supplier_payment.bill.reference }}</a>
+    {% endif %}</td>
+  </tr>{% empty %}<tr><td colspan="5">No statement matches recorded.</td></tr>{% endfor %}</tbody>
+</table>
+</div>
+{% include "reports/pagination.html" with page=page_obj parameter="page" %}
+{% endblock %}

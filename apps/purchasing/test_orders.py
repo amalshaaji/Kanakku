@@ -81,6 +81,20 @@ class OrderFixtures:
 
 
 class PurchaseOrderTests(OrderFixtures, TestCase):
+    def test_purchase_ledger_filters_dates_and_excludes_drafts(self):
+        self.save()
+        order = self.transition(self.save())
+        page = reverse("reports:purchase_ledger")
+        report = self.client.get(page, {"start": order.order_date.isoformat()})
+        self.assertContains(report, order.number)
+        self.assertEqual(report.context["page_obj"].paginator.count, 1)
+        self.assertEqual(report.context["totals"]["issued"], order.total)
+        self.assertContains(
+            self.client.get(page, {"end": "2026-01-01"}), "No purchase orders"
+        )
+        export = self.client.get(reverse("reports:export_purchases"))
+        self.assertIn(order.number.encode(), b"".join(export.streaming_content))
+
     def test_server_totals_use_purchase_cost_and_per_line_half_up_rounding(self):
         order = self.save(
             data={**self.data, "total": "999", "currency": "USD"},

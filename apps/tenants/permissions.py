@@ -32,7 +32,7 @@ def membership_has_permission(membership, permission):
         return membership.role in CATALOG_MANAGE_ROLES
     if permission == "reports.view":
         return True
-    if permission == "reports.export":
+    if permission in {"reports.export", "bank.reconcile"}:
         return membership.role in REPORT_EXPORT_ROLES
     if permission == "expenses.manage":
         return membership.role in CATALOG_MANAGE_ROLES
