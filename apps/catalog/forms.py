@@ -3,8 +3,10 @@ from decimal import Decimal
 from django import forms
 from django.core.exceptions import ValidationError
 
+from apps.catalog.barcodes import sku_barcode
 from apps.catalog.models import CatalogItem
 from apps.common.forms import AccessibleFormMixin
+from apps.inventory.models import Warehouse
 
 
 class CatalogItemForm(AccessibleFormMixin, forms.ModelForm):
@@ -65,14 +67,11 @@ class CatalogItemForm(AccessibleFormMixin, forms.ModelForm):
         }
         help_texts = {
             "sku": "Optional. SKU values must be unique within this business.",
-            "unit": (
-                "Optional for invoicing; required for goods receipts. "
-                "Use a unit such as pcs or box."
-            ),
+            "unit": "Use pcs, box, or another unit. Required for stock entry.",
             "hsn_sac": "Enter the HSN or SAC code selected for this item.",
             "tax_treatment": "Confirm the tax treatment for this item.",
         }
-        labels = {"hsn_sac": "HSN/SAC code"}
+        labels = {"hsn_sac": "HSN/SAC code", "unit": "Unit of measure"}
 
     def __init__(self, *args, tenant, **kwargs):
         self.tenant = tenant
@@ -124,4 +123,114 @@ class CatalogItemForm(AccessibleFormMixin, forms.ModelForm):
                 self.add_error("tax_rate", "Exempt items must have a zero GST rate.")
             else:
                 cleaned["tax_rate"] = Decimal("0")
+        return cleaned
+
+
+class CatalogItemCreateForm(CatalogItemForm):
+    opening_quantity = forms.DecimalField(
+        label="Quantity",
+        help_text="Optional. Enter the stock already on hand for a new product.",
+        max_digits=18,
+        decimal_places=4,
+        min_value=Decimal("0"),
+        required=False,
+        widget=forms.NumberInput(
+            attrs={"class": "input input-bordered w-full", "step": "0.0001"}
+        ),
+    )
+    warehouse = forms.ModelChoiceField(
+        queryset=Warehouse.objects.none(),
+        help_text="Skip this if only one warehouse is available.",
+        required=False,
+        widget=forms.Select(attrs={"class": "select select-bordered w-full"}),
+    )
+
+    def __init__(self, *args, tenant, **kwargs):
+        super().__init__(*args, tenant=tenant, **kwargs)
+        self.fields["warehouse"].queryset = Warehouse.objects.filter(
+            tenant=tenant, active=True
+        )
+        self.order_fields(
+            [
+                "name",
+                "kind",
+                "sku",
+                "description",
+                "opening_quantity",
+                "unit",
+                "price",
+                "warehouse",
+            ]
+        )
+
+    def clean(self):
+        cleaned = super().clean()
+        if not cleaned.get("opening_quantity"):
+            return cleaned
+        if cleaned.get("kind") != CatalogItem.Kind.PRODUCT:
+            self.add_error("opening_quantity", "Opening stock applies to products.")
+        if not cleaned.get("unit"):
+            self.add_error("unit", "Enter a unit for opening stock.")
+        if not cleaned.get("warehouse") and "warehouse" not in self.errors:
+            choices = list(self.fields["warehouse"].queryset[:2])
+            if len(choices) == 1:
+                cleaned["warehouse"] = choices[0]
+            else:
+                self.add_error(
+                    "warehouse",
+                    "Choose an active warehouse."
+                    if choices
+                    else "Add an active warehouse before recording opening stock.",
+                )
+        return cleaned
+
+
+class CatalogVariantForm(CatalogItemCreateForm):
+    size = forms.CharField(max_length=30, required=False)
+    colour = forms.CharField(max_length=40, required=False)
+
+    def __init__(self, *args, parent, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["sku"].required = True
+        self.fields["kind"].disabled = True
+        self.fields["kind"].widget = forms.HiddenInput()
+        self.fields["kind"].initial = CatalogItem.Kind.PRODUCT
+        for field in (
+            "name",
+            "description",
+            "unit",
+            "price",
+            "hsn_sac",
+            "tax_treatment",
+            "tax_rate",
+        ):
+            self.fields[field].initial = getattr(parent, field)
+        for field in ("size", "colour"):
+            self.fields[field].widget.attrs["class"] = "input input-bordered w-full"
+        self.order_fields(
+            [
+                "name",
+                "size",
+                "colour",
+                "sku",
+                "description",
+                "opening_quantity",
+                "unit",
+                "price",
+                "warehouse",
+            ]
+        )
+
+    def clean_sku(self):
+        sku = super().clean_sku()
+        if not sku_barcode(sku):
+            raise ValidationError(
+                "Use printable ASCII letters, numbers or symbols for the SKU."
+            )
+        return sku
+
+    def clean(self):
+        cleaned = super().clean()
+        if not cleaned.get("size") and not cleaned.get("colour"):
+            self.add_error("size", "Enter a size, a colour, or both.")
         return cleaned

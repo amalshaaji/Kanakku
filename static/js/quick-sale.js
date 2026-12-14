@@ -85,11 +85,31 @@
   });
 
   search.addEventListener("input", () => {
+    document.getElementById("quick-sale-scan-status").textContent = "";
     const query = search.value.trim().toLocaleLowerCase();
     document.querySelectorAll("[data-sale-item]").forEach((button) => {
       const haystack = `${button.dataset.name} ${button.dataset.sku}`.toLocaleLowerCase();
       button.hidden = Boolean(query) && !haystack.includes(query);
     });
+  });
+
+  search.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" || event.isComposing) return;
+    event.preventDefault();
+    const query = search.value.trim().toLowerCase();
+    if (!query) return;
+    const match = [...document.querySelectorAll("[data-sale-item]")].find(
+      (button) => button.dataset.sku.toLowerCase() === query
+    );
+    const status = document.getElementById("quick-sale-scan-status");
+    if (!match) {
+      status.textContent = "No exact SKU match. Select an item from the results.";
+      return;
+    }
+    match.click();
+    search.value = "";
+    search.dispatchEvent(new Event("input"));
+    status.textContent = `Added ${match.dataset.name} to the sale.`;
   });
 
   form.querySelector('[name="customer"]').addEventListener("change", (event) => {

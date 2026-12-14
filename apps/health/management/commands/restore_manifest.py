@@ -41,6 +41,7 @@ MODELS = (
     "sales.SellerProfile",
     "sales.Invoice",
     "sales.InvoiceLine",
+    "sales.ExchangeSettlement",
     "sales.InvoiceSequence",
     "sales.FinancialCommand",
     "payments.Payment",

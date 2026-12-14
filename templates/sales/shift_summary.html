@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load tz %}
+{% block title %}Cashier shift summary | Kanakku{% endblock %}
+{% block content %}
+<div class="max-w-5xl">
+  {% include "partials/page_heading.html" with heading="Cashier shift summary" description="Review payments and reversals you recorded, including payments entered from invoices." %}
+  <a class="btn btn-ghost mb-4" href="{% url 'sales:quick_sale' %}">Back to Counter Sale</a>
+  <form method="post" class="card border border-base-300 bg-base-100 mb-6">
+    {% csrf_token %}
+    <div class="card-body grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {% for field in form %}<div>{% include "partials/form_field.html" with field=field %}</div>{% endfor %}
+      <div class="self-end"><button class="btn btn-primary" type="submit">Update summary</button></div>
+      <p class="text-sm sm:col-span-2 lg:col-span-3">Times use {{ request.tenant.timezone }}. Leave both times blank for the full day. An earlier end time closes the shift the following day.</p>
+    </div>
+  </form>
+  {% if summary %}
+  <section aria-labelledby="shift-totals">
+    <h2 id="shift-totals" class="text-xl font-semibold mb-2">Payment totals</h2>
+    <p class="mb-3">{{ summary.start|timezone:request.tenant.timezone|date:"j M Y, H:i" }} to {{ summary.end|timezone:request.tenant.timezone|date:"j M Y, H:i T" }}</p>
+    <div class="overflow-x-auto rounded-box border border-base-300 bg-base-100" role="region" aria-label="Payment totals by method" tabindex="0">
+      <table class="table"><thead><tr><th>Method</th><th>Payments</th><th>Collected (INR)</th><th>Reversed (INR)</th><th>Net (INR)</th></tr></thead>
+        <tbody>{% for row in summary.rows %}<tr><th scope="row">{{ row.label }}</th><td>{{ row.count }}</td><td>{{ row.collected|floatformat:2 }}</td><td>{{ row.reversed|floatformat:2 }}</td><td>{{ row.net|floatformat:2 }}</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+  </section>
+  <section class="card border border-base-300 bg-base-100 mt-6" aria-labelledby="cash-check">
+    <div class="card-body">
+      <h2 id="cash-check" class="card-title">Cash reconciliation</h2>
+      <dl class="grid grid-cols-2 gap-2">
+        <dt>Expected cash</dt><dd>INR {{ summary.expected|floatformat:2 }}</dd>
+        {% if summary.counted is not None %}
+        <dt>Counted cash</dt><dd>INR {{ summary.counted|floatformat:2 }}</dd>
+        <dt>{% if summary.difference < 0 %}Cash shortage{% elif summary.difference > 0 %}Cash overage{% else %}Cash difference{% endif %}</dt>
+        <dd>INR {{ summary.difference|floatformat:2 }}</dd>
+        {% endif %}
+      </dl>
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

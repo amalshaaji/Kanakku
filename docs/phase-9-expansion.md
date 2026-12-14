@@ -41,6 +41,76 @@ and verified locally. Custom dashboards and the remaining inventory extensions
 retain their own release gates.
 Manufacturing and complex approval workflows still require separate scoping.
 
+## MyBizMaster feature comparison
+
+Scope is based on the [public feature catalogue](https://mybizmaster.com/features).
+The [portal](https://portal.mybizmaster.com/) returned no readable workflow
+details, so private screens and configuration remain unverified.
+
+| Workflow | Kanakku coverage | Remaining work |
+| --- | --- | --- |
+| Sales and purchasing | GST invoices, counter sale, purchase orders, receipts, dispatches and corrections | Quotes, exchange workflow and store shifts |
+| Inventory | Warehouse transfers, stocktakes, reorder alerts and valuation. Counter sale accepts an exact SKU on Enter, including scanner input | Batch and expiry tracking, serial and IMEI history, variants and barcode labels |
+| Finance | Receivables, payment records, financial exports and profitability reports | General ledger, bank reconciliation and tax preparation workflows |
+| Customers | Customer directory and billing history | CRM pipeline, loyalty, marketing, business messaging and support tickets |
+| Commerce and fulfilment | Dispatch and returns to stock | Online storefront, wholesale portal, courier tracking and COD reconciliation |
+| Multi-location | Warehouses and workspace roles | Outlet-level permissions, franchise reporting and royalties |
+| Industry workflows | Shared billing and inventory | Pharmacy, apparel, transport, contractor, solar, EV and repair workflows |
+
+## Phased feature expansion
+
+Finish Phase 9.1 with product exchanges and shift summaries. Then prioritize
+inventory traceability (9.2), accounting (9.3), and the customer timeline
+(the first slice of 9.4), in that order. Use the resulting stock, financial,
+and customer records for the later storefront, outlet reports, and business
+assistant.
+
+
+| Phase | Deliverables | Completion check |
+| --- | --- | --- |
+| 9.1 Retail counter | Exact SKU scanning, barcode labels, size and color variants, exchanges and shift summaries | Scan a variant into a sale, issue the invoice, then exchange it and reconcile stock and payment |
+| 9.2 Inventory traceability | Batches, expiry dates, first-expiring stock selection, serial and IMEI tracking, and warehouse movement history | Trace a batch or serial from receipt through transfer, sale and return |
+| 9.3 Accounting and compliance | General ledger, journal entries, bank reconciliation, GST preparation exports and a daybook | Reconcile a month of sales, purchases, returns and payments to the ledger and bank feed |
+| 9.4 CRM and service | Leads, deals, follow-ups, quotes, customer history, loyalty, support tickets and service deadlines | Convert a lead to a sale, apply loyalty credit and resolve a ticket with its history intact |
+| 9.5 Customer communications | Consent records, email and WhatsApp integration, shared inbox, campaign segments, templates and chatbot handoff | Send a test message to a consenting contact and process opt-out and human handoff |
+| 9.6 Online commerce and logistics | Storefront, wholesale catalogue and pricing, online orders, pick-pack-dispatch, courier tracking, returns and COD reconciliation | Fulfil and return an online order against the same stock ledger used by the counter |
+| 9.7 Outlets and franchise operations | Outlet permissions, consolidated reporting, outlet profitability, franchise controls and branding | Reconcile outlet totals at headquarters and verify cross-outlet access boundaries |
+| 9.8 Industry modules | Apparel, pharmacy, repair, transport, contractor, solar and EV workflows as separate releases | Validate each module with its own workflow, permissions and records before release |
+| 9.9 Mobile and business assistant | Mobile workflows for priority tasks, then natural-language reporting and reviewed business actions | Verify mobile sales and stock tasks, and confirm assistant actions respect workspace permissions and audit history |
+
+Phase 9.1 is implemented locally. SKU scanning, printable Code 128 labels, and
+size and colour variants are implemented locally. Each variant has an
+independent SKU, price, stock record and label. Existing parent products
+remain sellable. The exchange review page links the original invoice to existing return and
+credit workflows and prefills a replacement invoice. Partial dispatch returns are implemented locally. Each return restores
+stock to the original warehouse and preserves the dispatch cost basis.
+The exchange review calculates the estimated price difference from recorded
+returns and an issued replacement invoice. Authorized staff can record an externally completed settlement once per
+dispatch and replacement invoice. This record does not post invoice payments
+or transfer money. The cashier shift summary groups payments and reversals
+recorded by the signed-in user over a workspace-local window, including
+overnight shifts. It compares opening cash and net cash movements with a
+cashier-entered count. Counts are calculated on demand.
+
+### Phase status
+
+| Phase | Status | Next or remaining work |
+| --- | --- | --- |
+| 9.1 Retail counter | Implemented locally | Release verification and deployment |
+| 9.2 Inventory traceability | Planned | Batch, expiry, serial and IMEI tracking |
+| 9.3 Accounting and compliance | Planned | General ledger and reconciliation |
+| 9.4 CRM and service | Planned | Leads, loyalty and support |
+| 9.5 Customer communications | Planned | Consent, messaging and campaigns |
+| 9.6 Online commerce and logistics | Planned | Storefront, courier and COD |
+| 9.7 Outlets and franchise operations | Planned | Outlet access and reporting |
+| 9.8 Industry modules | Planned | Scope and verify each module |
+| 9.9 Mobile and business assistant | Planned | Mobile workflows and assistant actions |
+
+Statuses cover the expansion scope above. Existing sales and inventory features
+are already recorded in the feature comparison.
+The expansion phases build on Kanakku's current invoicing and inventory
+services. Payment rollout continues under Phase 8.
+
 ## Supplier directory
 
 The first slice adds **Purchasing → Suppliers** at `/suppliers/`. Contacts include

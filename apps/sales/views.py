@@ -1,25 +1,37 @@
 import uuid
+from decimal import ROUND_HALF_UP, Decimal, localcontext
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
-from django.db.models import Q
+from django.db import transaction
+from django.db.models import Q, Sum
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_http_methods, require_POST
 
+from apps.audit.services import record_event
 from apps.catalog.models import CatalogItem
 from apps.catalog.permissions import tenant_permission_required
 from apps.inventory.dispatches import invoice_dispatch_lines
+from apps.inventory.models import StockMovement
 from apps.live.models import RecordPresence
 from apps.payments.forms import PaymentForm
-from apps.sales.forms import InvoiceForm, IssueForm, LineFormSet, SellerProfileForm
-from apps.sales.models import Invoice, InvoiceLine, SellerProfile
+from apps.sales.forms import (
+    ExchangeDifferenceForm,
+    ExchangeSettlementForm,
+    InvoiceForm,
+    IssueForm,
+    LineFormSet,
+    SellerProfileForm,
+)
+from apps.sales.models import ExchangeSettlement, Invoice, InvoiceLine, SellerProfile
 from apps.sales.selectors import with_balances
 from apps.sales.services import (
     issue_invoice,
+    require_financial_permission,
     save_draft,
     save_seller_profile,
     today_for,
@@ -129,7 +141,149 @@ def invoice_detail(request, invoice_id):
             ),
             "share_url": request.build_absolute_uri(
                 reverse("live:public_invoice", kwargs={"token": invoice.public_token})
-            ) if invoice.public_token else "",
+            )
+            if invoice.public_token
+            else "",
+        },
+    )
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+@transaction.atomic
+@tenant_permission_required("invoices.manage")
+def exchange_review(request, invoice_id):
+    invoice = get_object_or_404(
+        with_balances(tenant_documents(request)),
+        pk=invoice_id,
+        state="issued",
+        kind="invoice",
+    )
+    if not invoice_dispatch_lines(invoice):
+        raise Http404
+    recording = request.method == "POST"
+    if recording:
+        require_financial_permission(
+            tenant=request.tenant, actor=request.user, permission="invoices.correct"
+        )
+    difference_form = ExchangeDifferenceForm(
+        request.POST if recording else request.GET or None, invoice=invoice
+    )
+    settlement_form = (
+        ExchangeSettlementForm(request.POST, invoice=invoice) if recording else None
+    )
+    membership = request.tenant_membership
+    estimate = None
+    if difference_form.is_valid():
+        dispatch = difference_form.cleaned_data["dispatch"]
+        replacement = difference_form.cleaned_data["replacement"]
+        returned_lines = (
+            StockMovement.objects.filter(
+                tenant=request.tenant,
+                dispatch_line__dispatch=dispatch,
+                kind=StockMovement.Kind.DISPATCH_REVERSE,
+            )
+            .values(
+                "dispatch_line__invoice_line__total",
+                "dispatch_line__invoice_line__quantity",
+                "dispatch_line__invoice_line_id",
+            )
+            .annotate(returned_quantity=Sum("quantity"))
+        )
+        with localcontext() as context:
+            context.prec = 60
+            returned_total = sum(
+                (
+                    row["dispatch_line__invoice_line__total"]
+                    * row["returned_quantity"]
+                    / row["dispatch_line__invoice_line__quantity"]
+                ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                for row in returned_lines
+            )
+        difference = replacement.total - returned_total
+        estimate = {
+            "returned_total": returned_total,
+            "replacement": replacement,
+            "amount": abs(difference),
+            "direction": "collect"
+            if difference > 0
+            else "refund"
+            if difference < 0
+            else "even",
+        }
+        permission = (
+            "payments.record"
+            if difference > 0
+            else "payments.reverse"
+            if difference < 0
+            else "invoices.correct"
+        )
+        can_settle = membership_has_permission(membership, "invoices.correct") and (
+            membership_has_permission(membership, permission)
+        )
+        already_recorded = ExchangeSettlement.objects.filter(
+            Q(dispatch=dispatch) | Q(replacement=replacement)
+        ).exists()
+        if recording:
+            if not can_settle:
+                raise PermissionDenied
+            require_financial_permission(
+                tenant=request.tenant, actor=request.user, permission=permission
+            )
+            if settlement_form.is_valid():
+                if already_recorded:
+                    settlement_form.add_error(
+                        None, "This dispatch or replacement already has a settlement."
+                    )
+                elif settlement_form.cleaned_data["expected_difference"] != difference:
+                    settlement_form.add_error(
+                        None, "The difference changed. Recalculate before recording it."
+                    )
+                else:
+                    settlement = ExchangeSettlement.objects.create(
+                        dispatch=dispatch,
+                        replacement=replacement,
+                        returned_value=returned_total,
+                        difference=difference,
+                        reference=settlement_form.cleaned_data["reference"],
+                        recorded_by=request.user,
+                    )
+                    record_event(
+                        tenant=request.tenant,
+                        actor=request.user,
+                        action="sales.exchange_settlement_recorded",
+                        entity_type="exchange_settlement",
+                        entity_id=settlement.pk,
+                        correlation_id=request.request_id,
+                    )
+                    messages.success(request, "Exchange settlement recorded.")
+                    return redirect("sales:exchange_review", invoice_id=invoice.pk)
+        elif can_settle and not already_recorded:
+            settlement_form = ExchangeSettlementForm(
+                invoice=invoice,
+                initial={
+                    "dispatch": dispatch.pk,
+                    "replacement": replacement.pk,
+                    "expected_difference": difference,
+                },
+            )
+    return render(
+        request,
+        "sales/exchange_review.html",
+        {
+            "invoice": invoice,
+            "difference_form": difference_form,
+            "estimate": estimate,
+            "settlement_form": settlement_form,
+            "settlements": ExchangeSettlement.objects.filter(
+                dispatch__invoice=invoice, dispatch__tenant=request.tenant
+            )
+            .select_related("replacement", "recorded_by")
+            .order_by("-recorded_at"),
+            "can_credit": membership_has_permission(membership, "invoices.correct"),
+            "dispatches": invoice.dispatches.filter(
+                tenant=request.tenant
+            ).select_related("warehouse"),
         },
     )
 
@@ -139,7 +293,9 @@ def invoice_detail(request, invoice_id):
 @tenant_permission_required("invoices.view")
 def share_invoice(request, invoice_id):
     invoice = get_object_or_404(
-        tenant_documents(request), pk=invoice_id, state=Invoice.State.ISSUED,
+        tenant_documents(request),
+        pk=invoice_id,
+        state=Invoice.State.ISSUED,
         kind=Invoice.Kind.INVOICE,
     )
     if not invoice.public_token:
@@ -197,7 +353,18 @@ def invoice_edit(request, invoice_id=None):
         "issue_date": today_for(request.tenant),
         "due_date": today_for(request.tenant),
     }
-    basis = invoice or parent
+    replacement_source = None
+    if not invoice and kind == "invoice" and request.GET.get("replacement_for"):
+        try:
+            source_id = uuid.UUID(request.GET["replacement_for"])
+        except ValueError as error:
+            raise Http404 from error
+        replacement_source = get_object_or_404(
+            tenant_documents(request), pk=source_id, state="issued", kind="invoice"
+        )
+        if not invoice_dispatch_lines(replacement_source):
+            raise Http404
+    basis = invoice or parent or replacement_source
     if basis:
         initial.update(
             {
@@ -222,6 +389,8 @@ def invoice_edit(request, invoice_id=None):
                 due_date=today_for(request.tenant),
                 reason="",
             )
+    if replacement_source:
+        initial["notes"] = f"Replacement for invoice {replacement_source.number}."
     if invoice:
         initial.update(revision=invoice.revision)
     form = InvoiceForm(
@@ -261,13 +430,17 @@ def invoice_edit(request, invoice_id=None):
             for line in creditable_lines
         ]
     else:
-        item_choices = CatalogItem.objects.filter(
-            tenant=request.tenant,
-            active=True,
-            price__isnull=False,
-            tax_rate__isnull=False,
-            tax_treatment__isnull=False,
-        ).only("id", "name").order_by("name")
+        item_choices = (
+            CatalogItem.objects.filter(
+                tenant=request.tenant,
+                active=True,
+                price__isnull=False,
+                tax_rate__isnull=False,
+                tax_treatment__isnull=False,
+            )
+            .only("id", "name")
+            .order_by("name")
+        )
         line_form_kwargs["item_choices"] = [
             (item.pk, item.name) for item in item_choices
         ]

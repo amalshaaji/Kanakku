@@ -224,5 +224,5 @@ DispatchLineFormSet = forms.formset_factory(
 
 class DispatchReversalForm(ReversalForm):
     goods_returned = forms.BooleanField(
-        label="All goods on this dispatch are back in the original warehouse."
+        label="The indicated goods are back in the original warehouse."
     )

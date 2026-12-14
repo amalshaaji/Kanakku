@@ -1,0 +1,30 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Barcode label for {{ item.name }}</title>
+  <link rel="stylesheet" href="{% static 'css/barcode-label.css' %}">
+  <script src="{% static 'js/barcode-label.js' %}" defer></script>
+</head>
+<body>
+  <main>
+    <nav aria-label="Label actions">
+      <a href="{% url 'catalog:detail' item.pk %}">Back to product</a>
+      {% if barcode %}<button type="button" id="print-label">Print label</button>{% endif %}
+    </nav>
+    <section class="sku-label" aria-label="Barcode label">
+      <h1>{{ item.name }}</h1>
+      {% if barcode %}
+      <svg viewBox="0 0 {{ barcode.width }} 50" role="img" aria-label="Barcode for SKU {{ item.sku }}">
+        {% for x, width in barcode.bars %}<rect x="{{ x }}" width="{{ width }}" height="50"/>{% endfor %}
+      </svg>
+      <p>{{ item.sku }}</p>
+      {% else %}
+      <p>Enter an SKU using standard English letters, numbers or printable ASCII symbols to print a barcode.</p>
+      {% endif %}
+    </section>
+  </main>
+</body>
+</html>

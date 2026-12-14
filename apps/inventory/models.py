@@ -414,6 +414,7 @@ class StockMovement(ImmutableLedger):
         constraints = [
             models.UniqueConstraint(
                 fields=["dispatch_line", "kind"],
+                condition=Q(kind="dispatch"),
                 name="stock_movement_dispatch_unique",
             ),
             models.UniqueConstraint(
