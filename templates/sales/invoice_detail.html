@@ -12,6 +12,10 @@
   {% csrf_token %}
   <button class="btn btn-outline" type="submit">Email payment reminder</button>
 </form>
+<form class="invoice-print-hide mb-4" method="post" action="{% url 'customers:invoice_reminder_whatsapp' invoice.pk %}">
+  {% csrf_token %}
+  <button class="btn btn-outline" type="submit">Send WhatsApp reminder</button>
+</form>
 {% endif %}
 {% if invoice.public_token %}<section class="invoice-share-panel mb-6 border border-base-300 bg-base-100 p-4"><p class="text-sm font-semibold">Customer invoice link</p><div class="mt-2 flex flex-wrap items-center gap-3"><input class="input input-bordered min-w-0 flex-1" readonly value="{{ share_url }}" aria-label="Customer invoice link" data-share-url><button class="btn btn-outline btn-sm" type="button" data-copy-share>Copy link</button>{% if invoice.public_viewed_at %}<span class="text-sm" data-live-invoice-viewed data-invoice-id="{{ invoice.pk }}">Viewed by customer · {{ invoice.public_viewed_at|date:'d M Y, H:i' }}</span>{% else %}<span class="text-sm text-base-content/60" data-live-invoice-viewed data-invoice-id="{{ invoice.pk }}">Not viewed yet</span>{% endif %}</div></section>{% endif %}
 <p class="mb-4 border border-base-300 bg-white px-4 py-3 text-sm" role="status" data-presence-banner hidden></p><div data-presence-view data-presence-type="invoice" data-presence-id="{{ invoice.pk }}" hidden></div>

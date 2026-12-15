@@ -274,3 +274,41 @@ class EmailCampaign(models.Model):
     body = models.TextField(max_length=10000)
     created_at = models.DateTimeField(auto_now_add=True)
     started_at = models.DateTimeField(null=True, blank=True)
+
+
+class WhatsAppDelivery(models.Model):
+    class Kind(models.TextChoices):
+        QUOTE = "quote", "Quote"
+        REMINDER = "reminder", "Invoice reminder"
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Unconfirmed"
+        SUBMITTED = "submitted", "Submitted"
+        SENT = "sent", "Sent"
+        DELIVERED = "delivered", "Delivered"
+        READ = "read", "Read"
+        FAILED = "failed", "Failed"
+        SKIPPED = "skipped", "Skipped"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    customer = models.ForeignKey(
+        Customer, on_delete=models.PROTECT, related_name="whatsapp_deliveries"
+    )
+    kind = models.CharField(max_length=12, choices=Kind.choices)
+    document_id = models.UUIDField()
+    destination = models.CharField(max_length=16)
+    business_date = models.DateField()
+    status = models.CharField(
+        max_length=12, choices=Status.choices, default=Status.PENDING
+    )
+    provider_id = models.CharField(max_length=34, blank=True)
+    requested_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    requested_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["customer", "kind", "document_id", "business_date"],
+                name="customer_whatsapp_once_per_document_day",
+            ),
+        ]

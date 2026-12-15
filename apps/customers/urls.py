@@ -8,11 +8,36 @@ from apps.customers import (
     quotes,
     timeline,
     views,
+    whatsapp,
 )
 
 app_name = "customers"
 
 urlpatterns = [
+    path("whatsapp/test/", whatsapp.test_send, name="whatsapp_test"),
+    path(
+        "whatsapp/<uuid:delivery_id>/refresh/",
+        whatsapp.refresh_status,
+        name="whatsapp_refresh",
+    ),
+    path(
+        "whatsapp/message/<str:token>/",
+        whatsapp.public_message,
+        name="whatsapp_message",
+    ),
+    path(
+        "whatsapp/message/<str:token>/opt-out/",
+        whatsapp.opt_out,
+        name="whatsapp_opt_out",
+    ),
+    path(
+        "quotes/<uuid:quote_id>/whatsapp/", whatsapp.send_quote, name="quote_whatsapp"
+    ),
+    path(
+        "invoice-reminders/<uuid:invoice_id>/whatsapp/",
+        whatsapp.send_reminder,
+        name="invoice_reminder_whatsapp",
+    ),
     path("campaigns/", campaigns.campaign_list, name="campaign_list"),
     path("campaigns/new/", campaigns.campaign_detail, name="campaign_create"),
     path(

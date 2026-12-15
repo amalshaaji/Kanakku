@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{% if quote %}{{ quote.title }}{% else %}WhatsApp preferences{% endif %}</title>
+</head>
+<body>
+<main>
+  {% if quote %}
+    <h1>{{ quote.title }}</h1>
+    <p>{{ quote.customer.tenant.name }} · Valid through {{ quote.valid_until }}</p>
+    <div style="white-space: pre-wrap">{{ quote.scope }}</div>
+    {% if quote.lines.all %}
+      <table>
+        <thead><tr><th scope="col">Description</th><th scope="col">Quantity</th><th scope="col">Unit price</th><th scope="col">Line total</th></tr></thead>
+        <tbody>{% for line in quote.lines.all %}
+          <tr><th scope="row">{{ line.description }}</th><td>{{ line.quantity|floatformat:"-4" }}</td><td>{{ quote.currency }} {{ line.unit_price|floatformat:"-4" }}</td><td>{{ quote.currency }} {{ line.total|floatformat:2 }}</td></tr>
+        {% endfor %}</tbody>
+      </table>
+    {% endif %}
+    <p><strong>Quoted total</strong> {{ quote.currency }} {{ quote.total|floatformat:2 }}</p>
+    <h2>WhatsApp preferences</h2>
+  {% else %}
+    <h1>WhatsApp preferences</h1>
+  {% endif %}
+  {% if confirmed %}
+    <p>You’ve opted out of WhatsApp quotes and invoice reminders for this number on this customer record.</p>
+  {% else %}
+    <form method="post" action="{% url 'customers:whatsapp_opt_out' token %}">
+      {% csrf_token %}
+      <button type="submit">Stop WhatsApp quotes and invoice reminders</button>
+    </form>
+  {% endif %}
+</main>
+</body>
+</html>
