@@ -5,7 +5,7 @@ cffi==2.1.1
 charset-normalizer==3.5.3
 cssselect2==0.10.1
 dj-database-url==3.1.2
-django==5.2.19
+django==5.2.20
 django-allauth==65.22.1
 django-unfold==0.110.1
 fonttools==4.68.0
