@@ -100,7 +100,7 @@ cashier-entered count. Counts are calculated on demand.
 | 9.2 Inventory traceability | Complete per owner review | Batch and expiry workflows delivered |
 | 9.3 Accounting and compliance | In progress | Supplier accounting, journal entries, bank reconciliation and GST exports |
 | 9.4 CRM and service | In progress | Customer timeline, follow-ups, quotes, draft invoice conversion and lead pipeline with quote and invoice links implemented locally. Loyalty and support remain. |
-| 9.5 Customer communications | Planned | Consent, messaging and campaigns |
+| 9.5 Customer communications | In progress | Consent, quote email, invoice reminders and delivery history implemented locally. Campaigns and additional delivery channels remain. |
 | 9.6 Online commerce and logistics | Planned | Storefront, courier and COD |
 | 9.7 Outlets and franchise operations | Planned | Outlet access and reporting |
 | 9.8 Industry modules | Planned | Scope and verify each module |

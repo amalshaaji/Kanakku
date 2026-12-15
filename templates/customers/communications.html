@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Communication preferences | KanakkuPro{% endblock %}
+{% block content %}
+{% include "partials/page_heading.html" with eyebrow=customer.name heading="Communication preferences" %}
+<a class="btn btn-ghost mb-4" href="{% url 'customers:detail' customer.pk %}">Back to customer</a>
+<div class="overflow-x-auto">
+<table class="table mb-6">
+  <caption class="sr-only">Current communication preferences</caption>
+  <thead><tr><th scope="col">Channel</th><th scope="col">Purpose</th><th scope="col">Consent</th></tr></thead>
+  <tbody>{% for channel, purpose, status in preferences %}
+    <tr><th scope="row">{{ channel }}</th><td>{{ purpose }}</td><td>{{ status }}</td></tr>
+  {% endfor %}</tbody>
+</table>
+</div>
+{% if can_manage %}
+<section class="mb-6 max-w-xl" aria-labelledby="record-consent">
+  <h2 id="record-consent" class="mb-3 text-lg font-semibold">Record a consent decision</h2>
+  <form method="post" class="space-y-4">
+    {% csrf_token %}
+    {{ form.as_div }}
+    <button class="btn btn-primary" type="submit">Record decision</button>
+  </form>
+</section>
+{% endif %}
+<section aria-labelledby="consent-history">
+  <h2 id="consent-history" class="mb-3 text-lg font-semibold">Consent history</h2>
+  <div class="overflow-x-auto">
+  <table class="table">
+    <thead><tr><th scope="col">Recorded</th><th scope="col">Channel</th><th scope="col">Purpose</th><th scope="col">Decision</th><th scope="col">Source</th><th scope="col">Recorded by</th></tr></thead>
+    <tbody>{% for entry in page_obj %}
+      <tr><td>{{ entry.recorded_at }}</td><td>{{ entry.get_channel_display }}</td><td>{{ entry.get_purpose_display }}</td><td>{{ entry.get_decision_display }}</td><td>{{ entry.source }}</td><td>{{ entry.recorded_by.email }}</td></tr>
+    {% empty %}<tr><td colspan="6">No consent decisions recorded.</td></tr>{% endfor %}</tbody>
+  </table>
+  </div>
+  {% include "reports/pagination.html" with page=page_obj parameter="page" %}
+</section>
+{% endblock %}

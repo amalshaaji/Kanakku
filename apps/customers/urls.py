@@ -1,10 +1,16 @@
 from django.urls import path
 
-from apps.customers import pipeline, quotes, timeline, views
+from apps.customers import communications, delivery, pipeline, quotes, timeline, views
 
 app_name = "customers"
 
 urlpatterns = [
+    path("quotes/<uuid:quote_id>/send/", delivery.send_quote, name="quote_send"),
+    path(
+        "invoice-reminders/<uuid:invoice_id>/send/",
+        delivery.send_reminder,
+        name="invoice_reminder_send",
+    ),
     path("pipeline/", pipeline.pipeline, name="pipeline"),
     path("pipeline/new/", pipeline.lead_edit, name="lead_create"),
     path(
@@ -33,6 +39,11 @@ urlpatterns = [
     path("new/", views.customer_create, name="create"),
     path("<uuid:customer_id>/", views.customer_detail, name="detail"),
     path("<uuid:customer_id>/timeline/", timeline.customer_timeline, name="timeline"),
+    path(
+        "<uuid:customer_id>/communications/",
+        communications.preferences,
+        name="communications",
+    ),
     path("<uuid:customer_id>/edit/", views.customer_update, name="update"),
     path(
         "<uuid:customer_id>/status/<str:status>/",

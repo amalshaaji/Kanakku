@@ -174,3 +174,89 @@ class SalesLead(models.Model):
 
     class Meta:
         indexes = [models.Index(fields=["tenant", "stage", "-updated_at"])]
+
+
+class CommunicationConsent(models.Model):
+    class Channel(models.TextChoices):
+        EMAIL = "email", "Email"
+        SMS = "sms", "SMS"
+        WHATSAPP = "whatsapp", "WhatsApp"
+
+    class Purpose(models.TextChoices):
+        SERVICE = "service", "Quotes and invoice reminders"
+        MARKETING = "marketing", "Marketing"
+
+    class Decision(models.TextChoices):
+        GRANTED = "granted", "Opted in"
+        WITHDRAWN = "withdrawn", "Opted out"
+
+    customer = models.ForeignKey(
+        Customer, on_delete=models.PROTECT, related_name="communication_consents"
+    )
+    channel = models.CharField(max_length=12, choices=Channel.choices)
+    purpose = models.CharField(max_length=12, choices=Purpose.choices)
+    decision = models.CharField(max_length=12, choices=Decision.choices)
+    destination = models.CharField(max_length=254, blank=True)
+    source = models.CharField(max_length=200)
+    recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    recorded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["customer", "channel", "purpose", "-id"]),
+        ]
+
+    @classmethod
+    def destination_for(cls, customer, channel):
+        return (
+            customer.email if channel == cls.Channel.EMAIL else customer.phone
+        ).strip()
+
+    @classmethod
+    def latest_for(cls, customer):
+        return (
+            cls.objects.filter(customer=customer)
+            .order_by("channel", "purpose", "-pk")
+            .distinct("channel", "purpose")
+        )
+
+    def allows(self, customer):
+        return (
+            self.customer_id == customer.pk
+            and self.decision == self.Decision.GRANTED
+            and bool(self.destination)
+            and self.destination == self.destination_for(customer, self.channel)
+        )
+
+
+class CustomerEmailDelivery(models.Model):
+    class Kind(models.TextChoices):
+        QUOTE = "quote", "Quote"
+        REMINDER = "reminder", "Invoice reminder"
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending or unconfirmed"
+        SENT = "sent", "Sent"
+        FAILED = "failed", "Failed"
+
+    customer = models.ForeignKey(
+        Customer, on_delete=models.PROTECT, related_name="email_deliveries"
+    )
+    kind = models.CharField(max_length=12, choices=Kind.choices)
+    document_id = models.UUIDField()
+    subject = models.CharField(max_length=255)
+    destination = models.EmailField()
+    business_date = models.DateField()
+    status = models.CharField(
+        max_length=12, choices=Status.choices, default=Status.PENDING
+    )
+    requested_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    requested_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["customer", "kind", "document_id", "business_date"],
+                name="customer_email_once_per_document_day",
+            ),
+        ]
