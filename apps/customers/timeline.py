@@ -174,6 +174,12 @@ def customer_timeline(request, customer_id):
             "customer": customer,
             "outstanding": outstanding,
             "page_obj": events,
+            "delivery_page": Paginator(
+                customer.email_deliveries.select_related("requested_by").order_by(
+                    "-pk"
+                ),
+                15,
+            ).get_page(request.GET.get("delivery_page")),
             "form": form,
             "can_note": can_note,
             "follow_ups": customer.notes.filter(

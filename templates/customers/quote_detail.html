@@ -28,6 +28,10 @@
     <a class="btn btn-primary self-start" href="{% url 'sales:create' %}?quote={{ quote.pk }}">Prepare draft invoice</a>
     {% endif %}
     {% if can_manage and quote.status == "open" and not expired %}
+    <form method="post" action="{% url 'customers:quote_send' quote.pk %}">
+      {% csrf_token %}
+      <button class="btn btn-outline" type="submit">Email quote</button>
+    </form>
     <form method="post" action="{% url 'customers:quote_decision' quote.pk %}" class="flex flex-wrap gap-2">
       {% csrf_token %}
       <button class="btn btn-primary" name="status" value="accepted">Record acceptance</button>
