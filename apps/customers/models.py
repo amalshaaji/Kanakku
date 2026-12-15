@@ -198,7 +198,9 @@ class CommunicationConsent(models.Model):
     decision = models.CharField(max_length=12, choices=Decision.choices)
     destination = models.CharField(max_length=254, blank=True)
     source = models.CharField(max_length=200)
-    recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    recorded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.PROTECT
+    )
     recorded_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -233,11 +235,14 @@ class CustomerEmailDelivery(models.Model):
     class Kind(models.TextChoices):
         QUOTE = "quote", "Quote"
         REMINDER = "reminder", "Invoice reminder"
+        CAMPAIGN = "campaign", "Marketing campaign"
 
     class Status(models.TextChoices):
         PENDING = "pending", "Pending or unconfirmed"
         SENT = "sent", "Sent"
         FAILED = "failed", "Failed"
+        QUEUED = "queued", "Queued"
+        SKIPPED = "skipped", "Skipped · consent or contact changed"
 
     customer = models.ForeignKey(
         Customer, on_delete=models.PROTECT, related_name="email_deliveries"
@@ -260,3 +265,12 @@ class CustomerEmailDelivery(models.Model):
                 name="customer_email_once_per_document_day",
             ),
         ]
+
+
+class EmailCampaign(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    tenant = models.ForeignKey(Tenant, on_delete=models.PROTECT)
+    subject = models.CharField(max_length=200)
+    body = models.TextField(max_length=10000)
+    created_at = models.DateTimeField(auto_now_add=True)
+    started_at = models.DateTimeField(null=True, blank=True)

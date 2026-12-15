@@ -128,11 +128,15 @@ def send_document(request, kind, document_id):
     return back
 
 
-def deliver(request, delivery, body):
+def transmit(subject, body, destination):
     try:
-        sent = send_mail(delivery.subject, body, None, [delivery.destination]) == 1
+        return send_mail(subject, body, None, [destination]) == 1
     except (SMTPException, OSError, ValueError):
-        sent = False
+        return False
+
+
+def deliver(request, delivery, body):
+    sent = transmit(delivery.subject, body, delivery.destination)
     delivery.status = Status.SENT if sent else Status.FAILED
     delivery.save(update_fields=["status"])
     if sent:

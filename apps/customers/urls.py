@@ -1,10 +1,40 @@
 from django.urls import path
 
-from apps.customers import communications, delivery, pipeline, quotes, timeline, views
+from apps.customers import (
+    campaigns,
+    communications,
+    delivery,
+    pipeline,
+    quotes,
+    timeline,
+    views,
+)
 
 app_name = "customers"
 
 urlpatterns = [
+    path("campaigns/", campaigns.campaign_list, name="campaign_list"),
+    path("campaigns/new/", campaigns.campaign_detail, name="campaign_create"),
+    path(
+        "campaigns/<uuid:campaign_id>/",
+        campaigns.campaign_detail,
+        name="campaign_detail",
+    ),
+    path(
+        "campaigns/<uuid:campaign_id>/test/",
+        campaigns.campaign_test,
+        name="campaign_test",
+    ),
+    path(
+        "campaigns/<uuid:campaign_id>/send/",
+        campaigns.campaign_send,
+        name="campaign_send",
+    ),
+    path(
+        "email/unsubscribe/<str:token>/",
+        campaigns.unsubscribe,
+        name="campaign_unsubscribe",
+    ),
     path("quotes/<uuid:quote_id>/send/", delivery.send_quote, name="quote_send"),
     path(
         "invoice-reminders/<uuid:invoice_id>/send/",

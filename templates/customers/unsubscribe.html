@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Unsubscribe from marketing emails</title>
+</head>
+<body>
+<main>
+  <h1>Unsubscribe from marketing emails</h1>
+  {% if confirmed %}
+    <p>This email address will no longer receive marketing emails for this customer record.</p>
+  {% else %}
+    <p>Confirm to stop marketing emails for this customer record. Preferences for quotes and invoice reminders are unaffected.</p>
+    <form method="post">
+      {% csrf_token %}
+      <button type="submit">Unsubscribe</button>
+    </form>
+  {% endif %}
+</main>
+</body>
+</html>
