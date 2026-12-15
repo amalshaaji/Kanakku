@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Email campaigns | KanakkuPro{% endblock %}
+{% block content %}
+{% include "partials/page_heading.html" with heading="Email campaigns" %}
+<div class="mb-4 flex flex-wrap gap-2">
+  <a class="btn btn-primary" href="{% url 'customers:campaign_create' %}">New campaign</a>
+  <a class="btn btn-ghost" href="{% url 'customers:list' %}">Customers</a>
+</div>
+<div class="overflow-x-auto">
+  <table class="table">
+    <thead><tr><th scope="col">Subject</th><th scope="col">Created</th><th scope="col">Status</th></tr></thead>
+    <tbody>{% for campaign in page_obj %}
+      <tr><th scope="row"><a class="link" href="{% url 'customers:campaign_detail' campaign.pk %}">{{ campaign.subject }}</a></th><td>{{ campaign.created_at }}</td><td>{% if campaign.started_at %}Sending started{% else %}Draft{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="3">No campaigns yet.</td></tr>{% endfor %}</tbody>
+  </table>
+</div>
+{% include "reports/pagination.html" with page=page_obj parameter="page" %}
+{% endblock %}

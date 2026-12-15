@@ -47,7 +47,7 @@
     <table class="table">
       <thead><tr><th scope="col">Requested</th><th scope="col">Email</th><th scope="col">Recipient</th><th scope="col">Status</th><th scope="col">Requested by</th></tr></thead>
       <tbody>{% for delivery in delivery_page %}
-        <tr><td>{{ delivery.requested_at }}</td><td><a class="link" href="{% if delivery.kind == "quote" %}{% url 'customers:quote_detail' delivery.document_id %}{% else %}{% url 'sales:detail' delivery.document_id %}{% endif %}">{{ delivery.get_kind_display }}</a></td><td>{{ delivery.destination }}</td><td>{{ delivery.get_status_display }}</td><td>{{ delivery.requested_by.email }}</td></tr>
+        <tr><td>{{ delivery.requested_at }}</td><td>{% if delivery.kind == "campaign" and not can_note %}{{ delivery.subject }}{% else %}<a class="link" href="{% if delivery.kind == "quote" %}{% url 'customers:quote_detail' delivery.document_id %}{% elif delivery.kind == "campaign" %}{% url 'customers:campaign_detail' delivery.document_id %}{% else %}{% url 'sales:detail' delivery.document_id %}{% endif %}">{% if delivery.kind == "campaign" %}{{ delivery.subject }}{% else %}{{ delivery.get_kind_display }}{% endif %}</a>{% endif %}</td><td>{{ delivery.destination }}</td><td>{{ delivery.get_status_display }}</td><td>{{ delivery.requested_by.email }}</td></tr>
       {% empty %}<tr><td colspan="5">No email delivery attempts.</td></tr>{% endfor %}</tbody>
     </table>
   </div>

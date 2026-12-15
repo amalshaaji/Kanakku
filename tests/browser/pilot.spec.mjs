@@ -187,13 +187,14 @@ test('viewer cannot create invoices or access the owner pilot guide', async ({ p
 test('mobile menu opens from the keyboard and reaches workspace links', async ({ page }, info) => {
   test.skip(info.project.name !== 'mobile', 'Mobile navigation only');
   await login(page);
-  const menu = page.locator('summary[aria-label="Open account and business menu"]');
+  const accountMenu = page.locator('details.mobile-account');
+  const menu = accountMenu.locator('summary[aria-label="Open account and business menu"]');
   await menu.press('Enter');
-  await expect(page.getByRole('link', { name: 'Overview', exact: true })).toBeVisible();
+  await expect(accountMenu.getByRole('link', { name: 'Overview', exact: true })).toBeVisible();
   await menu.press('Tab');
-  await expect(page.getByRole('link', { name: 'New bill', exact: true })).toBeFocused();
+  await expect(accountMenu.getByRole('link', { name: 'New bill', exact: true })).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('link', { name: 'Overview', exact: true })).toBeFocused();
+  await expect(accountMenu.getByRole('link', { name: 'Overview', exact: true })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/dashboard\/$/);
 });

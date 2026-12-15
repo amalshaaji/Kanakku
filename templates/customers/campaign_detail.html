@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Email campaign | KanakkuPro{% endblock %}
+{% block content %}
+{% if campaign %}{% include "partials/page_heading.html" with heading=campaign.subject %}{% else %}{% include "partials/page_heading.html" with heading="New email campaign" %}{% endif %}
+<a class="btn btn-ghost mb-4" href="{% url 'customers:campaign_list' %}">Email campaigns</a>
+{% if not campaign.started_at %}
+<form method="post" class="mb-6 max-w-2xl space-y-4">
+  {% csrf_token %}
+  {{ form.as_div }}
+  <button class="btn btn-primary" type="submit">Save draft</button>
+</form>
+{% endif %}
+{% if campaign %}
+<section class="mb-6 max-w-2xl" aria-labelledby="campaign-preview">
+  <h2 id="campaign-preview" class="mb-2 text-lg font-semibold">Saved email preview</h2>
+  <div class="rounded-box border border-base-300 p-4">
+    <p class="font-semibold">{{ campaign.subject }}</p>
+    <p class="mt-2 whitespace-pre-wrap break-words">{{ campaign.body }}</p>
+    <p class="mt-4 text-sm">Customer emails include an unsubscribe link.</p>
+  </div>
+  {% if not campaign.started_at %}
+    <form method="post" action="{% url 'customers:campaign_test' campaign.pk %}" class="mt-4 flex flex-wrap items-center gap-3">
+      {% csrf_token %}
+      <button class="btn btn-outline" type="submit">Send test email</button>
+      <span class="text-sm">{{ test_email }}</span>
+    </form>
+  {% endif %}
+</section>
+<section aria-labelledby="campaign-recipients">
+  {% if campaign.started_at %}
+    <h2 id="campaign-recipients" class="mb-3 text-lg font-semibold">Delivery status</h2>
+    <dl class="mb-4 flex flex-wrap gap-4">
+      {% for label, count in counts %}<div><dt>{{ label }}</dt><dd class="font-semibold">{{ count }}</dd></div>{% endfor %}
+    </dl>
+  {% else %}
+    <h2 id="campaign-recipients" class="mb-3 text-lg font-semibold">Recipient preview ({{ recipients.paginator.count }})</h2>
+    <div class="overflow-x-auto">
+      <table class="table">
+        <thead><tr><th scope="col">Customer</th><th scope="col">Email</th></tr></thead>
+        <tbody>{% for customer in recipients %}
+          <tr><th scope="row">{{ customer }}</th><td>{{ customer.email }}</td></tr>
+        {% empty %}<tr><td colspan="2">No customers currently have email marketing consent.</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+    {% include "reports/pagination.html" with page=recipients parameter="page" %}
+  {% endif %}
+  {% if remaining or not campaign.started_at and recipients.paginator.count %}
+    <form method="post" action="{% url 'customers:campaign_send' campaign.pk %}" class="mt-4">
+      {% csrf_token %}
+      <button class="btn btn-primary" type="submit">{% if campaign.started_at %}Send next batch{% else %}Start sending campaign{% endif %}</button>
+      <p class="mt-2 text-sm">Emails send in batches. Consent is checked for each recipient before sending.</p>
+    </form>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

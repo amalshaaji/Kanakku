@@ -28,7 +28,7 @@
   <table class="table">
     <thead><tr><th scope="col">Recorded</th><th scope="col">Channel</th><th scope="col">Purpose</th><th scope="col">Decision</th><th scope="col">Source</th><th scope="col">Recorded by</th></tr></thead>
     <tbody>{% for entry in page_obj %}
-      <tr><td>{{ entry.recorded_at }}</td><td>{{ entry.get_channel_display }}</td><td>{{ entry.get_purpose_display }}</td><td>{{ entry.get_decision_display }}</td><td>{{ entry.source }}</td><td>{{ entry.recorded_by.email }}</td></tr>
+      <tr><td>{{ entry.recorded_at }}</td><td>{{ entry.get_channel_display }}</td><td>{{ entry.get_purpose_display }}</td><td>{{ entry.get_decision_display }}</td><td>{{ entry.source }}</td><td>{{ entry.recorded_by.email|default:'Customer' }}</td></tr>
     {% empty %}<tr><td colspan="6">No consent decisions recorded.</td></tr>{% endfor %}</tbody>
   </table>
   </div>
