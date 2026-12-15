@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}General ledger | KanakkuPro{% endblock %}
+{% block content %}
+{% include "partials/page_heading.html" with heading="General ledger" description="Review sales and supplier account activity by date." %}
+<a class="link" href="{% url 'reports:financial' %}{% querystring %}">View source sales documents and receipts</a>
+<form method="get" class="my-4 flex flex-wrap items-end gap-4">
+  {{ form.non_field_errors }}
+  {% for field in form %}<div>{% include "partials/form_field.html" with field=field %}</div>{% endfor %}
+  <button class="btn btn-primary">Apply dates</button>
+</form>
+{% if report %}
+<h2 class="text-xl font-semibold mb-3">Sales general ledger</h2>
+<div class="overflow-x-auto rounded-box border border-base-300 bg-base-100" tabindex="0" role="region" aria-label="Sales debit and credit totals">
+  <table class="table">
+    <thead><tr><th scope="col">Account</th><th scope="col">Debits (INR)</th><th scope="col">Credits (INR)</th></tr></thead>
+    <tbody>{% for label, debit, credit in report.rows %}
+      <tr><th scope="row">{{ label }}</th><td>{{ debit|floatformat:2 }}</td><td>{{ credit|floatformat:2 }}</td></tr>
+    {% endfor %}</tbody>
+    <tfoot><tr><th scope="row">Period total</th><td>{{ report.debit_total|floatformat:2 }}</td><td>{{ report.credit_total|floatformat:2 }}</td></tr></tfoot>
+  </table>
+</div>
+<section class="mt-8" aria-labelledby="supplier-ledger">
+  <h2 class="text-xl font-semibold" id="supplier-ledger">Supplier general ledger</h2>
+  <p class="mb-3">Bill totals post to supplier purchases. Payment records use a supplier payments clearing account pending cash or bank classification.</p>
+  <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Supplier debits and credits">
+    <table class="table"><thead><tr><th scope="col">Account</th><th scope="col">Debits</th><th scope="col">Credits</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Supplier purchases</th><td>{{ suppliers.billed|floatformat:2 }}</td><td>0.00</td></tr>
+      <tr><th scope="row">Accounts payable</th><td>{{ suppliers.payable_debits|floatformat:2 }}</td><td>{{ suppliers.billed|floatformat:2 }}</td></tr>
+      <tr><th scope="row">Supplier purchase credits</th><td>0.00</td><td>{{ suppliers.credited|floatformat:2 }}</td></tr>
+      <tr><th scope="row">Supplier payments clearing</th><td>0.00</td><td>{{ suppliers.paid|floatformat:2 }}</td></tr>
+    </tbody></table>
+  </div>
+  <dl class="my-4 flex flex-wrap gap-6">
+    <div><dt>Opening payable</dt><dd>{{ suppliers.opening|floatformat:2 }}</dd></div>
+    <div><dt>Closing payable</dt><dd>{{ suppliers.closing|floatformat:2 }}</dd></div>
+  </dl>
+  <a class="link" href="{% url 'purchasing:bills' %}">View current supplier bill balances</a>
+  <h3 class="text-lg font-semibold mt-5">Supplier bills in period</h3>
+  <ul class="space-y-2">
+    {% for bill in suppliers.bills %}
+    <li>{{ bill.bill_date }} · {{ bill.supplier }} · <a class="link" href="{% url 'purchasing:bill_detail' bill.pk %}">{{ bill.reference }}</a> · {{ bill.total|floatformat:2 }}</li>
+    {% empty %}<li>No supplier bills in this period.</li>{% endfor %}
+  </ul>
+  {% include "reports/pagination.html" with page=suppliers.bills parameter="bpage" %}
+  <h3 class="text-lg font-semibold mt-5">Supplier payments in period</h3>
+  <ul class="space-y-2">
+    {% for payment in suppliers.payments %}
+    <li>{{ payment.paid_on }} · {{ payment.bill.supplier }} · <a class="link" href="{% url 'purchasing:bill_detail' payment.bill_id %}">{{ payment.reference }}</a> · {{ payment.amount|floatformat:2 }}</li>
+    {% empty %}<li>No supplier payments in this period.</li>{% endfor %}
+  </ul>
+  {% include "reports/pagination.html" with page=suppliers.payments parameter="spage" %}
+</section>
+<h3 class="text-lg font-semibold mt-5">Supplier credits in period</h3>
+<ul class="space-y-2">
+  {% for credit in suppliers.credits %}
+  <li>{{ credit.paid_on }} · {{ credit.bill.supplier }} · <a class="link" href="{% url 'purchasing:bill_detail' credit.bill_id %}">{{ credit.reference }}</a> · {{ credit.amount|floatformat:2 }}</li>
+  {% empty %}<li>No supplier credits in this period.</li>{% endfor %}
+</ul>
+{% include "reports/pagination.html" with page=suppliers.credits parameter="credit_page" %}
+{% endif %}
+{% endblock %}

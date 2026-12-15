@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{{ quote.title }} | KanakkuPro{% endblock %}
+{% block content %}
+{% include "partials/page_heading.html" with eyebrow=quote.customer.name heading=quote.title %}
+<a class="link" href="{% url 'customers:timeline' quote.customer_id %}">Back to customer timeline</a>
+<section class="card border border-base-300 bg-base-100 my-4 max-w-2xl">
+  <div class="card-body">
+    <dl class="grid gap-4 sm:grid-cols-3">
+      <div><dt>Total</dt><dd>{{ quote.currency }} {{ quote.total|floatformat:2 }}</dd></div>
+      <div><dt>Valid through</dt><dd>{{ quote.valid_until }}</dd></div>
+      <div><dt>Status</dt><dd>{% if expired %}Expired{% else %}{{ quote.get_status_display }}{% endif %}</dd></div>
+    </dl>
+    <h2 class="card-title">Products, services and terms</h2>
+    <p class="whitespace-pre-wrap break-words">{{ quote.scope }}</p>
+    {% if quote.lines.all %}
+    <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Quote line items">
+      <table class="table">
+        <thead><tr><th>Description</th><th>Quantity</th><th>Unit price</th><th>Line total</th></tr></thead>
+        <tbody>{% for line in quote.lines.all %}
+        <tr><th scope="row">{{ line.description }}</th><td>{{ line.quantity|floatformat:"-4" }}</td><td>{{ quote.currency }} {{ line.unit_price|floatformat:"-4" }}</td><td>{{ quote.currency }} {{ line.total|floatformat:2 }}</td></tr>
+        {% endfor %}</tbody>
+      </table>
+    </div>
+    {% endif %}
+    {% if quote.converted_invoice_id %}
+    <a class="link" href="{% url 'sales:detail' quote.converted_invoice_id %}">Open linked invoice</a>
+    {% elif quote.status == "accepted" and can_convert %}
+    <a class="btn btn-primary self-start" href="{% url 'sales:create' %}?quote={{ quote.pk }}">Prepare draft invoice</a>
+    {% endif %}
+    {% if can_manage and quote.status == "open" and not expired %}
+    <form method="post" action="{% url 'customers:quote_decision' quote.pk %}" class="flex flex-wrap gap-2">
+      {% csrf_token %}
+      <button class="btn btn-primary" name="status" value="accepted">Record acceptance</button>
+      <button class="btn btn-outline" name="status" value="declined">Record decline</button>
+    </form>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

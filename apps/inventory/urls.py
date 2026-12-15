@@ -5,6 +5,7 @@ from apps.inventory import dispatch_views, views
 app_name = "inventory"
 urlpatterns = [
     path("", views.stock_list, name="stock"),
+    path("batches/", views.batch_register, name="batch_register"),
     path("warehouses/", views.warehouse_list, name="warehouses"),
     path("warehouses/new/", views.warehouse_edit, name="warehouse_create"),
     path(

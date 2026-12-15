@@ -189,3 +189,65 @@ class PurchaseOrderLine(models.Model):
 class PurchaseOrderSequence(models.Model):
     tenant = models.OneToOneField(Tenant, on_delete=models.PROTECT, primary_key=True)
     next_number = models.PositiveIntegerField(default=1)
+
+
+class SupplierBill(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    supplier = models.ForeignKey(Supplier, on_delete=models.PROTECT)
+    reference = models.CharField(max_length=100)
+    bill_date = models.DateField()
+    due_date = models.DateField()
+    total = models.DecimalField(max_digits=18, decimal_places=2)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                models.F("supplier"),
+                models.functions.Lower("reference"),
+                name="supplier_bill_reference_unique",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(total__gt=0, total__lte="9999999999999999.99"),
+                name="supplier_bill_total_valid",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(due_date__gte=models.F("bill_date")),
+                name="supplier_bill_due_valid",
+            ),
+        ]
+
+
+class SupplierPayment(models.Model):
+    class Kind(models.TextChoices):
+        PAYMENT = "payment", "Payment"
+        CREDIT = "credit", "Credit note"
+
+    kind = models.CharField(max_length=8, choices=Kind.choices, default=Kind.PAYMENT)
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    bill = models.ForeignKey(
+        SupplierBill, on_delete=models.PROTECT, related_name="payments"
+    )
+    reference = models.CharField(max_length=100)
+    paid_on = models.DateField()
+    amount = models.DecimalField(max_digits=18, decimal_places=2)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(kind__in=["payment", "credit"]),
+                name="supplier_settlement_kind_valid",
+            ),
+            models.UniqueConstraint(
+                models.F("bill"),
+                models.functions.Lower("reference"),
+                name="supplier_payment_reference_unique",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(amount__gt=0, amount__lte="9999999999999999.99"),
+                name="supplier_payment_amount_valid",
+            ),
+        ]

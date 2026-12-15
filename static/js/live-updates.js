@@ -171,7 +171,8 @@
       const url = new URL(endpoint, window.location.origin);
       if (cursor !== null) url.searchParams.set("after", cursor);
       if (document.querySelector("[data-live-snapshot]")) url.searchParams.set("snapshot", "1");
-      if (document.querySelector("[data-live-stock-item], select[data-live-stock-picker]")) url.searchParams.set("stock", "1");
+      const wantsStock = Boolean(document.querySelector("[data-live-stock-item], select[data-live-stock-picker]"));
+      if (wantsStock) url.searchParams.set("stock", "1");
       const response = await fetch(url, { credentials: "same-origin", headers: { Accept: "application/json" }, cache: "no-store" });
       if (response.status === 401 || response.redirected) {
         window.location.assign(response.url || "/accounts/login/");
@@ -181,8 +182,13 @@
       const data = await response.json();
       cursor = data.cursor;
       updateSnapshot(data.snapshot);
-      updateStock(data.stock);
-      (data.events || []).forEach(handle);
+      if (wantsStock) updateStock(data.stock);
+      // The snapshot already reflects stock movements committed before this poll.
+      // Replaying older stock events can temporarily replace the latest quantity.
+      (data.events || []).forEach((event) => {
+        if (wantsStock && event.kind === "inventory.stock_changed") return;
+        handle(event);
+      });
       setConnection(true);
       delay = 10000;
     } catch (_) {

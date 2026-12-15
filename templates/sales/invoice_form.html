@@ -5,8 +5,13 @@
 {% include "partials/page_heading.html" with eyebrow="INVOICING · NEW DRAFT" heading="Create an invoice" description="Add a customer and the items you’re billing. You can review everything before issuing." %}
 {% if parent %}<p class="invoice-context-note mb-5">{{ kind|title }} for <a class="link" href="{% url 'sales:detail' parent.id %}">{{ parent.number }}</a>. Customer and supply details are copied from the original invoice.</p>{% endif %}
 {% if other_editors %}<p class="mb-4 border border-base-300 bg-white px-4 py-3 text-sm" role="status" data-presence-banner>{% for editor in other_editors %}{{ editor }}{% if not forloop.last %}, {% endif %}{% endfor %} is currently editing this record. Saving is paused while they finish.</p>{% else %}<p class="mb-4 border border-base-300 bg-white px-4 py-3 text-sm" role="status" data-presence-banner hidden></p>{% endif %}
-<p class="invoice-save-status mb-4" data-draft-save-status role="status" aria-live="polite">Your draft saves automatically when the required details are ready.</p>
-<form method="post" id="invoice-form" class="invoice-editor" data-draft-autosave data-draft-edit-template="{% url 'sales:update' '00000000-0000-0000-0000-000000000000' %}" data-presence-record data-presence-type="invoice" data-presence-id="{{ presence_record_id }}">
+{% if not source_quote %}<p class="invoice-save-status mb-4" data-draft-save-status role="status" aria-live="polite">Your draft saves automatically when the required details are ready.</p>{% endif %}
+{% if source_quote %}
+<div class="alert mb-4">
+  <p>Draft from <a class="link" href="{% url 'customers:quote_detail' source_quote.pk %}">{{ source_quote.title }}</a>. Quoted total {{ source_quote.currency }} {{ source_quote.total|floatformat:2 }}. Choose catalog items and review prices and GST before saving.</p>
+</div>
+{% endif %}
+<form method="post" id="invoice-form" class="invoice-editor" {% if not source_quote %}data-draft-autosave{% endif %} data-draft-edit-template="{% url 'sales:update' '00000000-0000-0000-0000-000000000000' %}" data-presence-record data-presence-type="invoice" data-presence-id="{{ presence_record_id }}">
   {% csrf_token %}
   {{ form.key }}{{ form.revision }}
   {% if form.non_field_errors %}<div class="alert alert-error mb-4" role="alert">{{ form.non_field_errors }}</div>{% endif %}

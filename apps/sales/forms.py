@@ -204,7 +204,8 @@ class LineForm(StyledForm):
             )
             if item_choices is not None:
                 self.fields["item"].choices = [
-                    ("", self.fields["item"].empty_label), *item_choices
+                    ("", self.fields["item"].empty_label),
+                    *item_choices,
                 ]
 
     def payload(self):
@@ -272,3 +273,44 @@ class SellerProfileForm(AccessibleFormMixin, forms.ModelForm):
                 if isinstance(field.widget, forms.Textarea)
                 else "input input-bordered w-full"
             )
+
+
+class ExchangeDifferenceForm(StyledForm):
+    dispatch = forms.ModelChoiceField(
+        queryset=None, label="Dispatch with returned goods"
+    )
+    replacement = forms.ModelChoiceField(
+        queryset=None, label="Issued replacement invoice"
+    )
+
+    def __init__(self, *args, invoice, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["dispatch"].queryset = invoice.dispatches.filter(
+            tenant=invoice.tenant,
+            lines__stockmovement__kind="dispatch_reverse",
+            lines__stockmovement__tenant=invoice.tenant,
+        ).distinct()
+        self.fields["replacement"].queryset = (
+            Invoice.objects.filter(
+                tenant=invoice.tenant,
+                customer=invoice.customer,
+                state=Invoice.State.ISSUED,
+                kind=Invoice.Kind.INVOICE,
+            )
+            .exclude(pk=invoice.pk)
+            .order_by("-issue_date", "number")
+        )
+
+
+class ExchangeSettlementForm(ExchangeDifferenceForm):
+    expected_difference = forms.DecimalField(
+        max_digits=18, decimal_places=2, widget=forms.HiddenInput
+    )
+    reference = forms.CharField(
+        max_length=120,
+        label="Settlement reference",
+        help_text="Enter the receipt, refund reference, or note for an even exchange.",
+    )
+    confirmed = forms.BooleanField(
+        label="I checked the balances and settled the difference outside Kanakku."
+    )

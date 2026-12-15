@@ -71,33 +71,48 @@ def stock_discrepancies(tenant):
         .prefetch_related("stockmovement_set")
         .iterator(chunk_size=200)
     ):
-        expected = {"dispatch": -line.quantity}
-        if hasattr(line.dispatch, "reversal"):
-            expected["dispatch_reverse"] = line.quantity
         legs = list(line.stockmovement_set.all())
-        if len(legs) != len(expected) or any(
-            leg.kind not in expected
-            or leg.quantity != expected[leg.kind]
-            or leg.tenant_id != tenant.pk
-            or leg.warehouse_id != line.dispatch.warehouse_id
-            or leg.item_id != line.invoice_line.item_id
-            or leg.item_name != line.item_name
-            or leg.unit != line.unit
-            for leg in legs
+        sent = [leg for leg in legs if leg.kind == "dispatch"]
+        returns = [leg for leg in legs if leg.kind == "dispatch_reverse"]
+        returned_quantity = sum(leg.quantity for leg in returns)
+        if (
+            len(sent) != 1
+            or sent[0].quantity != -line.quantity
+            or len(legs) != len(sent) + len(returns)
+            or returned_quantity > line.quantity
+            or (
+                hasattr(line.dispatch, "reversal")
+                and returned_quantity != line.quantity
+            )
+            or any(
+                leg.tenant_id != tenant.pk
+                or leg.warehouse_id != line.dispatch.warehouse_id
+                or leg.item_id != line.invoice_line.item_id
+                or leg.item_name != line.item_name
+                or leg.unit != line.unit
+                for leg in legs
+            )
         ):
             errors.append(f"Dispatch line {line.pk} has inconsistent movement history.")
-        if len(legs) == 2:
-            sent = next((leg for leg in legs if leg.kind == "dispatch"), None)
-            returned = next(
-                (leg for leg in legs if leg.kind == "dispatch_reverse"), None
-            )
+        if len(sent) == 1 and returns:
+            original = sent[0]
+            value = original.value_delta
             if (
-                sent
-                and returned
-                and (
-                    returned.unit_cost != sent.unit_cost
-                    or returned.value_delta
-                    != (-sent.value_delta if sent.value_delta is not None else None)
+                any(leg.unit_cost != original.unit_cost for leg in returns)
+                or (
+                    value is None
+                    and any(leg.value_delta is not None for leg in returns)
+                )
+                or (
+                    value is not None
+                    and (
+                        any(leg.value_delta is None for leg in returns)
+                        or sum(leg.value_delta or 0 for leg in returns) > -value
+                        or (
+                            returned_quantity == line.quantity
+                            and sum(leg.value_delta or 0 for leg in returns) != -value
+                        )
+                    )
                 )
             ):
                 errors.append(f"Dispatch line {line.pk} has inconsistent return value.")

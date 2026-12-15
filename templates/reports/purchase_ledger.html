@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Purchase order ledger | KanakkuPro{% endblock %}
+{% block content %}
+{% include "partials/page_heading.html" with heading="Purchase order ledger" description="Review issued and cancelled purchase orders by order date. Totals reflect orders and their current status." %}
+<a class="link" href="{% url 'reports:financial' %}">Sales ledger and receipts</a>
+<form method="get" class="my-4 flex flex-wrap items-end gap-4">
+  {{ period_form.non_field_errors }}
+  {% for field in period_form %}<div>{% include "partials/form_field.html" with field=field %}</div>{% endfor %}
+  <button class="btn btn-primary">Apply dates</button>
+</form>
+{% if totals %}
+<dl class="mb-4 flex flex-wrap gap-6">
+  <div><dt>Issued orders</dt><dd class="font-semibold">INR {{ totals.issued|floatformat:2 }}</dd></div>
+  <div><dt>Cancelled orders</dt><dd class="font-semibold">INR {{ totals.cancelled|floatformat:2 }}</dd></div>
+</dl>
+{% if can_export %}<a class="btn btn-outline mb-4" href="{% url 'reports:export_purchases' %}{% querystring page=None %}">Download CSV</a>{% endif %}
+<div class="overflow-x-auto rounded-box border border-base-300 bg-base-100" tabindex="0" role="region" aria-label="Purchase orders">
+  <table class="table">
+    <thead><tr><th scope="col">Order</th><th scope="col">Order date</th><th scope="col">Supplier</th><th scope="col">Status</th><th scope="col">Total (INR)</th></tr></thead>
+    <tbody>
+      {% for order in page_obj %}
+      <tr><th scope="row"><a class="link" href="{% url 'purchase_orders:detail' order.pk %}">{{ order.number }}</a></th>
+        <td>{{ order.order_date }}</td><td>{{ order.supplier_snapshot.name|default:order.supplier.name }}</td>
+        <td>{{ order.get_status_display }}</td><td>{{ order.total|floatformat:2 }}</td></tr>
+      {% empty %}<tr><td colspan="5">No purchase orders in this period.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if page_obj.has_other_pages %}
+<nav class="mt-4 flex flex-wrap gap-3" aria-label="Ledger pages">
+  {% if page_obj.has_previous %}<a class="link" href="{% querystring page=page_obj.previous_page_number %}">Previous</a>{% endif %}
+  <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+  {% if page_obj.has_next %}<a class="link" href="{% querystring page=page_obj.next_page_number %}">Next</a>{% endif %}
+</nav>
+{% endif %}
+{% endif %}
+{% endblock %}

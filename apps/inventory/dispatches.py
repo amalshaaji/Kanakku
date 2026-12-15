@@ -10,6 +10,7 @@ from django.db.models import DecimalField, OuterRef, Subquery, Sum
 from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404
 
+from apps.audit.services import record_event
 from apps.inventory.models import (
     SalesDispatch,
     SalesDispatchLine,
@@ -21,6 +22,7 @@ from apps.inventory.services import (
     balance,
     change,
     event,
+    extended_value,
     finish,
     item_for_stock,
     movement,
@@ -47,6 +49,17 @@ def invoice_dispatch_lines(invoice):
         .annotate(total=Sum("quantity"))
         .values("total")
     )
+    partial_returns = (
+        StockMovement.objects.filter(
+            dispatch_line__invoice_line_id=OuterRef("pk"),
+            dispatch_line__dispatch__reversal__isnull=True,
+            tenant=invoice.tenant,
+            kind=StockMovement.Kind.DISPATCH_REVERSE,
+        )
+        .values("dispatch_line__invoice_line_id")
+        .annotate(total=Sum("quantity"))
+        .values("total")
+    )
     credited = (
         InvoiceLine.objects.filter(
             source_line_id=OuterRef("pk"),
@@ -70,6 +83,9 @@ def invoice_dispatch_lines(invoice):
         .annotate(
             dispatched_quantity=Coalesce(
                 Subquery(dispatched[:1]), Decimal(0), output_field=quantity
+            )
+            - Coalesce(
+                Subquery(partial_returns[:1]), Decimal(0), output_field=quantity
             ),
             credited_quantity=Coalesce(
                 Subquery(credited[:1]), Decimal(0), output_field=quantity
@@ -231,13 +247,17 @@ def reverse_dispatch(
     goods_returned,
     key,
     correlation_id="",
+    quantities=None,
 ):
     tenant = permission(tenant, actor)
+    payload = {"dispatch": dispatch_id, "reason": reason, "returned": goods_returned}
+    if quantities is not None:
+        payload["quantities"] = quantities
     key, fingerprint, replay = command_replay(
         tenant=tenant,
         operation="stock.dispatch_reverse",
         key=key,
-        payload={"dispatch": dispatch_id, "reason": reason, "returned": goods_returned},
+        payload=payload,
     )
     if replay:
         return get_object_or_404(SalesDispatch, tenant=tenant, pk=replay)
@@ -253,14 +273,36 @@ def reverse_dispatch(
         )
     reason = text(reason, "dispatch reversal reason", 1000, True)
     wh = warehouse(tenant, obj.warehouse_id)
-    SalesDispatchReversal.objects.create(
-        tenant=tenant,
-        dispatch=obj,
-        reason=reason,
-        goods_returned=True,
-        created_by=actor,
-    )
-    for line in obj.lines.select_related("invoice_line"):
+    lines = list(obj.lines.select_related("invoice_line"))
+    if quantities is not None and (
+        not quantities or set(quantities) - {str(line.pk) for line in lines}
+    ):
+        raise ValidationError(
+            "Choose a dispatched product and enter a return quantity."
+        )
+
+    fully_returned = True
+    for line in lines:
+        returned = StockMovement.objects.filter(
+            tenant=tenant, dispatch_line=line, kind=StockMovement.Kind.DISPATCH_REVERSE
+        ).aggregate(quantity=Sum("quantity"), value=Sum("value_delta"))
+        previous_quantity = returned["quantity"] or Decimal(0)
+        remaining = line.quantity - previous_quantity
+        if quantities is None:
+            quantity = remaining
+        elif str(line.pk) in quantities:
+            quantity = exact_decimal(
+                quantities[str(line.pk)], maximum=line.quantity, positive=True
+            )
+        else:
+            quantity = Decimal(0)
+        if quantity > remaining:
+            raise ValidationError(
+                "A return cannot exceed the quantity still dispatched."
+            )
+        fully_returned = fully_returned and quantity == remaining
+        if not quantity:
+            continue
         item = item_for_stock(tenant, line.invoice_line.item_id)
         if item.unit != line.unit:
             raise ValidationError(
@@ -268,33 +310,52 @@ def reverse_dispatch(
             )
         row = balance(tenant, wh, item)
         original = StockMovement.objects.get(
-            dispatch_line=line, kind=StockMovement.Kind.DISPATCH
+            tenant=tenant, dispatch_line=line, kind=StockMovement.Kind.DISPATCH
         )
-        change(row, line.quantity)
-        add_valuation(
-            row,
-            line.quantity,
-            original.unit_cost,
-            value_delta=(
-                -original.value_delta if original.value_delta is not None else None
-            ),
-        )
+        value = None
+        if original.value_delta is not None:
+            sent_value = -original.value_delta
+            target = (
+                sent_value
+                if quantity == remaining
+                else min(
+                    sent_value,
+                    extended_value(previous_quantity + quantity, original.unit_cost),
+                )
+            )
+            value = target - (returned["value"] or Decimal(0))
+        change(row, quantity)
+        add_valuation(row, quantity, original.unit_cost, value_delta=value)
         persist_balance(row)
-        # Keep the dispatch-time name even when the catalog has been renamed.
-        StockMovement.objects.create(
-            tenant=tenant,
-            warehouse=wh,
-            item=item,
+        movement(
+            tenant,
+            wh,
+            item,
+            quantity,
+            StockMovement.Kind.DISPATCH_REVERSE,
+            actor,
             item_name=line.item_name,
-            unit=line.unit,
-            kind="dispatch_reverse",
-            quantity=line.quantity,
             dispatch_line=line,
-            created_by=actor,
             unit_cost=original.unit_cost,
-            value_delta=(
-                -original.value_delta if original.value_delta is not None else None
-            ),
+            value_delta=value,
         )
-    event(obj, actor, "stock.dispatch_reversed", correlation_id)
+    if fully_returned:
+        SalesDispatchReversal.objects.create(
+            tenant=tenant,
+            dispatch=obj,
+            reason=reason,
+            goods_returned=True,
+            created_by=actor,
+        )
+        event(obj, actor, "stock.dispatch_reversed", correlation_id)
+    else:
+        record_event(
+            tenant=tenant,
+            actor=actor,
+            action="stock.dispatch_partially_returned",
+            entity_type=obj._meta.label_lower,
+            entity_id=obj.pk,
+            correlation_id=correlation_id,
+            metadata={"reason": reason},
+        )
     return finish(tenant, "stock.dispatch_reverse", key, fingerprint, obj)

@@ -4,6 +4,7 @@ from django.urls import reverse
 
 from apps.audit.models import AuditEvent
 from apps.catalog.models import CatalogItem
+from apps.inventory.models import StockBalance, StockMovement, Warehouse
 from apps.tenants.models import Tenant, TenantMembership
 
 
@@ -28,6 +29,87 @@ class CatalogManagementTests(TestCase):
             kind=CatalogItem.Kind.SERVICE,
             sku=sku,
         )
+
+    def test_variant_has_own_sku_barcode_and_stock(self):
+        parent = self.item(name="Shirt", sku="SHIRT")
+        parent.kind = CatalogItem.Kind.PRODUCT
+        parent.save(update_fields=["kind"])
+        Warehouse.objects.create(
+            tenant=self.tenant, code="MAIN", name="Main", created_by=self.owner
+        )
+        url = reverse("catalog:variant_create", args=[parent.pk])
+        self.assertContains(self.client.get(url), "Add product variant")
+        data = {
+            "name": "Shirt",
+            "size": "M",
+            "colour": "Blue",
+            "sku": "SHIRT-M-BLUE",
+            "unit": "pcs",
+            "price": "299",
+            "hsn_sac": "6109",
+            "tax_treatment": "exempt",
+            "opening_quantity": "3",
+        }
+        response = self.client.post(url, data)
+        variant = CatalogItem.objects.get(sku="SHIRT-M-BLUE")
+        self.assertRedirects(response, reverse("catalog:detail", args=[variant.pk]))
+        self.assertEqual(variant.variant_of, parent)
+        self.assertEqual(str(StockBalance.objects.get(item=variant).quantity), "3.0000")
+        self.assertFalse(StockBalance.objects.filter(item=parent).exists())
+        self.assertContains(
+            self.client.get(reverse("catalog:barcode_label", args=[variant.pk])),
+            "Barcode for SKU SHIRT-M-BLUE",
+        )
+        self.client.post(url, {**data, "sku": "DUPLICATE", "colour": "blue"})
+        self.assertFalse(CatalogItem.objects.filter(sku="DUPLICATE").exists())
+
+    def test_product_barcode_label_is_scoped_to_workspace(self):
+        product = self.item(name="Bolts", sku="Ab-01")
+        product.kind = CatalogItem.Kind.PRODUCT
+        product.save(update_fields=["kind"])
+        url = reverse("catalog:barcode_label", args=[product.pk])
+        self.assertContains(self.client.get(url), "Print label")
+        self.assertContains(self.client.get(url), "Barcode for SKU Ab-01")
+        other = Tenant.objects.create(name="Other", slug="other-labels")
+        foreign = self.item(tenant=other, sku="Ab-01")
+        foreign.kind = CatalogItem.Kind.PRODUCT
+        foreign.save(update_fields=["kind"])
+        self.assertEqual(
+            self.client.get(
+                reverse("catalog:barcode_label", args=[foreign.pk])
+            ).status_code,
+            404,
+        )
+
+    def test_opening_quantity_posts_product_stock(self):
+        warehouse = Warehouse.objects.create(
+            tenant=self.tenant, code="MAIN", name="Main", created_by=self.owner
+        )
+        data = {
+            "name": "Bolts",
+            "kind": "product",
+            "unit": "pcs",
+            "price": "10",
+            "hsn_sac": "7318",
+            "tax_treatment": "exempt",
+            "opening_quantity": "3",
+        }
+        response = self.client.post(reverse("catalog:create"), data)
+        item = CatalogItem.objects.get(name="Bolts")
+        self.assertRedirects(response, reverse("catalog:detail", args=[item.pk]))
+        stock = StockBalance.objects.get(item=item, warehouse=warehouse)
+        self.assertEqual(str(stock.quantity), "3.0000")
+        snapshot = self.client.get(reverse("live:events"), {"stock": "1"}).json()
+        self.assertEqual(
+            snapshot["stock"][str(item.pk)][str(warehouse.pk)]["quantity"], "3.0000"
+        )
+        self.assertEqual(StockMovement.objects.filter(item=item).count(), 1)
+
+        response = self.client.post(
+            reverse("catalog:create"), {**data, "name": "Support", "kind": "service"}
+        )
+        self.assertContains(response, "Opening stock applies to products.")
+        self.assertFalse(CatalogItem.objects.filter(name="Support").exists())
 
     def test_create_item_with_price_and_tax_setup_and_record_actor(self):
         other_tenant = Tenant.objects.create(name="Contoso", slug="contoso")

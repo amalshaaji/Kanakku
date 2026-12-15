@@ -2,7 +2,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
-from django.db.models import Q
+from django.db.models import F, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
@@ -13,7 +13,7 @@ from apps.inventory.dispatches import (
     reverse_dispatch,
 )
 from apps.inventory.forms import DispatchForm, DispatchLineFormSet, DispatchReversalForm
-from apps.inventory.models import SalesDispatch, Warehouse
+from apps.inventory.models import BatchMovement, SalesDispatch, Warehouse
 from apps.inventory.views import common
 from apps.sales.models import Invoice
 from apps.sales.services import today_for
@@ -120,6 +120,28 @@ def dispatch_list(request):
     )
 
 
+def dispatch_return_lines(dispatch):
+    return dispatch.lines.select_related("invoice_line").annotate(
+        returnable_quantity=F("quantity")
+        - Sum(
+            "stockmovement__quantity",
+            filter=Q(stockmovement__kind="dispatch_reverse"),
+            default=0,
+        )
+    )
+
+
+def dispatch_batch_history(dispatch):
+    return (
+        BatchMovement.objects.filter(
+            movement__tenant_id=dispatch.tenant_id,
+            movement__dispatch_line__dispatch=dispatch,
+        )
+        .select_related("receipt_line__receipt", "movement")
+        .order_by("movement__created_at", "pk")
+    )
+
+
 @login_required
 @require_GET
 @tenant_permission_required("inventory.view")
@@ -131,7 +153,8 @@ def dispatch_detail(request, dispatch_id):
         common(
             request,
             dispatch=obj,
-            lines=obj.lines.select_related("invoice_line"),
+            lines=dispatch_return_lines(obj),
+            batch_history=dispatch_batch_history(obj),
             form=DispatchReversalForm(),
         ),
     )
@@ -143,6 +166,12 @@ def dispatch_detail(request, dispatch_id):
 def dispatch_reverse(request, dispatch_id):
     obj = get_object_or_404(tenant_dispatches(request), pk=dispatch_id)
     form = DispatchReversalForm(request.POST)
+    return_lines = list(dispatch_return_lines(obj))
+    quantities = {
+        str(line.pk): request.POST[f"return_{line.pk}"].strip()
+        for line in return_lines
+        if request.POST.get(f"return_{line.pk}", "").strip()
+    }
     if form.is_valid():
         try:
             reverse_dispatch(
@@ -152,6 +181,9 @@ def dispatch_reverse(request, dispatch_id):
                 reason=form.cleaned_data["reason"],
                 goods_returned=form.cleaned_data["goods_returned"],
                 key=form.cleaned_data["key"],
+                quantities=quantities
+                if request.POST.get("mode") == "partial"
+                else None,
                 correlation_id=request.request_id,
             )
         except ValidationError as error:
@@ -159,7 +191,7 @@ def dispatch_reverse(request, dispatch_id):
         else:
             messages.success(
                 request,
-                "Dispatch reversed and stock restored to the original warehouse.",
+                "Returned stock restored to the original warehouse.",
             )
             return redirect("inventory:dispatch_detail", dispatch_id=obj.pk)
     return render(
@@ -168,7 +200,8 @@ def dispatch_reverse(request, dispatch_id):
         common(
             request,
             dispatch=obj,
-            lines=obj.lines.select_related("invoice_line"),
+            lines=dispatch_return_lines(obj),
+            batch_history=dispatch_batch_history(obj),
             form=form,
         ),
         status=400,

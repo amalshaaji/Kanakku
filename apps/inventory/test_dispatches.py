@@ -23,6 +23,7 @@ from apps.inventory.dispatches import (
 )
 from apps.inventory.models import (
     MAX_STOCK,
+    BatchMovement,
     SalesDispatch,
     SalesDispatchLine,
     SalesDispatchReversal,
@@ -152,6 +153,21 @@ class DispatchFixtures(financial_tests.FinancialFixtures):
 
 
 class SalesDispatchTests(DispatchFixtures, TestCase):
+    def test_exchange_review_prefills_replacement_for_original_customer(self):
+        review = self.client.get(
+            reverse("sales:exchange_review", args=[self.invoice.pk])
+        )
+        self.assertContains(review, "Prepare replacement invoice")
+        replacement = self.client.get(
+            reverse("sales:create"), {"replacement_for": str(self.invoice.pk)}
+        )
+        self.assertContains(
+            replacement, f"Replacement for invoice {self.invoice.number}."
+        )
+        self.assertEqual(
+            replacement.context["form"].initial["customer"], self.invoice.customer_id
+        )
+
     def test_partial_dispatches_update_stock_progress_without_changing_financials(self):
         total, revision = self.invoice.total, self.invoice.revision
         first = self.dispatch()
@@ -347,6 +363,131 @@ class SalesDispatchTests(DispatchFixtures, TestCase):
         self.assertEqual(self.stock(), 12)
         self.assertEqual(invoice_dispatch_lines(self.invoice)[0].remaining_quantity, 10)
         self.assertEqual(SalesDispatchReversal.objects.count(), 1)
+        self.assertEqual(stock_discrepancies(self.tenant), [])
+
+    def test_exchange_estimates_difference_using_returned_quantity(self):
+        dispatch = self.dispatch()
+        line = dispatch.lines.get()
+        self.reverse(dispatch, quantities={str(line.pk): "1"})
+        replacement = self.issue(
+            self.draft(
+                lines=[
+                    self.line(item_id=self.product.pk, quantity="1", unit_price="10"),
+                ]
+            )
+        )
+        response = self.client.get(
+            reverse("sales:exchange_review", args=[self.invoice.pk]),
+            {"dispatch": dispatch.pk, "replacement": replacement.pk},
+        )
+        self.assertContains(response, "Price difference to collect")
+        self.assertEqual(str(response.context["estimate"]["returned_total"]), "5.90")
+        self.assertEqual(str(response.context["estimate"]["amount"]), "5.90")
+        url = reverse("sales:exchange_review", args=[self.invoice.pk])
+        data = {
+            "dispatch": dispatch.pk,
+            "replacement": replacement.pk,
+            "expected_difference": "5.90",
+            "reference": "receipt-42",
+            "confirmed": "on",
+        }
+        self.assertContains(
+            self.client.post(url, {**data, "expected_difference": "1.00"}),
+            "The difference changed.",
+        )
+        self.assertRedirects(self.client.post(url, data), url)
+        self.assertContains(self.client.get(url), "receipt-42")
+        self.assertContains(self.client.post(url, data), "already has a settlement.")
+
+    def test_dispatch_allocates_earliest_expiry_and_return_restores_batch(self):
+        from apps.inventory.services import receive_goods
+        from apps.purchasing.models import Supplier
+        from apps.purchasing.orders import save_order, transition_order
+
+        supplier = Supplier.objects.create(
+            tenant=self.tenant, name="Sample supplier", created_by=self.owner
+        )
+        order = save_order(
+            tenant=self.tenant,
+            actor=self.owner,
+            key=uuid.uuid4(),
+            data={
+                "supplier_id": supplier.pk,
+                "order_date": self.today,
+                "delivery_address": "Warehouse",
+            },
+            lines=[{"item_id": self.product.pk, "quantity": "8", "unit_price": "3"}],
+        )
+        order = transition_order(
+            tenant=self.tenant,
+            actor=self.owner,
+            key=uuid.uuid4(),
+            action="issue",
+            order_id=order.pk,
+            revision=order.revision,
+        )
+        for label, days in (("LATER", 60), ("SOON", 7)):
+            receive_goods(
+                tenant=self.tenant,
+                actor=self.owner,
+                order_id=order.pk,
+                warehouse_id=self.wh.pk,
+                received_on=self.today,
+                reference=label,
+                lines=[
+                    {
+                        "order_line_id": order.lines.get().pk,
+                        "quantity": "4",
+                        "batch_code": label,
+                        "expires_on": self.today + timedelta(days=days),
+                    }
+                ],
+                key=uuid.uuid4(),
+            )
+        dispatch = self.dispatch()
+        allocation = BatchMovement.objects.get(
+            movement__dispatch_line__dispatch=dispatch
+        )
+        self.assertEqual(allocation.receipt_line.batch_code, "SOON")
+        self.assertEqual(allocation.quantity, -4)
+        self.reverse(dispatch, quantities={str(dispatch.lines.get().pk): "1"})
+        returned = BatchMovement.objects.get(
+            movement__dispatch_line__dispatch=dispatch,
+            movement__kind="dispatch_reverse",
+        )
+        self.assertEqual(returned.receipt_line_id, allocation.receipt_line_id)
+        self.assertEqual(returned.quantity, 1)
+        detail = self.client.get(
+            reverse("inventory:dispatch_detail", args=[dispatch.pk])
+        )
+        self.assertContains(detail, "Batch history")
+        self.assertContains(detail, "<td>Returned</td>", html=True)
+        self.assertContains(detail, "-4 pcs")
+
+    def test_partial_return_and_full_reversal_restore_only_remaining_stock(self):
+        obj = self.dispatch()
+        line = obj.lines.get()
+        url = reverse("inventory:dispatch_reverse", args=[obj.pk])
+        data = {
+            "key": uuid.uuid4(),
+            "reason": "Returned one item",
+            "goods_returned": "on",
+            "mode": "partial",
+            f"return_{line.pk}": "1",
+        }
+        self.assertRedirects(
+            self.client.post(url, data),
+            reverse("inventory:dispatch_detail", args=[obj.pk]),
+        )
+        self.assertEqual(self.stock(), 9)
+        self.assertEqual(self.client.post(url, data).status_code, 302)
+        self.assertEqual(self.stock(), 9)
+        self.assertEqual(invoice_dispatch_lines(self.invoice)[0].remaining_quantity, 7)
+        self.assertEqual(stock_discrepancies(self.tenant), [])
+        with self.assertRaises(ValidationError):
+            self.reverse(obj, quantities={str(line.pk): "4"})
+        self.reverse(obj)
+        self.assertEqual(self.stock(), 12)
         self.assertEqual(stock_discrepancies(self.tenant), [])
 
     def test_reversal_preserves_original_names_and_allows_archived_products(self):

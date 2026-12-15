@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Lead pipeline | KanakkuPro{% endblock %}
+{% block content %}
+{% include "partials/page_heading.html" with heading="Lead pipeline" %}
+<div class="mb-4 flex flex-wrap gap-2">
+  <a class="btn btn-ghost" href="{% url 'customers:list' %}">Customers</a>
+  {% if can_manage %}<a class="btn btn-primary" href="{% url 'customers:lead_create' %}">Add lead</a>{% endif %}
+</div>
+<nav aria-label="Filter by stage" class="mb-5 flex flex-wrap gap-2">
+  <a class="btn btn-sm {% if not selected_stage %}btn-primary{% else %}btn-outline{% endif %}" href="{% url 'customers:pipeline' %}" {% if not selected_stage %}aria-current="page"{% endif %}>All stages</a>
+  {% for stage, count in stages %}
+  <a class="btn btn-sm {% if selected_stage == stage %}btn-primary{% else %}btn-outline{% endif %}" href="?stage={{ stage }}" {% if selected_stage == stage %}aria-current="page"{% endif %}>{{ stage.label }} ({{ count }})</a>
+  {% endfor %}
+</nav>
+<div class="overflow-x-auto" tabindex="0" role="region" aria-label="Leads">
+<table class="table">
+  <thead><tr><th scope="col">Lead</th><th scope="col">Stage</th><th scope="col">Assignee</th><th scope="col">Follow-up date</th></tr></thead>
+  <tbody>
+  {% for lead in page_obj %}
+    <tr>
+      <th scope="row">{% if can_manage %}<a class="link" href="{% url 'customers:lead_edit' lead.pk %}">{{ lead.name }}</a>{% else %}{{ lead.name }}{% endif %}{% if lead.email %}<div class="text-sm font-normal">{{ lead.email }}</div>{% endif %}</th>
+      <td>{{ lead.get_stage_display }}</td>
+      <td>{{ lead.assigned_to.email|default:"Unassigned" }}</td>
+      <td>{{ lead.follow_up_on|default:"—" }}{% if lead.follow_up_on and lead.stage != "won" and lead.stage != "lost" %}{% if lead.follow_up_on < today %} · Overdue{% elif lead.follow_up_on == today %} · Today{% endif %}{% endif %}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="4">No leads in this view.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "reports/pagination.html" with page=page_obj parameter="page" %}
+{% endblock %}

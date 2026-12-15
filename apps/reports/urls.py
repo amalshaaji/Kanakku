@@ -1,11 +1,27 @@
 from django.urls import path
 
-from apps.reports import expense_views, operation_views, profitability_views, views
+from apps.reports import (
+    bank,
+    expense_views,
+    general_ledger,
+    operation_views,
+    profitability_views,
+    purchase_ledger,
+    views,
+)
 
 app_name = "reports"
 
 urlpatterns = [
     path("net-profit/", expense_views.net_profit_report, name="net_profit"),
+    path("bank/", bank.bank_reconciliation, name="bank_reconciliation"),
+    path("general-ledger/", general_ledger.general_ledger, name="general_ledger"),
+    path("purchases/", purchase_ledger.purchase_ledger, name="purchase_ledger"),
+    path(
+        "exports/purchases.csv",
+        purchase_ledger.export_purchase_ledger,
+        name="export_purchases",
+    ),
     path("profitability/", profitability_views.report_page, name="profitability"),
     path(
         "exports/profitability.csv",

@@ -12,6 +12,7 @@ from django.utils import timezone
 
 from apps.audit.services import record_event
 from apps.catalog.models import CatalogItem
+from apps.inventory.batches import record_batch_movements
 from apps.inventory.models import (
     MAX_STOCK,
     GoodsReceipt,
@@ -200,18 +201,20 @@ def assign_valuation(row, value_after):
     row.average_unit_cost = average_cost(value_after, row.quantity)
 
 
-def movement(tenant, wh, item, quantity, kind, actor, **source):
-    return StockMovement.objects.create(
+def movement(tenant, wh, item, quantity, kind, actor, *, item_name=None, **source):
+    entry = StockMovement.objects.create(
         tenant=tenant,
         warehouse=wh,
         item=item,
-        item_name=item.name,
+        item_name=item_name if item_name is not None else item.name,
         unit=item.unit,
         quantity=quantity,
         kind=kind,
         created_by=actor,
         **source,
     )
+    record_batch_movements(entry)
+    return entry
 
 
 @transaction.atomic
@@ -364,7 +367,20 @@ def receive_goods(
             raise ValidationError(
                 f"Receipt exceeds the remaining quantity for {line.description}."
             )
-        prepared.append((line, item, qty, balance(tenant, wh, item)))
+        batch_code = text(raw.get("batch_code", ""), "batch code", 80)
+        expiry = raw.get("expires_on")
+        if expiry not in (None, ""):
+            if not batch_code:
+                raise ValidationError("Enter the batch code for this expiry date.")
+            try:
+                expiry = date.fromisoformat(str(expiry))
+            except (TypeError, ValueError) as error:
+                raise ValidationError("Enter a valid expiry date.") from error
+        else:
+            expiry = None
+        prepared.append(
+            (line, item, qty, balance(tenant, wh, item), batch_code, expiry)
+        )
     obj = GoodsReceipt.objects.create(
         tenant=tenant,
         order=order,
@@ -374,13 +390,15 @@ def receive_goods(
         notes=text(notes, "receipt notes"),
         created_by=actor,
     )
-    for line, item, qty, row in prepared:
+    for line, item, qty, row, batch_code, expiry in prepared:
         receipt_line = GoodsReceiptLine.objects.create(
             receipt=obj,
             order_line=line,
             quantity=qty,
             unit=line.unit,
             unit_cost=line.unit_price,
+            batch_code=batch_code,
+            expires_on=expiry,
         )
         # Multiple order lines may refer to the same product. Refresh the cached
         # balance.

@@ -6,7 +6,10 @@
 {% block content %}
 <header class="overview-heading">
   <div>{% include "partials/page_heading.html" with eyebrow="POINT OF SALE" heading="New sale" description="Find the items, add them to the bill, and finish payment in one step." %}</div>
-  <a class="btn btn-ghost" href="{% url 'sales:list' %}">All invoices</a>
+  <div class="flex flex-wrap gap-2">
+    <a class="btn btn-outline" href="{% url 'sales:shift_summary' %}">Shift summary</a>
+    <a class="btn btn-ghost" href="{% url 'sales:list' %}">All invoices</a>
+  </div>
 </header>
 
 <form method="post" id="quick-sale-form" class="quick-sale-layout" data-quick-sale>
@@ -16,7 +19,8 @@
   <section class="quick-sale-products" aria-labelledby="quick-sale-items-title">
     <div class="quick-sale-section-heading"><div><p class="overview-eyebrow">ITEMS</p><h2 id="quick-sale-items-title">Add to this sale</h2></div><span>{{ items|length }} ready</span></div>
     <label class="sr-only" for="quick-sale-search">Find a product or service</label>
-    <input class="input input-bordered w-full quick-sale-search" type="search" id="quick-sale-search" placeholder="Search by item name or SKU" autocomplete="off">
+    <input class="input input-bordered w-full quick-sale-search" type="search" id="quick-sale-search" placeholder="Search by name or scan an SKU" aria-label="Search items or scan an SKU" autocomplete="off">
+    <p id="quick-sale-scan-status" class="text-sm" role="status"></p>
     <p class="quick-sale-hint">Only active items with a saved price and GST details are available.</p>
     <div class="quick-sale-item-list" id="quick-sale-item-list" role="list">
       {% for item in items %}

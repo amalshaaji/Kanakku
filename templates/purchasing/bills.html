@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Supplier bills | KanakkuPro{% endblock %}
+{% block content %}
+{% include "partials/page_heading.html" with heading="Supplier bills" description="Track supplier invoices and their outstanding balances." %}
+{% if can_manage %}<a class="btn btn-primary mb-4" href="{% url 'purchasing:bill_create' %}">Record supplier bill</a>{% endif %}
+<div class="overflow-x-auto" tabindex="0" role="region" aria-label="Supplier bills">
+<table class="table"><thead><tr><th>Bill</th><th>Supplier</th><th>Due date</th><th>Total</th><th>Outstanding</th></tr></thead>
+<tbody>{% for bill in page_obj %}
+<tr><th scope="row"><a class="link" href="{% url 'purchasing:bill_detail' bill.pk %}">{{ bill.reference }}</a></th><td>{{ bill.supplier }}</td><td>{{ bill.due_date }}</td><td>{{ request.tenant.currency }} {{ bill.total|floatformat:2 }}</td><td>{{ request.tenant.currency }} {{ bill.outstanding|floatformat:2 }}</td></tr>
+{% empty %}<tr><td colspan="5">No supplier bills recorded.</td></tr>{% endfor %}</tbody></table>
+</div>
+{% include "reports/pagination.html" with page=page_obj parameter="page" %}
+{% endblock %}

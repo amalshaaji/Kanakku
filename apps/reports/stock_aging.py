@@ -61,7 +61,7 @@ def stock_aging_report(tenant, warehouse=None, as_of=None):
                 When(adjustment__isnull=False, then=F("adjustment__created_at")),
                 When(
                     kind=StockMovement.Kind.DISPATCH_REVERSE,
-                    then=F("dispatch_line__dispatch__reversal__created_at"),
+                    then=F("created_at"),
                 ),
                 When(
                     dispatch_line__isnull=False,

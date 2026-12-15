@@ -103,6 +103,27 @@ class InventoryFixtures(OrderFixtures):
 
 
 class InventoryTests(InventoryFixtures, TestCase):
+    def test_receipt_batch_expiry_register_excludes_reversed_deliveries(self):
+        lines = [
+            {"order_line_id": self.line.pk, "quantity": "2", "expires_on": "2026-12-15"}
+        ]
+        with self.assertRaises(ValidationError):
+            self.receipt(lines=lines)
+        receipt = self.receipt(lines=[{**lines[0], "batch_code": " LOT-27 "}])
+        line = receipt.lines.get()
+        self.assertEqual(line.batch_code, "LOT-27")
+        self.assertEqual(line.expires_on, date(2026, 12, 15))
+        detail = self.client.get(reverse("inventory:receipt_detail", args=[receipt.pk]))
+        self.assertContains(detail, "LOT-27")
+        url = reverse("inventory:batch_register")
+        with patch("apps.inventory.views.today_for", return_value=date(2026, 12, 3)):
+            self.assertContains(self.client.get(url, {"expiry": "soon"}), "LOT-27")
+            self.assertNotContains(
+                self.client.get(url, {"expiry": "expired"}), "LOT-27"
+            )
+        self.reverse(receipt)
+        self.assertNotContains(self.client.get(url), "LOT-27")
+
     def test_partial_receipts_update_remaining_and_stock_without_changing_order_terms(
         self,
     ):

@@ -7,6 +7,7 @@ from django.db import connection, transaction
 from django.db.migrations.recorder import MigrationRecorder
 
 MODELS = (
+    "reports.BankMatch",
     "accounts.User",
     "account.EmailAddress",
     "tenants.Tenant",
@@ -24,6 +25,8 @@ MODELS = (
     "customers.Customer",
     "dashboard.DashboardPreference",
     "purchasing.Supplier",
+    "purchasing.SupplierBill",
+    "purchasing.SupplierPayment",
     "purchasing.PurchaseOrder",
     "purchasing.PurchaseOrderLine",
     "purchasing.PurchaseOrderSequence",
@@ -31,6 +34,7 @@ MODELS = (
     "inventory.StockBalance",
     "inventory.GoodsReceipt",
     "inventory.GoodsReceiptLine",
+    "inventory.BatchMovement",
     "inventory.StockTransfer",
     "inventory.StockAdjustment",
     "inventory.SalesDispatch",
@@ -41,6 +45,7 @@ MODELS = (
     "sales.SellerProfile",
     "sales.Invoice",
     "sales.InvoiceLine",
+    "sales.ExchangeSettlement",
     "sales.InvoiceSequence",
     "sales.FinancialCommand",
     "payments.Payment",

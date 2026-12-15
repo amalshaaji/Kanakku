@@ -60,6 +60,14 @@ class ReceiptForm(RequestKeyForm):
 
 
 class ReceiptLineForm(StyledForm):
+    batch_code = forms.CharField(
+        max_length=80, required=False, label="Batch or lot code"
+    )
+    expires_on = forms.DateField(
+        required=False,
+        label="Expiry date",
+        widget=forms.DateInput(attrs={"type": "date"}),
+    )
     order_line_id = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
     quantity = forms.DecimalField(
         max_digits=10,
@@ -69,6 +77,16 @@ class ReceiptLineForm(StyledForm):
         label="Quantity to receive",
         help_text="Leave blank or enter zero to skip this line.",
     )
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("expires_on") and not cleaned.get("batch_code"):
+            self.add_error("batch_code", "Enter the batch code for this expiry date.")
+        if not cleaned.get("quantity") and (
+            cleaned.get("batch_code") or cleaned.get("expires_on")
+        ):
+            self.add_error("quantity", "Enter a quantity for this batch.")
+        return cleaned
 
 
 ReceiptLineFormSet = forms.formset_factory(
@@ -224,5 +242,5 @@ DispatchLineFormSet = forms.formset_factory(
 
 class DispatchReversalForm(ReversalForm):
     goods_returned = forms.BooleanField(
-        label="All goods on this dispatch are back in the original warehouse."
+        label="The indicated goods are back in the original warehouse."
     )

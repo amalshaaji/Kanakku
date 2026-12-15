@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Record supplier bill | KanakkuPro{% endblock %}
+{% block content %}
+{% include "partials/page_heading.html" with heading="Record supplier bill" %}
+<form method="post" class="max-w-xl card bg-base-100 border border-base-300">
+  {% csrf_token %}
+  <div class="card-body">{{ form.non_field_errors }}
+  {% for field in form %}{% include "partials/form_field.html" with field=field %}{% endfor %}
+  <button class="btn btn-primary self-start">Save bill</button></div>
+</form>
+{% endblock %}

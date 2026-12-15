@@ -305,3 +305,33 @@ class FinancialCommand(models.Model):
                 fields=["tenant", "operation", "key"], name="uq_financial_command_key"
             )
         ]
+
+
+class ExchangeSettlement(models.Model):
+    """Operator record of a price difference settled outside Kanakku."""
+
+    dispatch = models.OneToOneField(
+        "inventory.SalesDispatch",
+        on_delete=models.PROTECT,
+        related_name="exchange_settlement",
+    )
+    replacement = models.OneToOneField(
+        Invoice, on_delete=models.PROTECT, related_name="exchange_settlement"
+    )
+    returned_value = money_field()
+    difference = money_field()
+    reference = models.CharField(max_length=120)
+    recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    recorded_at = models.DateTimeField(auto_now_add=True)
+
+    @property
+    def amount(self):
+        return abs(self.difference)
+
+    @property
+    def direction(self):
+        if self.difference > 0:
+            return "Collected"
+        if self.difference < 0:
+            return "Refunded"
+        return "Even exchange"

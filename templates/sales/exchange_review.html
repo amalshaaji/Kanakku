@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Review product exchange | KanakkuPro{% endblock %}
+{% block content %}
+<div class="max-w-3xl">
+  {% include "partials/page_heading.html" with heading="Review product exchange" description="Review the return and prepare a replacement invoice." %}
+  <p class="mb-5">Original invoice <a class="link" href="{% url 'sales:detail' invoice.pk %}">{{ invoice.number }}</a></p>
+  <section class="card border border-base-300 bg-base-100 mb-4">
+    <div class="card-body">
+      <h2 class="card-title">Returned stock</h2>
+      <p>Open a dispatch to record the quantities that came back. Use full reversal when all remaining goods have returned.</p>
+      {% for dispatch in dispatches %}
+      <div><a class="link" href="{% url 'inventory:dispatch_detail' dispatch.pk %}">{{ dispatch.dispatched_on }} · {{ dispatch.warehouse }}</a>
+        </div>
+      {% empty %}<p>No dispatches recorded.</p>{% endfor %}
+    </div>
+  </section>
+  <section class="card border border-base-300 bg-base-100 mb-4">
+    <div class="card-body">
+      <h2 class="card-title">Original invoice balance</h2>
+      <p>Outstanding · INR {{ invoice.outstanding_amount|floatformat:2 }}</p>
+      {% if can_credit and invoice.outstanding_amount > 0 %}
+      <a class="btn btn-outline self-start" href="{% url 'sales:create' %}?kind=credit_note&amp;parent={{ invoice.pk }}">Review credit note</a>
+      {% endif %}
+      <p>Credits apply to unpaid amounts. For a paid sale, settle any refund or price difference through your approved process.</p>
+    </div>
+  </section>
+  <section class="card border border-base-300 bg-base-100 mb-4" aria-labelledby="difference-heading">
+    <div class="card-body">
+      <h2 id="difference-heading" class="card-title">Exchange price difference</h2>
+      <p>Compare the tax-inclusive value of goods returned from a dispatch with the total on the issued replacement invoice.</p>
+      <form method="get" class="grid gap-3">
+        {% for field in difference_form %}{% include "partials/form_field.html" with field=field %}{% endfor %}
+        <button class="btn btn-outline self-start" type="submit">Calculate difference</button>
+      </form>
+      {% if estimate %}
+        <dl class="grid grid-cols-2 gap-2">
+          <dt>Estimated returned value</dt><dd>INR {{ estimate.returned_total|floatformat:2 }}</dd>
+          <dt>Replacement invoice total</dt><dd>INR {{ estimate.replacement.total|floatformat:2 }}</dd>
+          <dt class="font-semibold">{% if estimate.direction == "collect" %}Price difference to collect{% elif estimate.direction == "refund" %}Price difference to refund{% else %}Price difference{% endif %}</dt>
+          <dd class="font-semibold">INR {{ estimate.amount|floatformat:2 }}</dd>
+        </dl>
+        <p class="text-sm">Review existing payments and credits separately before settling the exchange.</p>
+      {% endif %}
+    </div>
+  </section>
+  {% if settlement_form %}
+  <form method="post" class="card border border-base-300 bg-base-100 mb-4">
+    {% csrf_token %}
+    <div class="card-body">
+      <h2 class="card-title">Record settlement</h2>
+      {{ settlement_form.non_field_errors }}
+      {{ settlement_form.dispatch.as_hidden }}{{ settlement_form.dispatch.errors }}
+      {{ settlement_form.replacement.as_hidden }}{{ settlement_form.replacement.errors }}
+      {{ settlement_form.expected_difference }}{{ settlement_form.expected_difference.errors }}
+      {% include "partials/form_field.html" with field=settlement_form.reference %}
+      {% include "partials/form_field.html" with field=settlement_form.confirmed %}
+      <p class="text-sm">Use this record for a settlement you have already completed.</p>
+      <button class="btn btn-primary self-start" type="submit">Record settlement</button>
+    </div>
+  </form>
+  {% endif %}
+  {% if settlements %}
+  <section class="card border border-base-300 bg-base-100 mb-4">
+    <div class="card-body">
+      <h2 class="card-title">Recorded settlements</h2>
+      <ul class="space-y-2">
+      {% for settlement in settlements %}
+        <li>{{ settlement.direction }} · INR {{ settlement.amount|floatformat:2 }} ·
+          <a class="link" href="{% url 'sales:detail' settlement.replacement_id %}">{{ settlement.replacement }}</a>
+          <div class="text-sm">{{ settlement.reference }} · {{ settlement.recorded_at|date:"j M Y H:i" }}</div>
+        </li>
+      {% endfor %}
+      </ul>
+    </div>
+  </section>
+  {% endif %}
+  <a class="btn btn-primary" href="{% url 'sales:create' %}?replacement_for={{ invoice.pk }}">Prepare replacement invoice</a>
+</div>
+{% endblock %}

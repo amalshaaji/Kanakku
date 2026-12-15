@@ -1,0 +1,25 @@
+body {
+  margin: 1.5rem;
+  font: 1rem system-ui, sans-serif;
+  color: #161616;
+  background: white;
+}
+nav { display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+nav button { padding: .45rem .85rem; font: inherit; cursor: pointer; }
+.sku-label {
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 100%;
+  padding: .5rem;
+  border: 1px solid #bbb;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.sku-label h1 { margin: 0 0 .35rem; font-size: 1rem; }
+.sku-label svg { display: block; width: auto; max-width: 100%; height: 14mm; margin-inline: auto; }
+.sku-label p { margin: .35rem 0 0; }
+@media print {
+  nav { display: none; }
+  body { margin: 0; }
+  .sku-label { border: 0; break-inside: avoid; }
+}

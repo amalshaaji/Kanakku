@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Received batches | KanakkuPro{% endblock %}
+{% block content %}
+{% include "partials/page_heading.html" with heading="Received batches" description="Review recorded batch receipts and expiry dates. Remaining stock covers tracked batches across all warehouses." %}
+{% include "inventory/nav.html" %}
+<form method="get" class="mb-5 flex flex-wrap items-end gap-3">
+  <div><label class="label block" for="batch-search">Batch, product, or SKU</label>
+    <input id="batch-search" name="q" class="input input-bordered" value="{{ search }}" maxlength="100"></div>
+  <div><label class="label block" for="batch-expiry">Expiry</label>
+    <select id="batch-expiry" name="expiry" class="select select-bordered">
+      <option value="all"{% if expiry == 'all' %} selected{% endif %}>All batches</option>
+      <option value="soon"{% if expiry == 'soon' %} selected{% endif %}>Next 30 days</option>
+      <option value="expired"{% if expiry == 'expired' %} selected{% endif %}>Expired</option>
+    </select></div>
+  <button class="btn btn-primary">Filter</button>
+</form>
+<div class="overflow-x-auto rounded-box border border-base-300 bg-base-100" role="region" aria-label="Received batches" tabindex="0">
+  <table class="table">
+    <thead><tr><th scope="col">Batch</th><th scope="col">Product</th><th scope="col">Received</th><th scope="col">Received at</th><th scope="col">Remaining</th><th scope="col">Expiry</th><th scope="col">Receipt</th></tr></thead>
+    <tbody>
+    {% for line in page_obj %}
+    <tr>
+      <th scope="row">{{ line.batch_code }}</th><td>{{ line.order_line.description }}</td>
+      <td>{{ line.quantity|floatformat:'-4' }} {{ line.unit }}</td><td>{{ line.receipt.warehouse }}</td><td>{% if line.tracked_remaining is not None %}{{ line.tracked_remaining|floatformat:'-4' }} {{ line.unit }}{% else %}Not tracked{% endif %}</td>
+      <td>{{ line.expires_on|date:"j M Y"|default:"—" }}{% if line.expires_on and line.expires_on < today %} · Expired{% endif %}</td>
+      <td><a class="link" href="{% url 'inventory:receipt_detail' line.receipt_id %}">{{ line.receipt.reference }}</a></td>
+    </tr>
+    {% empty %}<tr><td colspan="7">No matching batch receipts.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if page_obj.has_other_pages %}
+<nav class="mt-4 flex flex-wrap gap-3" aria-label="Batch pages">
+  {% if page_obj.has_previous %}<a class="btn btn-outline btn-sm" href="{% querystring page=page_obj.previous_page_number %}">Previous</a>{% endif %}
+  <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+  {% if page_obj.has_next %}<a class="btn btn-outline btn-sm" href="{% querystring page=page_obj.next_page_number %}">Next</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

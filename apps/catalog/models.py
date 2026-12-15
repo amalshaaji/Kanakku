@@ -25,6 +25,11 @@ class CatalogItem(models.Model):
         Tenant, on_delete=models.PROTECT, related_name="catalog_items"
     )
     sku = models.CharField(max_length=64, null=True, blank=True)
+    variant_of = models.ForeignKey(
+        "self", null=True, blank=True, on_delete=models.PROTECT, related_name="variants"
+    )
+    size = models.CharField(max_length=30, blank=True)
+    colour = models.CharField(max_length=40, blank=True)
     name = models.CharField(max_length=200)
     kind = models.CharField(max_length=12, choices=Kind.choices)
     description = models.TextField(max_length=1000, blank=True)
@@ -65,6 +70,22 @@ class CatalogItem(models.Model):
     class Meta:
         ordering = ["name", "id"]
         constraints = [
+            models.UniqueConstraint(
+                F("variant_of"),
+                Lower("size"),
+                Lower("colour"),
+                condition=Q(variant_of__isnull=False),
+                name="catalog_unique_variant_options",
+            ),
+            models.CheckConstraint(
+                condition=Q(variant_of__isnull=True, size="", colour="")
+                | (
+                    Q(variant_of__isnull=False, kind="product", sku__isnull=False)
+                    & ~Q(sku="")
+                    & (~Q(size="") | ~Q(colour=""))
+                ),
+                name="catalog_variant_valid",
+            ),
             models.UniqueConstraint(
                 F("tenant"),
                 Lower("sku"),

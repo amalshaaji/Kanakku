@@ -6,8 +6,30 @@
 {% block content %}
 <div class="mb-8 flex flex-wrap items-start justify-between gap-4">
   <div class="min-w-0"><span class="badge {% if item.active %}badge-success badge-outline{% else %}badge-ghost{% endif %}">{% if item.active %}Active{% else %}Archived{% endif %}</span>{% include "partials/page_heading.html" with heading=item.name description=item.get_kind_display %}</div>
+  {% if can_print_barcode %}<a class="btn btn-outline btn-sm" href="{% url 'catalog:barcode_label' item.pk %}">Print barcode label</a>{% endif %}
   {% if can_manage_catalog %}<div class="flex flex-wrap gap-2"><a class="btn btn-outline btn-sm" href="{% url 'catalog:update' item.id %}">Edit</a>{% if item.active %}<form method="post" action="{% url 'catalog:set_active' item.id 'false' %}">{% csrf_token %}<button class="btn btn-ghost btn-sm text-error" type="submit">Archive</button></form>{% else %}<form method="post" action="{% url 'catalog:set_active' item.id 'true' %}">{% csrf_token %}<button class="btn btn-outline btn-sm" type="submit">Restore</button></form>{% endif %}</div>{% endif %}
 </div>
+{% if item.variant_of_id %}
+<p class="mb-4"><a class="link" href="{% url 'catalog:detail' item.variant_of_id %}">Back to {{ item.variant_of.name }}</a> · {% if item.size %}Size {{ item.size }}{% endif %}{% if item.size and item.colour %} · {% endif %}{{ item.colour }}</p>
+{% elif item.kind == "product" %}
+<section class="card mb-6 max-w-3xl border border-base-300 bg-base-100" aria-labelledby="variant-heading">
+  <div class="card-body">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h2 id="variant-heading" class="card-title">Product variants</h2>
+      {% if can_manage_catalog and item.active %}<a class="btn btn-primary btn-sm" href="{% url 'catalog:variant_create' item.pk %}">Add variant</a>{% endif %}
+    </div>
+    <ul class="divide-y divide-base-300">
+      {% for variant in variants %}
+      <li class="flex flex-wrap items-center justify-between gap-2 py-2">
+        <a class="link" href="{% url 'catalog:detail' variant.pk %}">{{ variant.name }}</a>
+        <span>{{ variant.sku }}{% if not variant.active %} · Archived{% endif %}</span>
+        <a class="link" href="{% url 'catalog:barcode_label' variant.pk %}">Print barcode<span class="sr-only"> for {{ variant.name }}</span></a>
+      </li>
+      {% empty %}<li class="py-2">No variants added.</li>{% endfor %}
+    </ul>
+  </div>
+</section>
+{% endif %}
 {% if not item.is_invoice_ready %}<div class="alert alert-warning mb-6" role="status">Price or tax classification is incomplete. Finish the item details before invoice workflows use it.</div>{% endif %}
 <section class="card max-w-3xl border border-base-300 bg-base-100 shadow-sm" aria-label="Catalog item details"><div class="card-body"><dl class="grid gap-4 sm:grid-cols-2"><div><dt class="text-sm text-base-content/60">Type</dt><dd class="mt-1">{{ item.get_kind_display }}</dd></div><div><dt class="text-sm text-base-content/60">SKU</dt><dd class="mt-1">{{ item.sku|default:"Not provided" }}</dd></div><div><dt class="text-sm text-base-content/60">Unit</dt><dd class="mt-1">{{ item.unit|default:"Not specified" }}</dd></div><div><dt class="text-sm text-base-content/60">Unit price</dt><dd class="mt-1">{% if item.price is not None %}{{ request.tenant.currency }} {{ item.price }}{% else %}Not set{% endif %}</dd></div><div><dt class="text-sm text-base-content/60">HSN/SAC</dt><dd class="mt-1">{{ item.hsn_sac|default:"Not set" }}</dd></div><div><dt class="text-sm text-base-content/60">Tax treatment</dt><dd class="mt-1">{{ item.get_tax_treatment_display|default:"Not set" }}{% if item.tax_rate is not None %} · {{ item.tax_rate }}%{% endif %}</dd></div><div class="sm:col-span-2"><dt class="text-sm text-base-content/60">Description</dt><dd class="mt-1 whitespace-pre-line">{{ item.description|default:"No description provided." }}</dd></div></dl></div></section>
 {% endblock %}

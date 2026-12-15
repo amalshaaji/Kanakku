@@ -89,7 +89,7 @@ def operations_report(tenant, filters):
                 When(adjustment__isnull=False, then=F("adjustment__created_at")),
                 When(
                     kind="dispatch_reverse",
-                    then=F("dispatch_line__dispatch__reversal__created_at"),
+                    then=F("created_at"),
                 ),
                 When(
                     dispatch_line__isnull=False,

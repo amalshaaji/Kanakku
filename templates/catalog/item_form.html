@@ -1,18 +1,20 @@
 {% extends "base.html" %}
 
-{% block title %}{% if is_create %}Add catalog item{% else %}Edit {{ item.name }}{% endif %} | KankkuPro{% endblock %}
-{% block breadcrumbs %}<nav class="breadcrumbs mb-6 text-sm" aria-label="Breadcrumb"><ol><li><a href="{% url 'dashboard:index' %}">Workspace</a></li><li><a href="{% url 'catalog:list' %}">Catalog</a></li><li aria-current="page">{% if is_create %}Add item{% else %}Edit item{% endif %}</li></ol></nav>{% endblock %}
+{% block title %}{% if parent %}Add variant{% elif is_create %}Add catalog item{% else %}Edit {{ item.name }}{% endif %} | KankkuPro{% endblock %}
+{% block breadcrumbs %}<nav class="breadcrumbs mb-6 text-sm" aria-label="Breadcrumb"><ol><li><a href="{% url 'dashboard:index' %}">Workspace</a></li><li><a href="{% url 'catalog:list' %}">Catalog</a></li><li aria-current="page">{% if parent %}Add variant{% elif is_create %}Add item{% else %}Edit item{% endif %}</li></ol></nav>{% endblock %}
 
 {% block content %}
 <div class="mx-auto max-w-3xl">
-  {% include "partials/page_heading.html" with heading="Products and services" description="Set the unit price and the GST classification selected for this item." %}
+  {% if parent %}{% include "partials/page_heading.html" with eyebrow=parent.name heading="Add product variant" description="Give this size or colour its own SKU and opening quantity." %}
+  {% else %}{% include "partials/page_heading.html" with heading="Products and services" description="Set the unit price and the GST classification selected for this item." %}{% endif %}
   <form class="card border border-base-300 bg-base-100 shadow-sm" method="post">
     {% csrf_token %}
     <div class="card-body grid gap-x-5 gap-y-3 sm:grid-cols-2">
       <div class="alert alert-warning sm:col-span-2" role="status">Choose the correct HSN/SAC and GST rate for each item. The catalog does not determine tax rates or supply location automatically.</div>
       {% if form.non_field_errors %}<div class="alert alert-error sm:col-span-2" role="alert">{{ form.non_field_errors }}</div>{% endif %}
       {% for field in form %}<div class="{% if field.name == 'description' %}sm:col-span-2{% endif %}">{% include "partials/form_field.html" with field=field %}</div>{% endfor %}
-      <div class="mt-3 flex flex-wrap gap-3 sm:col-span-2"><button class="btn btn-primary" type="submit">{% if is_create %}Save item{% else %}Save changes{% endif %}</button><a class="btn btn-ghost" href="{% if is_create %}{% url 'catalog:list' %}{% else %}{% url 'catalog:detail' item.id %}{% endif %}">Cancel</a></div>
+      {% if is_create %}<p class="text-sm sm:col-span-2"><a class="link" href="{% url 'inventory:warehouses' %}">Manage warehouses</a></p>{% endif %}
+      <div class="mt-3 flex flex-wrap gap-3 sm:col-span-2"><button class="btn btn-primary" type="submit">{% if parent %}Save variant{% elif is_create %}Save item{% else %}Save changes{% endif %}</button><a class="btn btn-ghost" href="{% if parent %}{% url 'catalog:detail' parent.pk %}{% elif is_create %}{% url 'catalog:list' %}{% else %}{% url 'catalog:detail' item.id %}{% endif %}">Cancel</a></div>
     </div>
   </form>
 </div>
