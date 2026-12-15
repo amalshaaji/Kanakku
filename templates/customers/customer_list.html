@@ -10,6 +10,12 @@
 
 <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
   {% include "partials/page_heading.html" with eyebrow=request.tenant.name heading="Customers" description="Keep customer contact and billing details together." %}
+  {% if request.user.is_staff and request.can_manage_tenant_team %}
+    <form method="post" action="{% url 'customers:whatsapp_test' %}">
+      {% csrf_token %}
+      <button class="btn btn-outline" type="submit">Send WhatsApp test</button>
+    </form>
+  {% endif %}
   {% if can_manage_customers %}
     <a class="btn btn-outline" href="{% url 'customers:campaign_list' %}">Email campaigns</a>
     <a class="btn btn-primary" href="{% url 'customers:create' %}">Add customer</a>

@@ -100,7 +100,7 @@ cashier-entered count. Counts are calculated on demand.
 | 9.2 Inventory traceability | Complete per owner review | Batch and expiry workflows delivered |
 | 9.3 Accounting and compliance | In progress | Supplier accounting, journal entries, bank reconciliation and GST exports |
 | 9.4 CRM and service | In progress | Customer timeline, follow-ups, quotes, draft invoice conversion and lead pipeline with quote and invoice links implemented locally. Loyalty and support remain. |
-| 9.5 Customer communications | In progress | Consent, quote email, invoice reminders, email campaigns and delivery history implemented locally. SMS and WhatsApp delivery remain. |
+| 9.5 Customer communications | In progress | Consent, email campaigns, email and WhatsApp quote delivery and reminders implemented locally. Live WhatsApp verification and SMS delivery remain. |
 | 9.6 Online commerce and logistics | Planned | Storefront, courier and COD |
 | 9.7 Outlets and franchise operations | Planned | Outlet access and reporting |
 | 9.8 Industry modules | Planned | Scope and verify each module |
@@ -701,3 +701,28 @@ progress and history screens were visually inspected. Ruff, Django checks,
 migration consistency, synthetic production checks, frontend build and diff checks
 passed. See [sales dispatch evidence](evidence/sales-dispatch-local-2026-12-05.json).
 The opening-stock and dispatch updates remain local and await a release.
+
+### WhatsApp quotes and reminders
+
+Set the `TWILIO_WHATSAPP_*` values in the environment and enable
+`WHATSAPP_ENABLED` after configuring the sender. Use an approved WhatsApp sender
+and approved Twilio Content templates. Store the Twilio authentication token
+in the deployment's secret store. Use E.164 numbers for the sender, operator
+test recipient, and customers, such as `+919876543210`.
+
+Quote and reminder templates take variables in this order:
+
+1. Workspace name.
+2. Quote title or invoice number.
+3. Quoted total or outstanding balance with currency.
+4. Quote valid-through date or invoice due date.
+5. Signed token in a URL button pointing to
+   `https://<public-host>/customers/whatsapp/message/{{5}}/`.
+
+For quotes, label the URL button so customers can find both the quote and
+WhatsApp preferences. For reminders, label it for WhatsApp preferences. The
+separate operator test template takes no variables. A platform staff user
+with workspace owner or admin access can use **Send WhatsApp test** in
+Customers. The operation uses the configured operator's test number.
+The timeline's **Refresh status** action queries the provider for delivery
+confirmation. An unconfirmed attempt stays in the history.

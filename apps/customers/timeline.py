@@ -174,6 +174,12 @@ def customer_timeline(request, customer_id):
             "customer": customer,
             "outstanding": outstanding,
             "page_obj": events,
+            "whatsapp_page": Paginator(
+                customer.whatsapp_deliveries.select_related("requested_by").order_by(
+                    "-requested_at", "pk"
+                ),
+                15,
+            ).get_page(request.GET.get("whatsapp_page")),
             "delivery_page": Paginator(
                 customer.email_deliveries.select_related("requested_by").order_by(
                     "-pk"
