@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{% if lead %}Edit lead{% else %}Add lead{% endif %} | KanakkuPro{% endblock %}
+{% block content %}
+{% if lead %}
+  {% include "partials/page_heading.html" with heading="Edit lead" %}
+{% else %}
+  {% include "partials/page_heading.html" with heading="Add lead" %}
+{% endif %}
+<form method="post" class="max-w-xl space-y-4">
+  {% csrf_token %}
+  {{ form.as_div }}
+  <div class="flex gap-2">
+    <button class="btn btn-primary" type="submit">Save lead</button>
+    <a class="btn btn-ghost" href="{% url 'customers:pipeline' %}">Cancel</a>
+  </div>
+</form>
+{% if lead %}
+<section class="mt-6 max-w-xl rounded-box border border-base-300 p-4" aria-labelledby="deal-quote-heading">
+  <h2 class="mb-3 text-lg font-semibold" id="deal-quote-heading">Quote and invoice</h2>
+  {% if lead.quote_id %}
+    <p><a class="link" href="{% url 'customers:quote_detail' lead.quote_id %}">{{ lead.quote.title }}</a> · {{ lead.quote.get_status_display }}</p>
+    {% if can_view_invoice and lead.quote.converted_invoice_id %}
+      <a class="btn btn-outline mt-3" href="{% url 'sales:detail' lead.quote.converted_invoice_id %}">{% if lead.quote.converted_invoice.state == "draft" %}Open draft invoice{% else %}Open linked invoice{% endif %}</a>
+    {% endif %}
+  {% elif quote_form %}
+    {% if lead.customer.status == "active" %}<a class="btn btn-outline mb-3" href="{% url 'customers:deal_quote_create' lead.pk %}">Create quote</a>{% endif %}
+    <form method="post" action="{% url 'customers:deal_quote_link' lead.pk %}" class="space-y-3">
+      {% csrf_token %}
+      {{ quote_form.as_div }}
+      <button class="btn btn-outline" type="submit">Link existing quote</button>
+    </form>
+  {% else %}
+    <p>Choose a customer and save the deal to create or link a quote.</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

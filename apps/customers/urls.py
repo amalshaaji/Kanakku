@@ -1,10 +1,23 @@
 from django.urls import path
 
-from apps.customers import quotes, timeline, views
+from apps.customers import pipeline, quotes, timeline, views
 
 app_name = "customers"
 
 urlpatterns = [
+    path("pipeline/", pipeline.pipeline, name="pipeline"),
+    path("pipeline/new/", pipeline.lead_edit, name="lead_create"),
+    path(
+        "pipeline/<uuid:lead_id>/quotes/new/",
+        quotes.quote_create,
+        name="deal_quote_create",
+    ),
+    path(
+        "pipeline/<uuid:lead_id>/quotes/link/",
+        pipeline.link_quote,
+        name="deal_quote_link",
+    ),
+    path("pipeline/<uuid:lead_id>/", pipeline.lead_edit, name="lead_edit"),
     path("quotes/<uuid:quote_id>/", quotes.quote_detail, name="quote_detail"),
     path(
         "quotes/<uuid:quote_id>/decision/", quotes.quote_decision, name="quote_decision"

@@ -11,7 +11,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from apps.audit.services import record_event
-from apps.customers.models import Customer, CustomerQuote, CustomerQuoteLine
+from apps.customers.models import Customer, CustomerQuote, CustomerQuoteLine, SalesLead
 from apps.customers.permissions import tenant_permission_required
 from apps.sales.forms import StyledForm
 from apps.sales.services import require_financial_permission, today_for
@@ -53,8 +53,18 @@ QuoteLines = forms.formset_factory(
 @login_required
 @require_http_methods(["GET", "POST"])
 @tenant_permission_required("customers.manage")
-def quote_create(request, customer_id):
+def quote_create(request, customer_id=None, lead_id=None):
+    from apps.customers.pipeline import link_deal_quote
+
     tenant = request.tenant
+    lead = None
+    if lead_id:
+        lead = get_object_or_404(
+            SalesLead, pk=lead_id, tenant=tenant, customer__isnull=False
+        )
+        if lead.quote_id:
+            return redirect("customers:quote_detail", quote_id=lead.quote_id)
+        customer_id = lead.customer_id
     customer = get_object_or_404(
         Customer, tenant=tenant, pk=customer_id, status="active"
     )
@@ -92,6 +102,17 @@ def quote_create(request, customer_id):
                 require_financial_permission(
                     tenant=tenant, actor=request.user, permission="customers.manage"
                 )
+                if lead:
+                    lead = get_object_or_404(
+                        SalesLead.objects.select_for_update(),
+                        pk=lead.pk,
+                        tenant=tenant,
+                        customer_id=customer_id,
+                    )
+                    if lead.quote_id:
+                        return redirect(
+                            "customers:quote_detail", quote_id=lead.quote_id
+                        )
                 customer = get_object_or_404(
                     Customer, tenant=tenant, pk=customer_id, status="active"
                 )
@@ -101,6 +122,8 @@ def quote_create(request, customer_id):
                 quote.created_by = request.user
                 quote.total = total
                 quote.save()
+                if lead:
+                    link_deal_quote(lead, quote, request.user)
                 for entry in entries:
                     entry.quote = quote
                 CustomerQuoteLine.objects.bulk_create(entries)
@@ -115,7 +138,7 @@ def quote_create(request, customer_id):
     return render(
         request,
         "customers/quote_form.html",
-        {"customer": customer, "form": form, "lines": lines},
+        {"customer": customer, "form": form, "lines": lines, "lead": lead},
     )
 
 

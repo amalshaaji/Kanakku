@@ -2,6 +2,7 @@
 {% block title %}Create customer quote | KanakkuPro{% endblock %}
 {% block content %}
 {% include "partials/page_heading.html" with eyebrow=customer.name heading="Create customer quote" %}
+{% if lead %}<p class="mb-4">Deal <a class="link" href="{% url 'customers:lead_edit' lead.pk %}">{{ lead.name }}</a></p>{% endif %}
 <form method="post" class="card border border-base-300 bg-base-100 max-w-2xl">
   {% csrf_token %}
   <div class="card-body">

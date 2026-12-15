@@ -140,3 +140,37 @@ class CustomerQuoteLine(models.Model):
                 name="customer_quote_line_values_valid",
             )
         ]
+
+
+class SalesLead(models.Model):
+    class Stage(models.TextChoices):
+        NEW = "new", "New"
+        QUALIFIED = "qualified", "Qualified"
+        QUOTED = "quoted", "Quoted"
+        WON = "won", "Won"
+        LOST = "lost", "Lost"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    tenant = models.ForeignKey(Tenant, on_delete=models.PROTECT)
+    customer = models.ForeignKey(
+        Customer, null=True, blank=True, on_delete=models.PROTECT
+    )
+    quote = models.OneToOneField(
+        CustomerQuote,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="deal",
+    )
+    name = models.CharField(max_length=200)
+    email = models.EmailField(blank=True)
+    notes = models.TextField(max_length=2000, blank=True)
+    stage = models.CharField(max_length=12, choices=Stage.choices, default=Stage.NEW)
+    assigned_to = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT
+    )
+    follow_up_on = models.DateField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["tenant", "stage", "-updated_at"])]

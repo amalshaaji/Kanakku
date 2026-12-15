@@ -3,7 +3,7 @@ import uuid
 from django.test import TestCase
 from django.urls import reverse
 
-from apps.customers.models import CustomerQuote
+from apps.customers.models import CustomerQuote, SalesLead
 from apps.sales.test_workflow import FinancialFixtures
 
 
@@ -102,6 +102,12 @@ class CustomerQuoteTests(FinancialFixtures, TestCase):
         self.assertEqual(invoice.customer, self.customer)
         self.assertEqual(invoice.lines.get().quantity, 3)
         detail = reverse("sales:detail", args=[invoice.pk])
+        lead = SalesLead.objects.create(
+            tenant=self.tenant, name="Parts deal", customer=self.customer, quote=quote
+        )
+        lead_page = self.client.get(reverse("customers:lead_edit", args=[lead.pk]))
+        self.assertContains(lead_page, "Open draft invoice")
+        self.assertContains(lead_page, detail)
         self.assertRedirects(response, detail)
         payload["key"] = str(uuid.uuid4())
         self.assertRedirects(self.client.post(url, payload), detail)
