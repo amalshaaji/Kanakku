@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Customer timeline | KanakkuPro{% endblock %}
+{% block content %}
+{% include "partials/page_heading.html" with eyebrow=customer.name heading="Customer timeline" %}
+<a class="link" href="{% url 'customers:detail' customer.pk %}">Back to customer</a>
+<a class="link mx-3" href="{% url 'customers:follow_ups' %}">Due follow-ups</a>
+<p class="my-4">Current outstanding <strong>INR {{ outstanding|floatformat:2 }}</strong></p>
+{% if can_note and customer.status == "active" %}<a class="btn btn-outline mb-4" href="{% url 'customers:quote_create' customer.pk %}">Create quote</a>{% endif %}
+{% if can_note %}
+<form method="post" class="card border border-base-300 bg-base-100 mb-5">
+  {% csrf_token %}
+  <div class="card-body">
+    {% for field in form %}{% include "partials/form_field.html" with field=field %}{% endfor %}
+    <button class="btn btn-primary self-start">Add follow-up note</button>
+  </div>
+</form>
+{% endif %}
+{% if follow_ups %}
+<section class="mb-5" aria-labelledby="open-follow-ups">
+  <h2 class="text-lg font-semibold" id="open-follow-ups">Open follow-ups</h2>
+  <ul>{% for note in follow_ups %}<li class="py-2">
+    {{ note.due_on }} · {{ note.body }} · {{ note.assigned_to.email|default:"Unassigned" }}
+    {% if can_note %}<form class="inline" method="post" action="{% url 'customers:complete_follow_up' note.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline">Mark done</button></form>{% endif %}
+  </li>{% endfor %}</ul>
+</section>
+{% endif %}
+<ol class="divide-y divide-base-300" aria-label="Customer activity">
+{% for event in page_obj %}
+<li class="py-4">
+  <time datetime="{{ event.event_day|date:'Y-m-d' }}">{{ event.event_day|date:"j M Y" }}</time>
+  <strong class="ms-2">{% if event.event_kind == "note" %}Follow-up note{% elif event.event_kind == "credit_note" %}Credit note{% elif event.event_kind == "debit_note" %}Debit note{% elif event.event_kind == "reversal" %}Payment reversal{% else %}{{ event.event_kind|capfirst }}{% endif %}</strong>
+  {% if event.event_kind == "quote" %}
+  <p><a class="link" href="{% url 'customers:quote_detail' event.source_id %}">{{ event.detail }}</a></p>
+  {% elif event.source_id %}
+  <p><a class="link" href="{% url 'sales:detail' event.source_id %}">{{ event.detail }}</a> · INR {{ event.event_amount|floatformat:2 }}</p>
+  {% else %}<p class="whitespace-pre-wrap break-words">{{ event.detail }}</p>{% endif %}
+{% if event.note.due_on %}
+  <p class="text-sm">Due {{ event.note.due_on }} · {{ event.note.assigned_to.email|default:"Unassigned" }} · {% if event.note.completed_at %}Done{% else %}Open{% endif %}</p>
+{% endif %}
+</li>
+{% empty %}<li class="py-4">No customer activity yet.</li>{% endfor %}
+</ol>
+{% include "reports/pagination.html" with page=page_obj parameter="page" %}
+{% endblock %}

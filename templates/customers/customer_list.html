@@ -5,6 +5,8 @@
 {% block breadcrumbs %}{% include "partials/breadcrumbs.html" with current_page="Customers" %}{% endblock %}
 
 {% block content %}
+<a class="btn btn-outline mb-4" href="{% url 'customers:follow_ups' %}">Due follow-ups</a>
+
 <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
   {% include "partials/page_heading.html" with eyebrow=request.tenant.name heading="Customers" description="Keep customer contact and billing details together." %}
   {% if can_manage_customers %}

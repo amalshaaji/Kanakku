@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Due follow-ups | KanakkuPro{% endblock %}
+{% block content %}
+{% include "partials/page_heading.html" with heading="Due follow-ups" description="Open customer follow-ups due today or overdue." %}
+<div class="overflow-x-auto" tabindex="0" role="region" aria-label="Due follow-ups">
+<table class="table">
+<thead><tr><th>Customer</th><th>Follow-up</th><th>Due date</th><th>Assignee</th>{% if can_note %}<th>Action</th>{% endif %}</tr></thead>
+<tbody>{% for note in page_obj %}
+<tr><th scope="row"><a class="link" href="{% url 'customers:timeline' note.customer_id %}">{{ note.customer }}</a></th>
+<td class="break-words">{{ note.body }}</td><td>{{ note.due_on }} · {% if note.due_on < today %}Overdue{% else %}Today{% endif %}</td>
+<td>{{ note.assigned_to.email|default:"Unassigned" }}</td>
+{% if can_note %}<td><form method="post" action="{% url 'customers:complete_follow_up' note.pk %}">{% csrf_token %}<button class="btn btn-outline btn-sm">Mark done</button></form></td>{% endif %}
+</tr>{% empty %}<tr><td colspan="{% if can_note %}5{% else %}4{% endif %}">No open follow-ups due.</td></tr>{% endfor %}</tbody>
+</table>
+</div>
+{% include "reports/pagination.html" with page=page_obj parameter="page" %}
+{% endblock %}

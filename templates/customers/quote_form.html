@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Create customer quote | KanakkuPro{% endblock %}
+{% block content %}
+{% include "partials/page_heading.html" with eyebrow=customer.name heading="Create customer quote" %}
+<form method="post" class="card border border-base-300 bg-base-100 max-w-2xl">
+  {% csrf_token %}
+  <div class="card-body">
+    {{ form.non_field_errors }}
+    {% for field in form %}{% include "partials/form_field.html" with field=field %}{% endfor %}
+    <fieldset class="space-y-3">
+      <legend class="font-semibold">Quote line items</legend>
+      <p class="text-sm">Enter up to five lines. Kanakku calculates the total from the completed lines. Include any applicable tax in the unit price.</p>
+      {{ lines.management_form }}{{ lines.non_form_errors }}
+      {% for line in lines %}<div class="grid gap-3 sm:grid-cols-3 border-b border-base-300 pb-3">
+        {% for field in line %}<div>{% include "partials/form_field.html" with field=field %}</div>{% endfor %}
+      </div>{% endfor %}
+    </fieldset>
+    <button class="btn btn-primary self-start">Save quote</button>
+  </div>
+</form>
+{% endblock %}

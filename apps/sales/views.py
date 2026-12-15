@@ -15,6 +15,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 from apps.audit.services import record_event
 from apps.catalog.models import CatalogItem
 from apps.catalog.permissions import tenant_permission_required
+from apps.customers.models import CustomerQuote
 from apps.inventory.dispatches import invoice_dispatch_lines
 from apps.inventory.models import StockMovement
 from apps.live.models import RecordPresence
@@ -364,6 +365,28 @@ def invoice_edit(request, invoice_id=None):
         )
         if not invoice_dispatch_lines(replacement_source):
             raise Http404
+    quote = None
+    if not invoice and kind == "invoice" and request.GET.get("quote"):
+        if replacement_source:
+            raise Http404
+        try:
+            quote_id = uuid.UUID(request.GET["quote"])
+        except ValueError as error:
+            raise Http404 from error
+        quote = get_object_or_404(
+            CustomerQuote.objects.select_related("customer"),
+            pk=quote_id,
+            customer__tenant=request.tenant,
+            customer__status="active",
+            status=CustomerQuote.Status.ACCEPTED,
+        )
+        if quote.converted_invoice_id:
+            return redirect("sales:detail", invoice_id=quote.converted_invoice_id)
+        initial.update(
+            customer=quote.customer_id,
+            delivery_address=quote.customer.billing_address,
+            notes=f"Accepted quote: {quote.title}.",
+        )
     basis = invoice or parent or replacement_source
     if basis:
         initial.update(
@@ -411,6 +434,11 @@ def invoice_edit(request, invoice_id=None):
         if invoice
         else []
     )
+    if quote:
+        line_initial = [
+            {"description": line.description, "quantity": line.quantity}
+            for line in quote.lines.all()
+        ] or [{"description": quote.title, "quantity": 1}]
     line_form_kwargs = {"tenant": request.tenant, "kind": kind, "parent": parent}
     if kind == "credit_note":
         creditable_lines = (
@@ -455,21 +483,57 @@ def invoice_edit(request, invoice_id=None):
         lines_valid = line_forms.is_valid()
         if header_valid and lines_valid:
             try:
-                saved = save_draft(
-                    tenant=request.tenant,
-                    actor=request.user,
-                    invoice_id=invoice.pk if invoice else None,
-                    revision=form.cleaned_data.get("revision"),
-                    data=form.payload(kind=kind, parent=parent),
-                    lines=[
-                        line_form.payload()
-                        for line_form in line_forms
-                        if line_form.cleaned_data
-                        and not line_form.cleaned_data.get("DELETE")
-                    ],
-                    key=form.cleaned_data["key"],
-                    correlation_id=request.request_id,
-                )
+                with transaction.atomic():
+                    if quote:
+                        require_financial_permission(
+                            tenant=request.tenant,
+                            actor=request.user,
+                            permission="invoices.manage",
+                        )
+                        quote = get_object_or_404(
+                            CustomerQuote.objects.select_for_update(),
+                            pk=quote.pk,
+                            customer__tenant=request.tenant,
+                            status=CustomerQuote.Status.ACCEPTED,
+                            customer__status="active",
+                        )
+                        if quote.converted_invoice_id:
+                            return redirect(
+                                "sales:detail", invoice_id=quote.converted_invoice_id
+                            )
+                        if form.cleaned_data["customer"].pk != quote.customer_id:
+                            raise ValidationError(
+                                "Use the customer on the accepted quote."
+                            )
+                    key = form.cleaned_data["key"]
+                    if quote:
+                        key = uuid.uuid5(quote.pk, str(key))
+                    saved = save_draft(
+                        tenant=request.tenant,
+                        actor=request.user,
+                        invoice_id=invoice.pk if invoice else None,
+                        revision=form.cleaned_data.get("revision"),
+                        data=form.payload(kind=kind, parent=parent),
+                        lines=[
+                            line_form.payload()
+                            for line_form in line_forms
+                            if line_form.cleaned_data
+                            and not line_form.cleaned_data.get("DELETE")
+                        ],
+                        key=key,
+                        correlation_id=request.request_id,
+                    )
+                    if quote:
+                        quote.converted_invoice = saved
+                        quote.save(update_fields=["converted_invoice"])
+                        record_event(
+                            tenant=request.tenant,
+                            actor=request.user,
+                            action="customer.quote_converted",
+                            entity_type="customer_quote",
+                            entity_id=quote.pk,
+                            metadata={"invoice_id": str(saved.pk)},
+                        )
             except ValidationError as error:
                 form.add_error(None, error.messages)
             else:
@@ -484,6 +548,7 @@ def invoice_edit(request, invoice_id=None):
             "invoice": invoice,
             "kind": kind,
             "parent": parent,
+            "source_quote": quote,
             "line_count": len(line_initial),
             "presence_record_type": "invoice",
             "presence_record_id": str(invoice.pk) if invoice else "",
