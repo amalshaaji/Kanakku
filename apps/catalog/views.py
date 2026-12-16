@@ -56,6 +56,9 @@ def item_list(request):
         request,
         "catalog/item_list.html",
         {
+            "can_review_storefront_orders": membership_has_permission(
+                request.tenant_membership, "invoices.manage"
+            ),
             "page_obj": page_obj,
             "search": search,
             "active_filter": active_filter,

@@ -1,20 +1,5 @@
-{% load static %}
-<!doctype html>
-<html lang="en" data-theme="light">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ shop.name }} | Storefront</title>
-  <link rel="stylesheet" href="{% static 'css/app.css' %}">
-  <link rel="stylesheet" href="{% static 'css/storefront.css' %}">
-</head>
-<body class="storefront">
-  <header class="storefront-header">
-    <div class="storefront-container">
-      <h1>{{ shop.name }}</h1>
-    </div>
-  </header>
-  <main class="storefront-container">
+{% extends "catalog/storefront_base.html" %}
+{% block content %}
     <h2>Products</h2>
     <ul class="storefront-grid">
       {% for product in page_obj %}
@@ -25,10 +10,12 @@
           {% endif %}
           {% if product.description %}<p class="storefront-description">{{ product.description }}</p>{% endif %}
           <p class="storefront-price">{{ shop.currency }} {{ product.price|floatformat:"-4" }}{% if product.unit %}<span> / {{ product.unit }}</span>{% endif %}</p>
+          <form method="post" action="{% url 'storefront_cart_item' shop.slug product.pk %}">
+            {% csrf_token %}
+            <button class="btn btn-primary btn-sm" name="action" value="add">Add to cart<span class="sr-only"> · {{ product.name }}</span></button>
+          </form>
         </li>
       {% empty %}<li>No products are available.</li>{% endfor %}
     </ul>
     {% include "reports/pagination.html" with page=page_obj parameter="page" %}
-  </main>
-</body>
-</html>
+{% endblock %}

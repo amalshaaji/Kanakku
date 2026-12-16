@@ -1,0 +1,23 @@
+{% load static %}
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ shop.name }} | Storefront{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <link rel="stylesheet" href="{% static 'css/storefront.css' %}">
+</head>
+<body class="storefront">
+  <header class="storefront-header">
+    <div class="storefront-container">
+      <h1><a href="{% url 'public_store' shop.slug %}">{{ shop.name }}</a></h1>
+      <a class="link" href="{% url 'storefront_cart' shop.slug %}">Cart</a>
+    </div>
+  </header>
+  <main class="storefront-container">
+    {% include "partials/flash_messages.html" %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

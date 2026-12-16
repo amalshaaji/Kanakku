@@ -1,0 +1,40 @@
+{% extends "catalog/storefront_base.html" %}
+{% block title %}Cart | {{ shop.name }}{% endblock %}
+{% block content %}
+<h2>Your cart</h2>
+<ul class="mb-5 space-y-3">
+  {% for product, item_id, quantity in lines %}
+  <li class="storefront-card">
+    {% if product %}
+      <h3>{{ product.name }}{% if product.size %} · {{ product.size }}{% endif %}{% if product.colour %} · {{ product.colour }}{% endif %}</h3>
+      <p>{{ shop.currency }} {{ product.price|floatformat:"-4" }}{% if product.unit %} / {{ product.unit }}{% endif %}</p>
+    {% else %}
+      <p>This product is no longer available. Remove it to continue.</p>
+    {% endif %}
+    <form method="post" action="{% url 'storefront_cart_item' shop.slug item_id %}" class="flex flex-wrap items-end gap-2">
+      {% csrf_token %}
+      {% if product %}
+        <label>Quantity <input class="input input-bordered w-24" type="number" name="quantity" min="0" max="99" value="{{ quantity }}" required></label>
+        <button class="btn btn-outline" name="action" value="update">Update</button>
+      {% endif %}
+      <button class="btn btn-ghost" name="action" value="remove" formnovalidate>Remove</button>
+    </form>
+  </li>
+  {% empty %}<li>Your cart is empty.</li>{% endfor %}
+</ul>
+{% if lines %}<p class="mb-4"><strong>Product subtotal</strong> {{ shop.currency }} {{ subtotal|floatformat:"-4" }}</p>{% endif %}
+{{ form.non_field_errors }}
+{% if available %}
+<section class="storefront-card max-w-xl" aria-labelledby="checkout-heading">
+  <h2 id="checkout-heading">Delivery details</h2>
+  <p>The shop will review availability, taxes, and delivery before confirming your order.</p>
+  <form method="post" class="space-y-4">
+    {% csrf_token %}
+    <input type="hidden" name="checkout" value="{{ token }}">
+    {{ form.checkout.errors }}
+    {% for field in form.visible_fields %}{% include "partials/form_field.html" with field=field %}{% endfor %}
+    <button class="btn btn-primary" type="submit">Submit order for review</button>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

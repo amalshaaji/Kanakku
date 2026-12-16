@@ -4,6 +4,10 @@
 {% block breadcrumbs %}{% include "partials/breadcrumbs.html" with current_page="Catalog" %}{% endblock %}
 
 {% block content %}
+{% if can_review_storefront_orders %}
+  <a class="btn btn-outline mb-4" href="{% url 'catalog:order_queue' %}">Online orders</a>
+{% endif %}
+
 <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
   {% include "partials/page_heading.html" with eyebrow=request.tenant.name heading="Products and services" description="Maintain the items your business offers." %}
   {% if can_manage_catalog %}<a class="btn btn-primary" href="{% url 'catalog:create' %}">Add item</a>{% endif %}

@@ -12,16 +12,22 @@ from apps.catalog.services import set_storefront_publication
 from apps.tenants.models import Tenant
 
 
-@require_GET
-def public_store(request, shop_slug):
-    shop = get_object_or_404(Tenant, slug=shop_slug, status=Tenant.Status.ACTIVE)
-    products = CatalogItem.objects.filter(
+def public_products(shop):
+    return CatalogItem.objects.filter(
         tenant=shop,
         active=True,
         storefront_published=True,
         kind=CatalogItem.Kind.PRODUCT,
         price__isnull=False,
-    ).only("name", "description", "price", "unit", "size", "colour")
+    )
+
+
+@require_GET
+def public_store(request, shop_slug):
+    shop = get_object_or_404(Tenant, slug=shop_slug, status=Tenant.Status.ACTIVE)
+    products = public_products(shop).only(
+        "name", "description", "price", "unit", "size", "colour"
+    )
     if not products.exists():
         raise Http404
     return render(

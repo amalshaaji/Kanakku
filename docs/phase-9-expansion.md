@@ -101,7 +101,7 @@ cashier-entered count. Counts are calculated on demand.
 | 9.3 Accounting and compliance | In progress | Supplier accounting, journal entries, bank reconciliation and GST exports |
 | 9.4 CRM and service | In progress | Customer timeline, follow-ups, quotes, draft invoice conversion and lead pipeline with quote and invoice links implemented locally. Loyalty and support remain. |
 | 9.5 Customer communications | In progress | Consent, email campaigns, email and WhatsApp quote delivery and reminders implemented locally. Live WhatsApp verification and SMS delivery remain. |
-| 9.6 Online commerce and logistics | In progress | Public storefront implemented locally. Cart, online orders, courier tracking and COD reconciliation remain. |
+| 9.6 Online commerce and logistics | In progress | Public storefront, cart, pending orders and warehouse fulfilment implemented locally. Courier tracking and COD reconciliation remain. |
 | 9.7 Outlets and franchise operations | Planned | Outlet access and reporting |
 | 9.8 Industry modules | Planned | Scope and verify each module |
 | 9.9 Mobile and business assistant | Planned | Mobile workflows and assistant actions |

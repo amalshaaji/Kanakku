@@ -1,7 +1,7 @@
 from django.test import Client, TestCase
 from django.urls import reverse
 
-from apps.catalog.models import CatalogItem
+from apps.catalog.models import CatalogItem, StorefrontOrder
 from apps.sales.test_workflow import FinancialFixtures
 from apps.tenants.models import Tenant
 
@@ -70,3 +70,60 @@ class StorefrontTests(FinancialFixtures, TestCase):
         self.assertContains(Client().get(self.url), self.product.name)
         self.publish(self.product, "unpublish")
         self.assertEqual(Client().get(self.url).status_code, 404)
+
+    def test_checkout_rechecks_prices_and_records_one_pending_order(self):
+        self.publish(self.product)
+        visitor = Client()
+        cart = reverse("storefront_cart", args=[self.tenant.slug])
+        change = reverse(
+            "storefront_cart_item", args=[self.tenant.slug, self.product.pk]
+        )
+        self.assertRedirects(visitor.post(change, {"action": "add"}), cart)
+        self.assertRedirects(
+            visitor.post(change, {"action": "update", "quantity": 3}), cart
+        )
+        payload = {
+            "name": "Example shopper",
+            "email": "shopper@example.test",
+            "phone": "+919876543210",
+            "address": "12 Sample Street",
+            "checkout": visitor.get(cart).context["token"],
+        }
+        self.product.price = "300.00"
+        self.product.save(update_fields=["price"])
+        response = visitor.post(cart, payload)
+        self.assertContains(response, "Your cart changed")
+        self.assertFalse(StorefrontOrder.objects.exists())
+        payload["checkout"] = response.context["token"]
+        self.assertContains(visitor.post(cart, payload), "Order received")
+        self.assertContains(visitor.post(cart, payload), "Order received")
+        order = StorefrontOrder.objects.get()
+        self.assertEqual(order.status, "pending")
+        self.assertEqual(order.subtotal, 900)
+        self.assertEqual(order.lines.get().quantity, 3)
+        detail = reverse("catalog:order_detail", args=[order.pk])
+        self.assertContains(self.client.get(detail), "12 Sample Street")
+        self.assertEqual(visitor.get(detail).status_code, 302)
+
+    def test_unpublished_product_blocks_checkout(self):
+        self.publish(self.product)
+        visitor = Client()
+        cart = reverse("storefront_cart", args=[self.tenant.slug])
+        change = reverse(
+            "storefront_cart_item", args=[self.tenant.slug, self.product.pk]
+        )
+        visitor.post(change, {"action": "add"})
+        token = visitor.get(cart).context["token"]
+        self.publish(self.product, "unpublish")
+        response = visitor.post(
+            cart,
+            {
+                "name": "Example shopper",
+                "email": "shopper@example.test",
+                "phone": "+919876543210",
+                "address": "12 Sample Street",
+                "checkout": token,
+            },
+        )
+        self.assertContains(response, "This product is no longer available")
+        self.assertFalse(StorefrontOrder.objects.exists())

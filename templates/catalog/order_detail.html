@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Online order | KanakkuPro{% endblock %}
+{% block content %}
+{% include "partials/page_heading.html" with heading="Online order" %}
+<a class="btn btn-ghost mb-4" href="{% url 'catalog:order_queue' %}">Back to online orders</a>
+<p class="mb-4 break-all">{{ order.pk }} · {% if order.dispatch.reversal %}Dispatch reversed{% else %}{{ order.get_status_display }}{% endif %}</p>
+<dl class="mb-6 space-y-2">
+  <div><dt class="font-semibold">Customer</dt><dd>{{ order.name }}</dd></div>
+  <div><dt class="font-semibold">Email</dt><dd>{{ order.email }}</dd></div>
+  <div><dt class="font-semibold">Phone</dt><dd>{{ order.phone }}</dd></div>
+  <div><dt class="font-semibold">Delivery address</dt><dd class="whitespace-pre-line">{{ order.address }}</dd></div>
+</dl>
+<div class="overflow-x-auto">
+<table class="table">
+  <thead><tr><th scope="col">Product</th><th scope="col">Quantity</th><th scope="col">Unit price</th><th scope="col">Subtotal</th></tr></thead>
+  <tbody>{% for line in order.lines.all %}
+    <tr><th scope="row">{{ line.name }}{% if line.size %} · {{ line.size }}{% endif %}{% if line.colour %} · {{ line.colour }}{% endif %}</th><td>{{ line.quantity }} {{ line.unit }}</td><td>{{ order.currency }} {{ line.unit_price|floatformat:"-4" }}</td><td>{{ order.currency }} {{ line.subtotal|floatformat:"-4" }}</td></tr>
+  {% endfor %}</tbody>
+</table>
+</div>
+<p class="mt-4"><strong>Product subtotal</strong> {{ order.currency }} {{ order.subtotal|floatformat:"-4" }}</p>
+{% if order.warehouse %}
+  <p class="mt-4"><strong>Warehouse</strong> {{ order.warehouse }}</p>
+{% endif %}
+{% if order.dispatch %}
+  <p class="mt-4"><a class="link" href="{% url 'inventory:dispatch_detail' order.dispatch_id %}">Open stock dispatch</a></p>
+{% endif %}
+{% if can_fulfil and order.status == "pending" %}
+<section class="mt-6 max-w-xl space-y-4" aria-labelledby="review-order">
+  <h2 id="review-order" class="text-lg font-semibold">Review order</h2>
+  <p>Confirmation checks current stock in the selected warehouse. Stock is deducted when you post the dispatch.</p>
+  <form method="post" action="{% url 'catalog:order_action' order.pk %}" class="space-y-3">
+    {% csrf_token %}
+    {{ warehouse_form.as_div }}
+    <button class="btn btn-primary" name="action" value="confirm">Confirm order</button>
+  </form>
+  <form method="post" action="{% url 'catalog:order_action' order.pk %}">
+    {% csrf_token %}
+    <button class="btn btn-outline" name="action" value="reject">Reject order</button>
+  </form>
+</section>
+{% elif can_fulfil and order.status == "confirmed" %}
+<section class="mt-6 max-w-xl space-y-4" aria-labelledby="dispatch-order">
+  <h2 id="dispatch-order" class="text-lg font-semibold">Dispatch order</h2>
+  <p><a class="link" href="{% url 'sales:create' %}">Prepare an invoice</a> with the order’s email, delivery address, products, quantities and prices. Issue it before posting the dispatch.</p>
+  <form method="post" action="{% url 'catalog:order_action' order.pk %}" class="space-y-3">
+    {% csrf_token %}
+    {{ fulfilment_form.as_div }}
+    <button class="btn btn-primary" name="action" value="dispatch">Post stock dispatch</button>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

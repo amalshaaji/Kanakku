@@ -170,3 +170,64 @@ class CatalogItem(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class StorefrontOrder(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        CONFIRMED = "confirmed", "Confirmed"
+        REJECTED = "rejected", "Rejected"
+        DISPATCHED = "dispatched", "Dispatched"
+
+    status = models.CharField(
+        max_length=16, choices=Status.choices, default=Status.PENDING
+    )
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    tenant = models.ForeignKey(Tenant, on_delete=models.PROTECT)
+    warehouse = models.ForeignKey(
+        "inventory.Warehouse", null=True, blank=True, on_delete=models.PROTECT
+    )
+    dispatch = models.OneToOneField(
+        "inventory.SalesDispatch", null=True, blank=True, on_delete=models.PROTECT
+    )
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT
+    )
+    name = models.CharField(max_length=160)
+    email = models.EmailField()
+    phone = models.CharField(max_length=32)
+    address = models.TextField(max_length=1000)
+    currency = models.CharField(max_length=3)
+    subtotal = models.DecimalField(max_digits=22, decimal_places=4)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "id"]
+        indexes = [models.Index(fields=["tenant", "-created_at"])]
+
+
+class StorefrontOrderLine(models.Model):
+    order = models.ForeignKey(
+        StorefrontOrder, on_delete=models.PROTECT, related_name="lines"
+    )
+    item = models.ForeignKey(CatalogItem, on_delete=models.PROTECT)
+    name = models.CharField(max_length=200)
+    size = models.CharField(max_length=30, blank=True)
+    colour = models.CharField(max_length=40, blank=True)
+    unit = models.CharField(max_length=40, blank=True)
+    quantity = models.PositiveSmallIntegerField()
+    unit_price = models.DecimalField(max_digits=14, decimal_places=4)
+
+    class Meta:
+        ordering = ["pk"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(quantity__gte=1, quantity__lte=99),
+                name="storefront_quantity_range",
+            ),
+        ]
+
+    @property
+    def subtotal(self):
+        return self.quantity * self.unit_price
