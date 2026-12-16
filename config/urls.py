@@ -1,5 +1,6 @@
 from allauth.account.decorators import secure_admin_login
 from apps.billing import standard
+from apps.catalog.storefront import public_store
 from apps.dashboard.platform import with_platform_overview
 from apps.dashboard.views import home
 from django.contrib import admin
@@ -21,6 +22,7 @@ urlpatterns = [
     path("purchase-orders/", include("apps.purchasing.order_urls")),
     path("inventory/", include("apps.inventory.urls")),
     path("catalog/", include("apps.catalog.urls")),
+    path("shop/<slug:shop_slug>/", public_store, name="public_store"),
     path("invoices/", include("apps.sales.urls")),
     path("payments/", include("apps.payments.urls")),
     path("reports/", include("apps.reports.urls")),

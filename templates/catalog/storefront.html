@@ -1,0 +1,34 @@
+{% load static %}
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ shop.name }} | Storefront</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <link rel="stylesheet" href="{% static 'css/storefront.css' %}">
+</head>
+<body class="storefront">
+  <header class="storefront-header">
+    <div class="storefront-container">
+      <h1>{{ shop.name }}</h1>
+    </div>
+  </header>
+  <main class="storefront-container">
+    <h2>Products</h2>
+    <ul class="storefront-grid">
+      {% for product in page_obj %}
+        <li class="storefront-card">
+          <h3>{{ product.name }}</h3>
+          {% if product.size or product.colour %}
+            <p class="storefront-options">{{ product.size }}{% if product.size and product.colour %} · {% endif %}{{ product.colour }}</p>
+          {% endif %}
+          {% if product.description %}<p class="storefront-description">{{ product.description }}</p>{% endif %}
+          <p class="storefront-price">{{ shop.currency }} {{ product.price|floatformat:"-4" }}{% if product.unit %}<span> / {{ product.unit }}</span>{% endif %}</p>
+        </li>
+      {% empty %}<li>No products are available.</li>{% endfor %}
+    </ul>
+    {% include "reports/pagination.html" with page=page_obj parameter="page" %}
+  </main>
+</body>
+</html>

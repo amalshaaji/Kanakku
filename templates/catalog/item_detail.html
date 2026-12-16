@@ -9,6 +9,27 @@
   {% if can_print_barcode %}<a class="btn btn-outline btn-sm" href="{% url 'catalog:barcode_label' item.pk %}">Print barcode label</a>{% endif %}
   {% if can_manage_catalog %}<div class="flex flex-wrap gap-2"><a class="btn btn-outline btn-sm" href="{% url 'catalog:update' item.id %}">Edit</a>{% if item.active %}<form method="post" action="{% url 'catalog:set_active' item.id 'false' %}">{% csrf_token %}<button class="btn btn-ghost btn-sm text-error" type="submit">Archive</button></form>{% else %}<form method="post" action="{% url 'catalog:set_active' item.id 'true' %}">{% csrf_token %}<button class="btn btn-outline btn-sm" type="submit">Restore</button></form>{% endif %}</div>{% endif %}
 </div>
+{% if can_manage_catalog %}
+  {% if item.storefront_published or item.active and item.kind == "product" and item.price != None %}
+  <section class="mb-6 rounded-box border border-base-300 bg-base-100 p-4" aria-label="Public storefront">
+    <h2 class="mb-2 font-semibold">Public storefront</h2>
+    <p class="mb-3 text-sm">Publishing shows this product’s name, description, options, unit, and price to visitors.</p>
+    <div class="flex flex-wrap gap-2">
+      <form method="post" action="{% url 'catalog:publish' item.pk %}">
+        {% csrf_token %}
+        {% if item.storefront_published %}
+          <button class="btn btn-outline btn-sm" name="action" value="unpublish">Remove from storefront</button>
+        {% else %}
+          <button class="btn btn-primary btn-sm" name="action" value="publish">Publish to storefront</button>
+        {% endif %}
+      </form>
+      {% if item.storefront_published and item.active and item.kind == "product" and item.price != None %}
+        <a class="btn btn-ghost btn-sm" href="{% url 'public_store' request.tenant.slug %}">Open public storefront</a>
+      {% endif %}
+    </div>
+  </section>
+  {% endif %}
+{% endif %}
 {% if item.variant_of_id %}
 <p class="mb-4"><a class="link" href="{% url 'catalog:detail' item.variant_of_id %}">Back to {{ item.variant_of.name }}</a> · {% if item.size %}Size {{ item.size }}{% endif %}{% if item.size and item.colour %} · {% endif %}{{ item.colour }}</p>
 {% elif item.kind == "product" %}

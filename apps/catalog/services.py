@@ -104,7 +104,11 @@ def set_catalog_item_active(*, tenant, actor, item_id, active, correlation_id=""
         item = CatalogItem.objects.select_for_update().get(pk=item_id, tenant=tenant)
         item.active = active
         item.updated_by = actor
-        item.save(update_fields=["active", "updated_by", "updated_at"])
+        if not active:
+            item.storefront_published = False
+        item.save(
+            update_fields=["active", "storefront_published", "updated_by", "updated_at"]
+        )
         record_event(
             tenant=tenant,
             actor=actor,
@@ -147,3 +151,27 @@ def _require_catalog_permission(*, tenant, actor):
     )
     if not membership_has_permission(membership, "catalog.manage"):
         raise PermissionDenied
+
+
+def set_storefront_publication(*, tenant, actor, item_id, published, correlation_id=""):
+    with transaction.atomic():
+        _require_catalog_permission(tenant=tenant, actor=actor)
+        item = CatalogItem.objects.select_for_update().get(pk=item_id, tenant=tenant)
+        if published and (
+            not item.active
+            or item.kind != CatalogItem.Kind.PRODUCT
+            or item.price is None
+        ):
+            raise ValidationError("Only active products with a price can be published.")
+        if item.storefront_published != published:
+            item.storefront_published = published
+            item.save(update_fields=["storefront_published", "updated_at"])
+            record_event(
+                tenant=tenant,
+                actor=actor,
+                action="catalog_item.storefront_publication_changed",
+                entity_type="catalog_item",
+                entity_id=item.pk,
+                correlation_id=correlation_id,
+                metadata={"published": published},
+            )

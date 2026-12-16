@@ -1,0 +1,71 @@
+.storefront {
+  min-height: 100vh;
+  background: #f5f7f5;
+  color: #14251f;
+  font-family: system-ui, sans-serif;
+}
+
+.storefront-container {
+  width: min(72rem, calc(100% - 2.5rem));
+  margin-inline: auto;
+}
+
+.storefront-header {
+  padding-block: clamp(2rem, 6vw, 4.5rem);
+  background: #143c32;
+  color: #fff;
+}
+
+.storefront h1 {
+  font-size: clamp(2rem, 6vw, 3.75rem);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.storefront main {
+  padding-block: 2rem 4rem;
+}
+
+.storefront h2 {
+  margin-bottom: 1rem;
+  font-size: 1.5rem;
+  font-weight: 650;
+}
+
+.storefront-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
+}
+
+.storefront-card {
+  display: flex;
+  flex-direction: column;
+  gap: .75rem;
+  padding: 1.25rem;
+  border: 1px solid #d5ded8;
+  border-radius: .75rem;
+  background: #fff;
+  overflow-wrap: anywhere;
+}
+
+.storefront-card h3,
+.storefront-price {
+  font-size: 1.125rem;
+  font-weight: 650;
+}
+
+.storefront-options,
+.storefront-price span {
+  color: #48605a;
+  font-size: .875rem;
+  font-weight: 400;
+}
+
+.storefront-description {
+  white-space: pre-line;
+}
+
+.storefront-price {
+  margin-top: auto;
+}

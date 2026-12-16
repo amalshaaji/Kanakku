@@ -52,6 +52,7 @@ class CatalogItem(models.Model):
         max_digits=7, decimal_places=4, null=True, blank=True
     )
     active = models.BooleanField(default=True)
+    storefront_published = models.BooleanField(default=False)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,

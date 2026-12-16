@@ -1,10 +1,11 @@
 from django.urls import path
 
-from apps.catalog import views
+from apps.catalog import storefront, views
 
 app_name = "catalog"
 
 urlpatterns = [
+    path("<uuid:item_id>/storefront/", storefront.publish, name="publish"),
     path("", views.item_list, name="list"),
     path("new/", views.item_create, name="create"),
     path("<uuid:item_id>/", views.item_detail, name="detail"),
