@@ -50,4 +50,34 @@
   </form>
 </section>
 {% endif %}
+<section class="mt-6 max-w-xl space-y-3" aria-labelledby="courier-tracking">
+  <h2 class="text-lg font-semibold" id="courier-tracking">Courier tracking</h2>
+  <label for="private-tracking-link">Private shopper link</label>
+  <input class="input input-bordered w-full" id="private-tracking-link" readonly value="{{ tracking_url }}">
+  {% if order.dispatch.shipment %}
+    <p>{{ order.dispatch.shipment.courier }} · {{ order.dispatch.shipment.tracking_number }} · {% if order.dispatch.reversal %}Returned{% else %}{{ order.dispatch.shipment.get_status_display }}{% endif %}</p>
+  {% endif %}
+  {% if can_fulfil and shipment_form %}
+    <form method="post" class="space-y-3" action="{% url 'catalog:order_tracking_update' order.pk %}">
+      {% csrf_token %}
+      {{ shipment_form.as_div }}
+      <button class="btn btn-primary" type="submit">Save tracking update</button>
+    </form>
+    <p class="text-sm">Use the stock dispatch to record any goods returned to inventory.</p>
+  {% endif %}
+</section>
+{% if cod_form %}
+<section class="mt-6 max-w-xl space-y-3" aria-labelledby="cod-heading">
+  <h2 id="cod-heading" class="text-lg font-semibold">Cash on delivery</h2>
+  {% if cod %}
+    <p><strong>{{ cod.status_label }}</strong>{% if cod.variance != None %} · Variance {{ order.currency }} {{ cod.variance|floatformat:2 }}{% endif %}</p>
+  {% endif %}
+  <p>Enter amounts in {{ order.currency }}. Leave the remittance fields blank while waiting for payment.</p>
+  <form method="post" class="space-y-3" action="{% url 'catalog:order_cod_update' order.pk %}">
+    {% csrf_token %}
+    {{ cod_form.as_div }}
+    <button class="btn btn-primary" type="submit">Save COD reconciliation</button>
+  </form>
+</section>
+{% endif %}
 {% endblock %}

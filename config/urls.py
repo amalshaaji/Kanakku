@@ -1,6 +1,6 @@
 from allauth.account.decorators import secure_admin_login
 from apps.billing import standard
-from apps.catalog import checkout
+from apps.catalog import checkout, tracking
 from apps.catalog.storefront import public_store
 from apps.dashboard.platform import with_platform_overview
 from apps.dashboard.views import home
@@ -23,6 +23,11 @@ urlpatterns = [
     path("purchase-orders/", include("apps.purchasing.order_urls")),
     path("inventory/", include("apps.inventory.urls")),
     path("catalog/", include("apps.catalog.urls")),
+    path(
+        "shop/<slug:shop_slug>/track/<str:token>/",
+        tracking.track_order,
+        name="storefront_tracking",
+    ),
     path("shop/<slug:shop_slug>/cart/", checkout.checkout, name="storefront_cart"),
     path(
         "shop/<slug:shop_slug>/cart/<uuid:item_id>/",

@@ -231,3 +231,65 @@ class StorefrontOrderLine(models.Model):
     @property
     def subtotal(self):
         return self.quantity * self.unit_price
+
+
+class StorefrontShipment(models.Model):
+    class Status(models.TextChoices):
+        SHIPPED = "shipped", "Shipped"
+        DELIVERED = "delivered", "Delivered"
+        RETURNED = "returned", "Returned"
+
+    dispatch = models.OneToOneField(
+        "inventory.SalesDispatch", on_delete=models.PROTECT, related_name="shipment"
+    )
+    courier = models.CharField(max_length=100)
+    tracking_number = models.CharField(max_length=100)
+    status = models.CharField(
+        max_length=12, choices=Status.choices, default=Status.SHIPPED
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+
+class StorefrontCOD(models.Model):
+    shipment = models.OneToOneField(
+        StorefrontShipment, on_delete=models.PROTECT, related_name="cod"
+    )
+    expected_amount = models.DecimalField(max_digits=18, decimal_places=2)
+    remitted_amount = models.DecimalField(
+        max_digits=18, decimal_places=2, null=True, blank=True
+    )
+    courier_fee = models.DecimalField(max_digits=18, decimal_places=2, default=0)
+    remittance_reference = models.CharField(max_length=100, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(expected_amount__gt=0, courier_fee__gte=0)
+                & (
+                    Q(
+                        remitted_amount__isnull=True,
+                        courier_fee=0,
+                        remittance_reference="",
+                    )
+                    | (
+                        Q(remitted_amount__isnull=False, remitted_amount__gte=0)
+                        & ~Q(remittance_reference="")
+                    )
+                ),
+                name="storefront_cod_amounts_valid",
+            )
+        ]
+
+    @property
+    def variance(self):
+        if self.remitted_amount is None:
+            return None
+        return self.remitted_amount + self.courier_fee - self.expected_amount
+
+    @property
+    def status_label(self):
+        variance = self.variance
+        if variance is None:
+            return "Awaiting remittance"
+        return "Reconciled" if variance == 0 else "Discrepancy"

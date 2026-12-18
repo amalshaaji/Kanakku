@@ -4,4 +4,6 @@
 <h2>Order received</h2>
 <p>Your order is pending shop review.</p>
 <p class="mt-2 break-all">Order reference <strong>{{ order.pk }}</strong></p>
+<p class="mt-4"><a class="btn btn-outline" href="{{ tracking_path }}">Track your order</a></p>
+<p class="mt-2 text-sm">Keep this private link to check your shipment.</p>
 {% endblock %}

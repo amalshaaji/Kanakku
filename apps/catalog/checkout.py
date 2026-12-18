@@ -11,10 +11,12 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
+from apps.catalog.cod import CODForm
 from apps.catalog.fulfilment import FulfilmentForm, WarehouseForm
 from apps.catalog.models import StorefrontOrder, StorefrontOrderLine
 from apps.catalog.permissions import tenant_permission_required
 from apps.catalog.storefront import public_products
+from apps.catalog.tracking import ShipmentForm, tracking_path
 from apps.sales.forms import StyledForm
 from apps.tenants.models import Tenant
 from apps.tenants.permissions import membership_has_permission
@@ -122,7 +124,11 @@ def checkout(request, shop_slug):
                 return render(
                     request,
                     "catalog/order_received.html",
-                    {"shop": shop, "order": order},
+                    {
+                        "shop": shop,
+                        "order": order,
+                        "tracking_path": tracking_path(order),
+                    },
                 )
 
     lines = cart_lines(shop, cart)
@@ -206,20 +212,35 @@ def place_order(shop, cart, review, form):
 @require_GET
 def order_queue(request, order_id=None):
     orders = StorefrontOrder.objects.filter(tenant=request.tenant).select_related(
-        "warehouse", "dispatch__reversal"
+        "warehouse", "dispatch__reversal", "dispatch__shipment__cod"
     )
     if order_id:
         order = get_object_or_404(orders.prefetch_related("lines"), pk=order_id)
+        shipment = getattr(order.dispatch, "shipment", None)
+        cod = getattr(shipment, "cod", None)
+        cod_initial = (
+            {field: getattr(cod, field) for field in CODForm.base_fields} if cod else {}
+        )
         return render(
             request,
             "catalog/order_detail.html",
             {
                 "order": order,
+                "cod": cod,
+                "cod_form": CODForm(initial=cod_initial) if shipment else None,
                 "can_fulfil": membership_has_permission(
                     request.tenant_membership, "inventory.manage"
                 ),
                 "warehouse_form": WarehouseForm(tenant=request.tenant),
                 "fulfilment_form": FulfilmentForm(),
+                "tracking_url": request.build_absolute_uri(tracking_path(order)),
+                "shipment_form": ShipmentForm(
+                    shipment=getattr(order.dispatch, "shipment", None),
+                    reversed_dispatch=order.dispatch_id
+                    and hasattr(order.dispatch, "reversal"),
+                )
+                if order.dispatch_id
+                else None,
             },
         )
     return render(

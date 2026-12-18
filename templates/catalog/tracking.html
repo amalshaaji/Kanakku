@@ -1,0 +1,15 @@
+{% extends "catalog/storefront_base.html" %}
+{% block title %}Track order | {{ shop.name }}{% endblock %}
+{% block content %}
+<h2>Track your order</h2>
+<div class="storefront-card max-w-xl">
+  <p class="break-all">Order reference {{ reference }}</p>
+  <dl class="space-y-3">
+    <div><dt class="font-semibold">Status</dt><dd>{% if reversed_dispatch %}Returned{% elif shipment %}{{ shipment.get_status_display }}{% else %}{{ order_status }}{% endif %}</dd></div>
+    {% if shipment %}
+      <div><dt class="font-semibold">Courier</dt><dd>{{ shipment.courier }}</dd></div>
+      <div><dt class="font-semibold">Tracking number</dt><dd>{{ shipment.tracking_number }}</dd></div>
+    {% endif %}
+  </dl>
+</div>
+{% endblock %}
